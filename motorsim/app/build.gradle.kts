@@ -28,7 +28,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     androidResources { noCompress += listOf("wav", "json") }
-    testOptions { unitTests.isIncludeAndroidResources = true; unitTests.all { it.maxHeapSize = "2g"; it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"); it.testLogging { showStandardStreams = true } } }
+    testOptions { unitTests.isIncludeAndroidResources = true; unitTests.all { it.maxHeapSize = "2g"; it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"); System.getProperty("motorsim.shots")?.let { v -> it.systemProperty("motorsim.shots", v) }; it.testLogging { showStandardStreams = true } } }
 }
 
 dependencies {

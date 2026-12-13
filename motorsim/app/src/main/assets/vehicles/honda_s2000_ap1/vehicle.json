@@ -1,0 +1,143 @@
+{
+  "brand": "Honda",
+  "model": "S2000 (AP1)",
+  "version": "F20C 2.0 VTEC 240 ch – manuelle 6 rapports",
+  "years": "1999–2003",
+  "category": "atmo",
+  "engine": {
+    "name": "Quatre cylindres 2.0 VTEC",
+    "code": "F20C",
+    "layout": "L4",
+    "cylinders": 4,
+    "displacementCc": 1997,
+    "fuel": "petrol",
+    "powerHp": 240,
+    "powerRpm": 8300,
+    "torqueNm": 208,
+    "torqueRpm": 7500,
+    "idleRpm": 800,
+    "coldIdleRpm": 1300,
+    "limiterRpm": 9000,
+    "redlineRpm": 9000,
+    "inertia": 0.08,
+    "torqueCurve": [
+      [
+        800,
+        120
+      ],
+      [
+        2500,
+        165
+      ],
+      [
+        4500,
+        180
+      ],
+      [
+        5800,
+        178
+      ],
+      [
+        6000,
+        200
+      ],
+      [
+        7500,
+        208
+      ],
+      [
+        8300,
+        203
+      ],
+      [
+        9000,
+        180
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports",
+    "drive": "rwd",
+    "ratios": [
+      3.133,
+      2.045,
+      1.481,
+      1.161,
+      0.97,
+      0.81
+    ],
+    "reverse": 2.8,
+    "final": 4.1,
+    "reversePos": "left-up",
+    "reverseLockout": "push",
+    "bitePoint": 0.38,
+    "biteWidth": 0.22
+  },
+  "chassis": {
+    "massKg": 1335,
+    "cd": 0.443,
+    "frontalArea": 1.85,
+    "tyre": "225/50R16",
+    "brakeDecel": 1.05,
+    "mu": 1.05,
+    "topSpeedKmh": 240,
+    "zeroTo100": 6.2,
+    "driveLoad": 0.5
+  },
+  "sound": {
+    "pulseWidthDeg": 150,
+    "pipeLen": 2.1,
+    "pipeFeedback": 0.44,
+    "formants": [
+      [
+        260,
+        1.0,
+        4
+      ],
+      [
+        1200,
+        1.3,
+        5
+      ],
+      [
+        3200,
+        2.0,
+        3
+      ]
+    ],
+    "brightness": 0.65,
+    "bass": 0.4,
+    "roughness": 0.05,
+    "intake": 0.6,
+    "mech": 0.35,
+    "vtecRpm": 6000,
+    "cabinBoomHz": 95,
+    "volume": 0.98
+  },
+  "ui": {
+    "cluster": "digital",
+    "clusterParams": {
+      "tachMax": 10,
+      "redFrom": 9,
+      "accent": "#FF9A20"
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "alu_ball",
+      "keyLogo": "H"
+    },
+    "ignition": "button",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Honda (S2000 AP1 Europe)",
+    "Bascule VTEC ≈ 6000 tr/min",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

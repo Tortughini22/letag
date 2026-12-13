@@ -15,7 +15,7 @@
     "modes": ["STRADA", "SPORT", "CORSA", "EGO"], "shiftMs": [320, 150, 75, 120], "cutMs": [120, 80, 50, 70],
     "clutchTorque": 1300, "selector": "lambo_aventador"
   },
-  "chassis": { "massKg": 1700, "cd": 0.35, "frontalArea": 2.05, "tyre": "355/25R21", "brakeDecel": 1.3, "mu": 1.25,
+  "chassis": { "massKg": 1700, "cd": 0.401, "frontalArea": 2.05, "tyre": "355/25R21", "brakeDecel": 1.3, "mu": 1.4,
     "topSpeedKmh": 355, "zeroTo100": 2.8 },
   "sound": {
     "pulseWidthDeg": 140, "pipeLen": 1.45, "pipeLenR": 1.6, "pipeFeedback": 0.52,
@@ -32,6 +32,7 @@
   },
   "photo": "photo.jpg",
   "sources": [
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
     "780 CV/8500, 720 N·m/6750, ISR 7 rapports, modes STRADA/SPORT/CORSA/EGO : lamborghini.com (Aventador LP 780-4 Ultimae)",
     "Rapports 3,909/2,438/1,810/1,458/1,185/0,967/0,844, R 2,929, pont 2,867 (AR) : lambocars.com — source unique, non confirmée"
   ],

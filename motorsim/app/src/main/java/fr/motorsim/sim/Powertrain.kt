@@ -1,5 +1,6 @@
 package fr.motorsim.sim
 
+import fr.motorsim.model.Drive
 import fr.motorsim.model.Fuel
 import fr.motorsim.model.VehicleSpec
 import kotlin.math.PI
@@ -82,6 +83,10 @@ class Powertrain(val v: VehicleSpec) {
         return base + flare
     }
 
+    /** Report de charge longitudinal (h/L ≈ 0,2) : charge l'essieu arrière en accélération. */
+    private fun loadTransfer(): Float =
+        when (tr.drive) { Drive.RWD -> 0.2f; Drive.FWD -> -0.2f; else -> 0f } * (accel / G).coerceIn(-1f, 1.5f)
+
     private fun lossTorque(rpmv: Float, thr: Float): Float {
         val k = rpmv / 1000f
         val fr = e.friction0 + e.frictionK * k + e.frictionQ * k * k
@@ -128,7 +133,9 @@ class Powertrain(val v: VehicleSpec) {
         // la courbe constructeur est un couple effectif (au vilebrequin) : la combustion fournit en plus
         // de quoi vaincre les frottements internes, si bien qu'à pleine charge le couple net = courbe.
         val fric = lossTorque(rpm0, 1f)
-        combustion = if (running && !fuelCut) thr.pow(1.1f) * (full * boostFac + fric) * (1f - torqueCut) else 0f
+        // limiteur de vitesse électronique (250 km/h des allemandes, 180 km/h des japonaises JDM…)
+        val vmaxCut = if (ch.speedLimiterKmh > 0f) ((speed * 3.6f - ch.speedLimiterKmh + 2f) / 4f).coerceIn(0f, 1f) else 0f
+        combustion = if (running && !fuelCut) thr.pow(1.1f) * (full * boostFac + fric) * (1f - torqueCut) * (1f - vmaxCut) else 0f
         load = if (full > 1f) (combustion / (full + fric)).coerceIn(0f, 1f) else 0f
 
         // ---------- démarreur ----------
@@ -153,7 +160,10 @@ class Powertrain(val v: VehicleSpec) {
         var ww = wheelOmega
         val drag = 0.5f * 1.2f * ch.cd * ch.frontalArea * speed * speed
         val roll = if (abs(speed) > 0.05f) ch.crr * ch.massKg * G else 0f
-        val resist = (drag + roll) * ch.tyreRadius * dt
+        // pertes de la chaîne cinématique (engrenages, roulements, barbotage) : ≈ 8 % (2 roues motrices), 11 % (intégrale)
+        val eta = if (tr.drive == Drive.AWD) 0.89f else 0.92f
+        val drivelineLoss = (1f - eta) * abs(clutchTorque * tr.ratio(gear))
+        val resist = (drag + roll) * ch.tyreRadius * dt + drivelineLoss * dt
         val dww = resist / iv
         ww = if (abs(ww) <= dww) 0f else ww - dww * sign(ww)
 
@@ -168,7 +178,10 @@ class Powertrain(val v: VehicleSpec) {
             val trq = if (sr < 0.85f) tr.tcStallRatio - (tr.tcStallRatio - 1f) * (sr / 0.85f).coerceIn(0f, 1f) else 1f
             omega -= tp / e.inertia * dt
             if (omega < 0f) omega = 0f
-            ww += gr * tp * (if (tp > 0) trq else 1f) / iv * dt
+            // couple aux roues limité par l'adhérence (au-delà : patinage, énergie dissipée)
+            val tw = gr * tp * (if (tp > 0) trq else 1f)
+            val twMax = ch.mu * ch.massKg * G * (ch.driveLoad + loadTransfer()).coerceIn(0.3f, 1f) * ch.tyreRadius
+            ww += tw.coerceIn(-twMax, twMax) / iv * dt
             clutchTorque = tp
             slipRpm = (omega - wt) / RPM2RAD
             locked = false
@@ -179,7 +192,7 @@ class Powertrain(val v: VehicleSpec) {
         val brakeT = (inp.brake.coerceIn(0f, 1f).pow(1.2f) * ch.brakeDecel * ch.massKg * G +
                 (if (inp.handbrake) 0.32f * ch.massKg * G else 0f)) * r
         val brakeCap = if (parkLock && abs(speed) < 1.2f) 1e7f else brakeT
-        val tractionT = ch.mu * ch.massKg * G * ch.driveLoad * r
+        val tractionT = ch.mu * ch.massKg * G * (ch.driveLoad + loadTransfer()).coerceIn(0.3f, 1f) * r
         val useClutch = gr != 0f && (!tcActive || lockup)
         val capC = if (useClutch) min(clutchCap, tractionT / abs(gr)) else 0f
         var jc = 0f; var jb = 0f

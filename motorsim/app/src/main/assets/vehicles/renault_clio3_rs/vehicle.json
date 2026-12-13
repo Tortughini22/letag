@@ -1,0 +1,135 @@
+{
+  "brand": "Renault",
+  "model": "Clio III RS",
+  "version": "2.0 16V (F4R) – manuelle 6 rapports",
+  "years": "2006–2012",
+  "category": "atmo",
+  "engine": {
+    "name": "Quatre cylindres 2.0 16V atmosphérique",
+    "code": "F4R 830",
+    "layout": "L4",
+    "cylinders": 4,
+    "displacementCc": 1998,
+    "fuel": "petrol",
+    "powerHp": 197,
+    "powerRpm": 7250,
+    "torqueNm": 215,
+    "torqueRpm": 5550,
+    "idleRpm": 800,
+    "coldIdleRpm": 1200,
+    "limiterRpm": 7500,
+    "redlineRpm": 7500,
+    "inertia": 0.1,
+    "torqueCurve": [
+      [
+        800,
+        133
+      ],
+      [
+        3175,
+        195
+      ],
+      [
+        5550,
+        215
+      ],
+      [
+        7250,
+        191
+      ],
+      [
+        7500,
+        181
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports (TL4)",
+    "drive": "fwd",
+    "ratios": [
+      3.727,
+      2.048,
+      1.393,
+      1.097,
+      0.892,
+      0.769
+    ],
+    "reverse": 3.545,
+    "final": 4.214,
+    "reversePos": "left-up",
+    "reverseLockout": "lift",
+    "bitePoint": 0.36,
+    "biteWidth": 0.26
+  },
+  "chassis": {
+    "massKg": 1315,
+    "cd": 0.417,
+    "frontalArea": 2.1,
+    "tyre": "215/45R17",
+    "brakeDecel": 1.05,
+    "mu": 1.05,
+    "topSpeedKmh": 215,
+    "zeroTo100": 6.9
+  },
+  "sound": {
+    "pulseWidthDeg": 165,
+    "pipeLen": 2.3,
+    "pipeFeedback": 0.42,
+    "formants": [
+      [
+        210,
+        1.0,
+        4
+      ],
+      [
+        1000,
+        1.3,
+        4
+      ],
+      [
+        2800,
+        2.0,
+        2
+      ]
+    ],
+    "brightness": 0.5,
+    "bass": 0.5,
+    "roughness": 0.06,
+    "intake": 0.45,
+    "mech": 0.3,
+    "cabinBoomHz": 85,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-left",
+      "face": "#E8C21E",
+      "marks": "#111111",
+      "glow": "#FFF0A0",
+      "needle": "#E02010",
+      "chrome": true,
+      "tachMax": 8,
+      "redFrom": 7.5,
+      "speedMax": 260
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "alu_ball",
+      "keyLogo": "RS"
+    },
+    "ignition": "button",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Renault Sport (fiche Clio III RS 197)",
+    "Rapports TL4 : estimés",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

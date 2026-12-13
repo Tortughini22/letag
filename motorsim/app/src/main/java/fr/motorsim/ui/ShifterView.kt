@@ -176,7 +176,7 @@ class ShifterView(ctx: Context, private val spec: VehicleSpec, private val tryGe
                 for (k in 1..4) c.drawArc(RectF(x - r * k / 4.5f, y - r * k / 3.5f, x + r * k / 4.5f, y + r * k / 3.5f), 0f, 360f, false, p)
                 p.style = Paint.Style.FILL
             }
-            "gated" -> {
+            "gated", "alu_ball" -> {
                 // pommeau sphérique aluminium sur tige chromée
                 p.shader = RadialGradient(x - r * 0.35f, y - r * 0.35f, r * 1.3f, intArrayOf(0xFFF6F6F8.toInt(), 0xFF9A9DA4.toInt(), 0xFF3A3C40.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
                 c.drawCircle(x, y, r * 0.9f, p); p.shader = null

@@ -196,4 +196,53 @@ class SimScenarioTest {
             assertTrue("${dir.name} rupteur", maxRpm > spec.engine.limiterRpm * 0.97f && maxRpm < spec.engine.limiterRpm * 1.06f)
         }
     }
+
+    /** 0-100 km/h et vitesse atteinte pour tout le catalogue (pilote automatisé simple). */
+    @Test fun catalogPerformance() {
+        val report = StringBuilder()
+        for (dir in assets.listFiles()!!.sortedBy { it.name }) {
+            if (!File(dir, "vehicle.json").exists()) continue
+            val spec = VehicleLoader.parse(dir.name, File(dir, "vehicle.json").readText())
+            val d = Driver(spec, null)
+            d.start(); d.run(2f)
+            d.sim.inputs.handbrake = false
+            val manual = spec.trans.type == TransType.MANUAL
+            val trace = System.getenv("MS_TRACE") == dir.name
+            val t0: Float; var r100 = -1f; var v40 = 0f
+            val shiftRpm = spec.engine.redlineRpm * 0.97f
+            if (manual) {
+                val box = d.sim.box as ManualGearbox
+                d.sim.inputs.clutch = 1f; box.tryGear(1, d.sim.inputs)
+                t0 = d.t; var g = 1; var shiftT = -1f
+                val launch = if (spec.engine.turbo) spec.engine.redlineRpm * 0.62f else minOf(spec.engine.torqueRpm.toFloat() * 0.9f, spec.engine.redlineRpm * 0.55f).coerceAtLeast(spec.engine.idleRpm * 2.2f)
+                d.run(90f) { _ ->
+                    if (d.t - t0 < 40f) v40 = d.sim.pt.speedKmh
+                    val pt = d.sim.pt; val inp = d.sim.inputs
+                    if (r100 < 0 && pt.speedKmh >= 100f) r100 = d.t - t0
+                    if (trace && r100 < 0 && ((d.t - t0) * 1000).toInt() % 250 < 5) println(String.format("   t=%.2f v=%.1f rpm=%.0f g=%d clutch=%.2f slip=%.0f boost=%.2f ct=%.0f", d.t - t0, pt.speedKmh, pt.rpm, g, inp.clutch, pt.slipRpm, pt.boost, pt.clutchTorque))
+                    if (shiftT >= 0f) {
+                        if (d.t - shiftT > 0.25f) { box.tryGear(g, inp); inp.clutch = (inp.clutch - 0.02f).coerceAtLeast(0f); if (inp.clutch < 0.05f) { shiftT = -1f } ; inp.throttle = if (inp.clutch < 0.5f) 1f else 0.25f }
+                    } else if (g == 1 && inp.clutch > 0f) {
+                        // départ arrêté : on dose l'embrayage pour garder le moteur vers le régime de départ
+                        inp.throttle = if (pt.rpm < launch * 1.1f) 1f else 0.5f
+                        val dc = if (pt.slipRpm < 150f) 0.02f else ((pt.rpm - launch) / launch * 0.04f).coerceIn(-0.006f, 0.006f)
+                        inp.clutch = (inp.clutch - dc).coerceIn(0f, 1f)
+                    } else if (pt.rpm - pt.slipRpm > shiftRpm && g < spec.trans.ratios.size) {
+                        inp.throttle = 0f; inp.clutch = 1f; g++; shiftT = d.t
+                    } else inp.throttle = 1f
+                }
+            } else {
+                d.sim.inputs.brake = 1f
+                if (spec.trans.type == TransType.AUTO) d.sim.send(Cmd.Selector('D')) else d.sim.send(Cmd.PaddleUp)
+                d.run(0.4f); d.sim.inputs.brake = 0f
+                t0 = d.t
+                d.run(90f) { _ -> d.sim.inputs.throttle = 1f; if (d.t - t0 < 40f) v40 = d.sim.pt.speedKmh; if (r100 < 0 && d.sim.pt.speedKmh >= 100f) r100 = d.t - t0 }
+            }
+            if (System.getProperty("motorsim.trace") == dir.name) println("trace")
+            val line = String.format("%-32s 0-100 = %5.2f s (constr. %5.1f)  v40s = %5.0f  v90s = %5.0f km/h (vmax constr. %d)  %s %s",
+                dir.name, r100, spec.chassis.zeroTo100, v40, d.sim.pt.speedKmh, spec.chassis.topSpeedKmh, d.sim.box.gearLabel(), if (d.sim.pt.running) "" else "CALÉ")
+            println(line); report.append(line).append('\n')
+        }
+        File(outDir, "catalog_performance.txt").writeText(report.toString())
+    }
 }

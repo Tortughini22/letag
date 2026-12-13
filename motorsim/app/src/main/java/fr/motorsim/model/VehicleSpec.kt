@@ -104,6 +104,7 @@ class ChassisSpec(
     val mu: Float,                // adhérence
     val topSpeedKmh: Int,
     val zeroTo100: Float,
+    val speedLimiterKmh: Float,   // limiteur électronique (0 = aucun)
 )
 
 /** Paramètres de synthèse sonore (voir audio/EngineSynth). */
@@ -132,6 +133,7 @@ class SoundSpec(
     val starterHz: Float,
     val gearWhine: Float,
     val volume: Float,
+    val vtecRpm: Float,           // bascule de came (Honda VTEC) : timbre plus agressif au-delà (0 = aucune)
     val sampleSet: String,        // dossier d'échantillons optionnel ("" = synthèse)
 )
 

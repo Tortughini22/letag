@@ -81,6 +81,7 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
         if (spec.trans.type == TransType.AUTO) { ids += "P" to "P"; ids += "R" to "R"; ids += "N" to "N"; ids += "D" to "D"; ids += "AM" to "M" }
         else { ids += "R" to "R"; ids += "P" to "P"; ids += "N" to "N"; ids += "AM" to "A/M" }
         if (spec.trans.modes.size > 1) ids += "MODE" to spec.trans.modes.joinToString("/") { it.take(1) }
+        if (!spec.ui.shifter.str("style").startsWith("paddles")) { ids += "UP" to "+"; ids += "DOWN" to "−" }
         val n = ids.size
         val bh = H / (n + 0.3f)
         ids.forEachIndexed { i, (id, label) ->

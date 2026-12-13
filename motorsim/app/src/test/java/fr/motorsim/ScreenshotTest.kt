@@ -72,6 +72,32 @@ class ScreenshotTest {
     @Test fun huracan() = shoot("lambo_huracan_performante")
     @Test fun aventador() = shoot("lambo_aventador_ultimae")
 
+    /** Une capture « moteur tournant » par véhicule du catalogue (contrôle visuel rapide). */
+    @Test fun catalog() {
+        val ids = (System.getProperty("motorsim.shots") ?: "").split(',').filter { it.isNotBlank() }
+        for (id in ids) shootRunning(id)
+    }
+
+    private fun shootRunning(id: String) {
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true)
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        val ctl = Robolectric.buildActivity(SimActivity::class.java, Intent().putExtra("vehicle", id)).setup()
+        val a = ctl.get()
+        val sim = SimActivity::class.java.getDeclaredField("sim").apply { isAccessible = true }.get(a) as fr.motorsim.sim.SimCore
+        sim.inputs.brake = 1f; sim.inputs.clutch = 1f
+        sim.send(Cmd.Ignition(true))
+        repeat(150) { sim.advance(0.02f) }
+        sim.inputs.starter = true
+        repeat(200) { sim.advance(0.01f) }
+        sim.inputs.starter = false
+        repeat(100) { sim.advance(0.01f) }
+        sim.inputs.throttle = 0.6f
+        repeat(40) { sim.advance(0.01f) }
+        frames(1.5f)
+        save(a.window.decorView, "cat_$id")
+        ctl.pause().stop().destroy()
+    }
+
     @Test fun menu() {
         val ctl = Robolectric.buildActivity(MenuActivity::class.java).setup()
         frames(0.2f)

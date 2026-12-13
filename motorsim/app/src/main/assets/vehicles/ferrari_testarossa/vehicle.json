@@ -1,0 +1,135 @@
+{
+  "brand": "Ferrari",
+  "model": "Testarossa",
+  "version": "Flat-12 4.9 – manuelle 5 rapports à grille",
+  "years": "1984–1991",
+  "category": "atmo",
+  "engine": {
+    "name": "Douze cylindres à plat 4.9 (V12 à 180°)",
+    "code": "F113A",
+    "layout": "Flat12",
+    "cylinders": 12,
+    "displacementCc": 4943,
+    "fuel": "petrol",
+    "powerHp": 390,
+    "powerRpm": 6300,
+    "torqueNm": 490,
+    "torqueRpm": 4500,
+    "idleRpm": 900,
+    "coldIdleRpm": 1250,
+    "limiterRpm": 6800,
+    "redlineRpm": 6800,
+    "inertia": 0.2,
+    "torqueCurve": [
+      [
+        810,
+        304
+      ],
+      [
+        2655,
+        443
+      ],
+      [
+        4500,
+        490
+      ],
+      [
+        6300,
+        435
+      ],
+      [
+        6800,
+        391
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 5 rapports à grille (dogleg)",
+    "drive": "rwd",
+    "ratios": [
+      3.139,
+      2.104,
+      1.526,
+      1.167,
+      0.875
+    ],
+    "reverse": 2.6,
+    "final": 3.21,
+    "pattern": "dogleg",
+    "bitePoint": 0.4,
+    "biteWidth": 0.2,
+    "clutchTorque": 750
+  },
+  "chassis": {
+    "massKg": 1580,
+    "cd": 0.36,
+    "frontalArea": 1.95,
+    "tyre": "255/50R16",
+    "brakeDecel": 0.95,
+    "mu": 1.0,
+    "topSpeedKmh": 290,
+    "zeroTo100": 5.8,
+    "driveLoad": 0.6
+  },
+  "sound": {
+    "pulseWidthDeg": 145,
+    "pipeLen": 1.7,
+    "pipeLenR": 1.8,
+    "pipeFeedback": 0.48,
+    "formants": [
+      [
+        260,
+        1.0,
+        4
+      ],
+      [
+        1250,
+        1.3,
+        5
+      ],
+      [
+        3300,
+        2.0,
+        3
+      ]
+    ],
+    "brightness": 0.7,
+    "bass": 0.5,
+    "roughness": 0.05,
+    "intake": 0.5,
+    "mech": 0.4,
+    "cabinBoomHz": 90,
+    "volume": 0.95
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-right",
+      "face": "#0B0B0C",
+      "marks": "#FF8C1A",
+      "glow": "#FF7A10",
+      "needle": "#F2F2F2",
+      "chrome": false,
+      "tachMax": 10,
+      "redFrom": 6.8,
+      "speedMax": 320
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "gated",
+      "keyLogo": "FERRARI"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Ferrari (Testarossa 1984, 390 ch)",
+    "Rapports : estimés",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

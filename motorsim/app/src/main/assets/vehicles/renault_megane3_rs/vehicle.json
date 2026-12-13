@@ -1,0 +1,144 @@
+{
+  "brand": "Renault",
+  "model": "Mégane III RS",
+  "version": "2.0 turbo (F4Rt) 265 ch – manuelle 6 rapports",
+  "years": "2012–2016",
+  "category": "turbo",
+  "engine": {
+    "name": "Quatre cylindres 2.0 turbo",
+    "code": "F4Rt 874",
+    "layout": "L4",
+    "cylinders": 4,
+    "displacementCc": 1998,
+    "fuel": "petrol",
+    "turbo": true,
+    "powerHp": 265,
+    "powerRpm": 5500,
+    "torqueNm": 360,
+    "torqueRpm": 3000,
+    "idleRpm": 800,
+    "coldIdleRpm": 1200,
+    "limiterRpm": 6800,
+    "redlineRpm": 6750,
+    "inertia": 0.12,
+    "boostLag": 0.55,
+    "boostOnsetRpm": 1900,
+    "naFraction": 0.45,
+    "torqueCurve": [
+      [
+        800,
+        151
+      ],
+      [
+        1900,
+        259
+      ],
+      [
+        3000,
+        360
+      ],
+      [
+        5000,
+        360
+      ],
+      [
+        5500,
+        338
+      ],
+      [
+        6800,
+        305
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports (PK4)",
+    "drive": "fwd",
+    "ratios": [
+      3.727,
+      2.048,
+      1.393,
+      1.029,
+      0.872,
+      0.756
+    ],
+    "reverse": 3.545,
+    "final": 3.866,
+    "reversePos": "left-up",
+    "reverseLockout": "lift",
+    "bitePoint": 0.36,
+    "biteWidth": 0.25
+  },
+  "chassis": {
+    "massKg": 1462,
+    "cd": 0.376,
+    "frontalArea": 2.2,
+    "tyre": "235/40R18",
+    "brakeDecel": 1.1,
+    "mu": 1.1,
+    "topSpeedKmh": 255,
+    "zeroTo100": 6.0
+  },
+  "sound": {
+    "pulseWidthDeg": 170,
+    "pipeLen": 2.4,
+    "pipeFeedback": 0.44,
+    "formants": [
+      [
+        170,
+        1.0,
+        5
+      ],
+      [
+        780,
+        1.3,
+        4
+      ],
+      [
+        2400,
+        2.0,
+        2
+      ]
+    ],
+    "brightness": 0.45,
+    "bass": 0.55,
+    "roughness": 0.06,
+    "intake": 0.35,
+    "mech": 0.25,
+    "turboWhistle": 0.35,
+    "bov": "recirc",
+    "cabinBoomHz": 78,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-left",
+      "face": "#0A0A0B",
+      "marks": "#F2F2F2",
+      "needle": "#FFC020",
+      "chrome": true,
+      "tachMax": 8,
+      "redFrom": 6.75,
+      "speedMax": 280
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "alu_ball",
+      "keyLogo": "RS"
+    },
+    "ignition": "button",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Renault Sport (Mégane RS 265)",
+    "Rapports : estimés",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

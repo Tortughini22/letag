@@ -1,0 +1,150 @@
+{
+  "brand": "Dodge",
+  "model": "Viper GTS",
+  "version": "V10 8.0 – manuelle 6 rapports Borg-Warner T56",
+  "years": "1996–2002",
+  "category": "atmo",
+  "engine": {
+    "name": "V10 8.0 atmosphérique à soupapes en tête",
+    "code": "Viper V10 Gen II",
+    "layout": "V10",
+    "cylinders": 10,
+    "displacementCc": 7990,
+    "fuel": "petrol",
+    "powerHp": 456,
+    "powerRpm": 5200,
+    "torqueNm": 664,
+    "torqueRpm": 3700,
+    "idleRpm": 750,
+    "coldIdleRpm": 1050,
+    "limiterRpm": 6000,
+    "redlineRpm": 6000,
+    "inertia": 0.25,
+    "torqueCurve": [
+      [
+        800,
+        498
+      ],
+      [
+        2250,
+        622
+      ],
+      [
+        3700,
+        664
+      ],
+      [
+        5200,
+        616
+      ],
+      [
+        6000,
+        554
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports (T56)",
+    "drive": "rwd",
+    "ratios": [
+      2.66,
+      1.78,
+      1.3,
+      1.0,
+      0.74,
+      0.5
+    ],
+    "reverse": 2.9,
+    "final": 3.07,
+    "reversePos": "right-down",
+    "reverseLockout": "lift",
+    "bitePoint": 0.4,
+    "biteWidth": 0.2,
+    "clutchTorque": 1000
+  },
+  "chassis": {
+    "massKg": 1625,
+    "cd": 0.35,
+    "frontalArea": 1.95,
+    "tyre": "335/30R18",
+    "brakeDecel": 1.05,
+    "mu": 1.2,
+    "topSpeedKmh": 296,
+    "zeroTo100": 4.1,
+    "driveLoad": 0.52
+  },
+  "sound": {
+    "banks": "LRLRLRLRLR",
+    "delaysMs": [
+      0,
+      0.6,
+      0,
+      0.6,
+      0,
+      0.6,
+      0,
+      0.6,
+      0,
+      0.6
+    ],
+    "pulseWidthDeg": 175,
+    "pipeLen": 1.6,
+    "pipeLenR": 1.75,
+    "pipeFeedback": 0.45,
+    "formants": [
+      [
+        150,
+        1.0,
+        6
+      ],
+      [
+        700,
+        1.2,
+        4
+      ],
+      [
+        2200,
+        2.0,
+        2
+      ]
+    ],
+    "brightness": 0.5,
+    "bass": 0.75,
+    "roughness": 0.08,
+    "intake": 0.35,
+    "mech": 0.2,
+    "cabinBoomHz": 65,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#F0F0EA",
+      "marks": "#111111",
+      "glow": "#FFFFFF",
+      "needle": "#E0201A",
+      "chrome": true,
+      "tachMax": 7,
+      "redFrom": 6,
+      "speedMax": 320
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "generic",
+      "keyLogo": "DODGE"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Dodge (Viper GTS 1996, 450 hp SAE / 456 ch)",
+    "Rapports T56 Viper",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

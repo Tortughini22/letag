@@ -20,10 +20,14 @@ class AnalogCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
     private val speedMax = cp.f("speedMax", (((spec.chassis.topSpeedKmh + 30) / 20) * 20).toFloat().coerceAtLeast(160f))
     private val face = VehicleLoader.parseColor(cp.str("face", "#0A0A0C"))
     private val markCol = VehicleLoader.parseColor(cp.str("marks", "#F2F2F2"))
+    /** Couleur des textes posés hors cadran (sur fond noir) : jamais sombre, même si le cadran est clair. */
+    private val sideCol = if (Kit.luma(markCol) < 0.45f) VehicleLoader.parseColor(cp.str("glow", "#F2F2F2")).let { if (Kit.luma(it) < 0.45f) 0xFFF2F2F2.toInt() else it } else markCol
     private val glowCol = VehicleLoader.parseColor(cp.str("glow", "#FFFFFF"))
     private val needleCol = VehicleLoader.parseColor(cp.str("needle", "#FF3B1E"))
     private val tachLeft = cp.str("layout", "tach-left") == "tach-left"
     private val tachCenter = cp.str("layout", "") == "tach-center"
+    private val speedCenter = cp.str("layout", "") == "speed-center"
+    private val noTach = cp.bool("noTach", false)
     private val rings = cp.bool("chrome", true)
     private val nT = Needle(160f); private val nS = Needle(120f)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -36,7 +40,15 @@ class AnalogCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
         nS.update(s.speed.coerceIn(0f, speedMax), dt)
         p.style = Paint.Style.FILL; p.shader = null; p.color = 0xFF060607.toInt()
         c.drawRoundRect(r, H * 0.2f, H * 0.2f, p)
-        if (tachCenter) {
+        if (noTach) {
+            val R = H * 0.46f
+            gauge(c, r.centerX(), r.top + H * 0.5f, R, false, lit)
+        } else if (speedCenter) {
+            val R = H * 0.48f
+            gauge(c, r.centerX(), r.top + H * 0.5f, R, false, lit)
+            gauge(c, r.centerX() - R * 1.75f, r.top + H * 0.55f, R * 0.65f, true, lit)
+            digital(c, r.centerX() + R * 1.7f, r.top + H * 0.5f, R * 0.6f, s, lit)
+        } else if (tachCenter) {
             val R = H * 0.48f
             gauge(c, r.centerX(), r.top + H * 0.5f, R, true, lit)
             gauge(c, r.centerX() - R * 1.75f, r.top + H * 0.55f, R * 0.65f, false, lit)
@@ -58,12 +70,14 @@ class AnalogCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
             x += H * 0.09f
         }
         tp.textSize = H * 0.04f; tp.typeface = Kit.condensed; tp.color = 0xFF55565C.toInt()
-        Kit.textCentered(c, "compteur générique provisoire", r.centerX(), r.top + H * 0.07f, tp)
+        tp.textAlign = Paint.Align.RIGHT
+        c.drawText("compteur générique provisoire", r.right - H * 0.04f, r.bottom - H * 0.035f, tp)
+        tp.textAlign = Paint.Align.CENTER
     }
 
     private fun gearBox(c: Canvas, cx: Float, cy: Float, sz: Float, s: ClusterState, lit: Boolean) {
         if (!lit) return
-        tp.typeface = Kit.condensedBold; tp.textSize = sz * 1.4f; tp.color = markCol
+        tp.typeface = Kit.condensedBold; tp.textSize = sz * 1.4f; tp.color = sideCol
         Kit.textCentered(c, s.gear, cx, cy, tp)
         tp.textSize = sz * 0.45f; tp.typeface = Kit.condensed
         Kit.textCentered(c, String.format("%06d", s.odometer.toLong()), cx, cy + sz * 1.3f, tp)
@@ -71,7 +85,7 @@ class AnalogCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
 
     private fun digital(c: Canvas, cx: Float, cy: Float, R: Float, s: ClusterState, lit: Boolean) {
         if (!lit) return
-        tp.typeface = Kit.condensedBold; tp.textSize = R * 0.6f; tp.color = markCol
+        tp.typeface = Kit.condensedBold; tp.textSize = R * 0.6f; tp.color = sideCol
         Kit.textCentered(c, s.gear, cx, cy - R * 0.2f, tp)
         tp.textSize = R * 0.25f; tp.typeface = Kit.condensed
         Kit.textCentered(c, "${(s.coolant).toInt()}°C   ${(s.fuel * 100).toInt()}%", cx, cy + R * 0.45f, tp)
@@ -85,7 +99,8 @@ class AnalogCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
         val a0 = 135f; val sw = 270f
         fun ang(v: Float) = a0 + sw * v / max
         val mark = if (lit) markCol else Kit.mix(markCol, 0xFF000000.toInt(), 0.55f)
-        val majors = if (tach) max.toInt() else (max / 20f).toInt()
+        val step = if (max > 300f) 50f else 20f
+        val majors = if (tach) max.toInt() else (max / step).toInt()
         p.style = Paint.Style.STROKE
         if (lit) p.setShadowLayer(R * 0.015f, 0f, 0f, glowCol)
         for (i in 0..majors * 2) {
@@ -97,7 +112,7 @@ class AnalogCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
         p.clearShadowLayer()
         tp.typeface = Kit.medium; tp.textSize = R * (if (tach) 0.15f else 0.11f)
         for (i in 0..majors) {
-            val v = if (tach) i.toFloat() else i * 20f
+            val v = if (tach) i.toFloat() else i * step
             tp.color = if (tach && v >= redFrom) 0xFFE02020.toInt() else mark
             Kit.textCentered(c, if (tach) "$i" else "${v.toInt()}", Kit.px(cx, R * 0.62f, ang(v)), Kit.py(cy, R * 0.62f, ang(v)), tp)
         }
@@ -138,7 +153,9 @@ class GenericDigitalCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
         tp.textSize = R * 0.2f
         Kit.textCentered(c, "${s.speed.toInt()} km/h", cx, cy + R * 0.42f, tp)
         tp.typeface = Kit.condensed; tp.textSize = H * 0.045f; tp.color = 0xFF66686E.toInt()
-        Kit.textCentered(c, "compteur générique provisoire", cx, r.top + H * 0.07f, tp)
+        tp.textAlign = Paint.Align.RIGHT
+        c.drawText("compteur générique provisoire", r.right - H * 0.04f, r.bottom - H * 0.035f, tp)
+        tp.textAlign = Paint.Align.CENTER
         tp.color = 0xFFBBBBBB.toInt()
         Kit.textCentered(c, "${s.coolant.toInt()}°C", r.left + r.width() * 0.15f, cy, tp)
         Kit.textCentered(c, "${(s.fuel * 100).toInt()}%", r.right - r.width() * 0.15f, cy, tp)

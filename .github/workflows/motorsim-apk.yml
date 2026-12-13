@@ -1,0 +1,54 @@
+name: MotorSim APK
+
+on:
+  push:
+    paths:
+      - "motorsim/**"
+      - ".github/workflows/motorsim-apk.yml"
+  pull_request:
+    paths:
+      - "motorsim/**"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: motorsim
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-34 build-tools;34.0.0 platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tests JVM (physique, audio, catalogue)
+        run: ./gradlew --no-daemon testDebugUnitTest --tests 'fr.motorsim.SimScenarioTest'
+
+      - name: Compilation des APK
+        run: ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - name: Rapport de performances simulées
+        if: always()
+        run: cat app/build/sim-wav/catalog_performance.txt || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motorsim-apk
+          path: |
+            motorsim/app/build/outputs/apk/release/*.apk
+            motorsim/app/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: motorsim-demo-audio
+          path: motorsim/app/build/sim-wav/

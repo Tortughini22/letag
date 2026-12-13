@@ -1,0 +1,148 @@
+{
+  "brand": "Toyota",
+  "model": "Supra (A80) Turbo",
+  "version": "2JZ-GTE biturbo séquentiel – manuelle 6 rapports Getrag V160",
+  "years": "1993–2002",
+  "category": "turbo",
+  "engine": {
+    "name": "Six cylindres en ligne 3.0 biturbo séquentiel",
+    "code": "2JZ-GTE",
+    "layout": "L6",
+    "cylinders": 6,
+    "displacementCc": 2997,
+    "fuel": "petrol",
+    "turbo": true,
+    "aspiration": "biturbo séquentiel",
+    "powerHp": 330,
+    "powerRpm": 5600,
+    "torqueNm": 451,
+    "torqueRpm": 4000,
+    "idleRpm": 700,
+    "coldIdleRpm": 1100,
+    "limiterRpm": 6800,
+    "redlineRpm": 6800,
+    "inertia": 0.17,
+    "boostLag": 0.7,
+    "boostOnsetRpm": 2200,
+    "naFraction": 0.55,
+    "torqueCurve": [
+      [
+        800,
+        189
+      ],
+      [
+        2400,
+        325
+      ],
+      [
+        4000,
+        451
+      ],
+      [
+        4400,
+        451
+      ],
+      [
+        5600,
+        414
+      ],
+      [
+        6800,
+        372
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports (Getrag V160)",
+    "drive": "rwd",
+    "ratios": [
+      3.827,
+      2.36,
+      1.685,
+      1.312,
+      1.0,
+      0.793
+    ],
+    "reverse": 3.28,
+    "final": 3.27,
+    "reversePos": "right-down",
+    "bitePoint": 0.36,
+    "biteWidth": 0.24
+  },
+  "chassis": {
+    "massKg": 1645,
+    "cd": 0.32,
+    "frontalArea": 2.0,
+    "tyre": "255/40R17",
+    "brakeDecel": 1.05,
+    "mu": 1.05,
+    "topSpeedKmh": 250,
+    "zeroTo100": 4.6,
+    "speedLimiterKmh": 250,
+    "driveLoad": 0.5
+  },
+  "sound": {
+    "pulseWidthDeg": 165,
+    "pipeLen": 2.6,
+    "pipeFeedback": 0.45,
+    "formants": [
+      [
+        190,
+        1.0,
+        5
+      ],
+      [
+        850,
+        1.3,
+        4
+      ],
+      [
+        2600,
+        2.0,
+        2
+      ]
+    ],
+    "brightness": 0.5,
+    "bass": 0.55,
+    "roughness": 0.04,
+    "intake": 0.35,
+    "mech": 0.25,
+    "turboWhistle": 0.45,
+    "turboFreqLo": 2200,
+    "turboFreqHi": 8000,
+    "bov": "recirc",
+    "cabinBoomHz": 75,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#0A0A0B",
+      "marks": "#F2F2F2",
+      "glow": "#FFB050",
+      "needle": "#FF6A1A",
+      "chrome": false,
+      "tachMax": 9,
+      "redFrom": 7,
+      "speedMax": 300
+    },
+    "pedals": {
+      "style": "generic"
+    },
+    "shifter": {
+      "style": "generic",
+      "keyLogo": "TOYOTA"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Toyota (Supra RZ export 330 ch)",
+    "Rapports Getrag V160 : documentation Toyota",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

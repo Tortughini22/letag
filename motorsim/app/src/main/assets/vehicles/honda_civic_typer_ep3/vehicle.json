@@ -1,0 +1,155 @@
+{
+  "brand": "Honda",
+  "model": "Civic Type R (EP3)",
+  "version": "2.0 i-VTEC (K20A2) – manuelle 6 rapports",
+  "years": "2001–2005",
+  "category": "atmo",
+  "engine": {
+    "name": "Quatre cylindres 2.0 i-VTEC",
+    "code": "K20A2",
+    "layout": "L4",
+    "cylinders": 4,
+    "displacementCc": 1998,
+    "fuel": "petrol",
+    "powerHp": 200,
+    "powerRpm": 7400,
+    "torqueNm": 196,
+    "torqueRpm": 5900,
+    "idleRpm": 750,
+    "coldIdleRpm": 1250,
+    "limiterRpm": 8300,
+    "redlineRpm": 8000,
+    "inertia": 0.09,
+    "throttleLag": 0.04,
+    "torqueCurve": [
+      [
+        800,
+        120
+      ],
+      [
+        2000,
+        160
+      ],
+      [
+        3500,
+        175
+      ],
+      [
+        5000,
+        172
+      ],
+      [
+        5600,
+        170
+      ],
+      [
+        5900,
+        196
+      ],
+      [
+        6500,
+        194
+      ],
+      [
+        7400,
+        190
+      ],
+      [
+        8000,
+        172
+      ],
+      [
+        8300,
+        160
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports",
+    "drive": "fwd",
+    "ratios": [
+      3.267,
+      2.13,
+      1.517,
+      1.147,
+      0.921,
+      0.738
+    ],
+    "reverse": 3.0,
+    "final": 4.764,
+    "reversePos": "right-down",
+    "bitePoint": 0.38,
+    "biteWidth": 0.25
+  },
+  "chassis": {
+    "massKg": 1279,
+    "cd": 0.356,
+    "frontalArea": 2.05,
+    "tyre": "205/45R17",
+    "brakeDecel": 1.0,
+    "mu": 1.0,
+    "topSpeedKmh": 235,
+    "zeroTo100": 6.8
+  },
+  "sound": {
+    "pulseWidthDeg": 160,
+    "pipeLen": 2.3,
+    "pipeFeedback": 0.42,
+    "formants": [
+      [
+        230,
+        1.0,
+        4
+      ],
+      [
+        1100,
+        1.3,
+        4
+      ],
+      [
+        3000,
+        2.0,
+        3
+      ]
+    ],
+    "brightness": 0.55,
+    "bass": 0.45,
+    "roughness": 0.06,
+    "intake": 0.6,
+    "mech": 0.35,
+    "vtecRpm": 5800,
+    "cabinBoomHz": 85,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#0B0B0C",
+      "marks": "#F2F2F2",
+      "needle": "#FF2A1A",
+      "chrome": true,
+      "tachMax": 9,
+      "redFrom": 8,
+      "speedMax": 260
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "alu_ball",
+      "keyLogo": "H"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Honda (fiche Civic Type R EP3 européenne)",
+    "Bascule VTEC ≈ 5800 tr/min",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

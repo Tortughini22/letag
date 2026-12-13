@@ -1,0 +1,159 @@
+{
+  "brand": "Bugatti",
+  "model": "Chiron",
+  "version": "W16 8.0 quadri-turbo – DSG 7 rapports",
+  "years": "2016–2022",
+  "category": "turbo",
+  "engine": {
+    "name": "W16 8.0 quadri-turbo séquentiel",
+    "code": "W16",
+    "layout": "W16",
+    "cylinders": 16,
+    "displacementCc": 7993,
+    "fuel": "petrol",
+    "turbo": true,
+    "aspiration": "quatre turbos séquentiels",
+    "powerHp": 1500,
+    "powerRpm": 6700,
+    "torqueNm": 1600,
+    "torqueRpm": 2000,
+    "idleRpm": 800,
+    "coldIdleRpm": 1100,
+    "limiterRpm": 6800,
+    "redlineRpm": 6700,
+    "inertia": 0.35,
+    "boostLag": 0.6,
+    "boostOnsetRpm": 1800,
+    "naFraction": 0.4,
+    "pumping": 90,
+    "torqueCurve": [
+      [
+        800,
+        672
+      ],
+      [
+        1400,
+        1152
+      ],
+      [
+        2000,
+        1600
+      ],
+      [
+        6000,
+        1600
+      ],
+      [
+        6700,
+        1572
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "dct",
+    "name": "DSG 7 rapports (Ricardo)",
+    "drive": "awd",
+    "ratios": [
+      3.71,
+      2.42,
+      1.73,
+      1.29,
+      1.0,
+      0.8,
+      0.67
+    ],
+    "reverse": 3.0,
+    "final": 3.2,
+    "modes": [
+      "EB",
+      "HANDLING",
+      "TOP SPEED"
+    ],
+    "shiftMs": [
+      200,
+      120,
+      150
+    ],
+    "cutMs": [
+      100,
+      70,
+      80
+    ],
+    "clutchTorque": 2600
+  },
+  "chassis": {
+    "massKg": 2070,
+    "cd": 0.38,
+    "frontalArea": 2.07,
+    "tyre": "355/25R21",
+    "brakeDecel": 1.35,
+    "mu": 1.4,
+    "topSpeedKmh": 420,
+    "zeroTo100": 2.4,
+    "speedLimiterKmh": 420
+  },
+  "sound": {
+    "pulseWidthDeg": 150,
+    "pipeLen": 1.9,
+    "pipeLenR": 2.05,
+    "pipeFeedback": 0.5,
+    "formants": [
+      [
+        170,
+        1.0,
+        6
+      ],
+      [
+        720,
+        1.2,
+        5
+      ],
+      [
+        2300,
+        2.0,
+        3
+      ]
+    ],
+    "brightness": 0.55,
+    "bass": 0.75,
+    "roughness": 0.03,
+    "intake": 0.45,
+    "mech": 0.3,
+    "turboWhistle": 0.6,
+    "turboFreqLo": 1800,
+    "turboFreqHi": 7000,
+    "bov": "atmo",
+    "cabinBoomHz": 70,
+    "volume": 0.95
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "speed-center",
+      "face": "#0A0A0B",
+      "marks": "#F2F2F2",
+      "needle": "#FF3B1E",
+      "chrome": true,
+      "tachMax": 7,
+      "redFrom": 6.7,
+      "speedMax": 500
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "paddles_generic",
+      "launchRpm": 3000,
+      "upLo": 2200
+    },
+    "ignition": "button",
+    "handbrake": "epb"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Bugatti (fiche Chiron)",
+    "Rapports de boîte : estimés",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

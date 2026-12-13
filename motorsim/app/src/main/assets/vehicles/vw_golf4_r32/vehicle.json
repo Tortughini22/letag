@@ -1,0 +1,137 @@
+{
+  "brand": "Volkswagen",
+  "model": "Golf IV R32",
+  "version": "VR6 3.2 – manuelle 6 rapports, 4Motion",
+  "years": "2002–2004",
+  "category": "quotidien",
+  "engine": {
+    "name": "VR6 3.2 24 soupapes",
+    "code": "BFH",
+    "layout": "VR6",
+    "cylinders": 6,
+    "displacementCc": 3189,
+    "fuel": "petrol",
+    "powerHp": 241,
+    "powerRpm": 6250,
+    "torqueNm": 320,
+    "torqueRpm": 2800,
+    "idleRpm": 700,
+    "coldIdleRpm": 1100,
+    "limiterRpm": 6800,
+    "redlineRpm": 6700,
+    "inertia": 0.16,
+    "torqueCurve": [
+      [
+        800,
+        198
+      ],
+      [
+        1800,
+        290
+      ],
+      [
+        2800,
+        320
+      ],
+      [
+        6250,
+        271
+      ],
+      [
+        6800,
+        244
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports (02M)",
+    "drive": "awd",
+    "ratios": [
+      3.36,
+      2.09,
+      1.47,
+      1.1,
+      0.87,
+      0.73
+    ],
+    "reverse": 3.6,
+    "final": 3.68,
+    "reversePos": "left-up",
+    "reverseLockout": "push",
+    "bitePoint": 0.33,
+    "biteWidth": 0.28
+  },
+  "chassis": {
+    "massKg": 1552,
+    "cd": 0.33,
+    "frontalArea": 2.15,
+    "tyre": "225/40R18",
+    "brakeDecel": 1.05,
+    "mu": 1.05,
+    "topSpeedKmh": 247,
+    "zeroTo100": 6.6
+  },
+  "sound": {
+    "banks": "LLLLLL",
+    "cylGains": [
+      1.0,
+      0.95,
+      1.05,
+      0.97,
+      1.02,
+      0.96
+    ],
+    "pulseWidthDeg": 165,
+    "pipeLen": 2.3,
+    "pipeFeedback": 0.47,
+    "formants": [
+      [
+        180,
+        1.0,
+        5
+      ],
+      [
+        900,
+        1.2,
+        5
+      ],
+      [
+        2800,
+        2.0,
+        3
+      ]
+    ],
+    "brightness": 0.6,
+    "bass": 0.55,
+    "roughness": 0.05,
+    "intake": 0.45,
+    "mech": 0.3,
+    "cabinBoomHz": 80,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "golf4",
+    "clusterParams": {
+      "tachMax": 8,
+      "redFrom": 6.75,
+      "speedMax": 260
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "alu_ball",
+      "keyLogo": "VW"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Volkswagen (Golf R32 2002)",
+    "Rapports 02M : estimés",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

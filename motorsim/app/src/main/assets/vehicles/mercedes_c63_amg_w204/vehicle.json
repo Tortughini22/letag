@@ -1,0 +1,147 @@
+{
+  "brand": "Mercedes-Benz",
+  "model": "C 63 AMG (W204)",
+  "version": "V8 6.2 (M156) – AMG SPEEDSHIFT PLUS 7G-TRONIC",
+  "years": "2007–2011",
+  "category": "atmo",
+  "engine": {
+    "name": "V8 6.2 atmosphérique, vilebrequin croisé",
+    "code": "M156",
+    "layout": "V8",
+    "cylinders": 8,
+    "displacementCc": 6208,
+    "fuel": "petrol",
+    "powerHp": 457,
+    "powerRpm": 6800,
+    "torqueNm": 600,
+    "torqueRpm": 5000,
+    "idleRpm": 650,
+    "coldIdleRpm": 1050,
+    "limiterRpm": 7200,
+    "redlineRpm": 7200,
+    "inertia": 0.2,
+    "pumping": 60,
+    "torqueCurve": [
+      [
+        800,
+        372
+      ],
+      [
+        2900,
+        543
+      ],
+      [
+        5000,
+        600
+      ],
+      [
+        6800,
+        472
+      ],
+      [
+        7200,
+        425
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "auto",
+    "name": "Automatique 7 rapports à convertisseur (7G-TRONIC)",
+    "drive": "rwd",
+    "ratios": [
+      4.38,
+      2.86,
+      1.92,
+      1.37,
+      1.0,
+      0.82,
+      0.73
+    ],
+    "reverse": 3.42,
+    "final": 3.06,
+    "modes": [
+      "C",
+      "S",
+      "M"
+    ],
+    "shiftMs": [
+      450,
+      300,
+      200
+    ],
+    "tcStallRpm": 2400,
+    "tcStallRatio": 2.0
+  },
+  "chassis": {
+    "massKg": 1805,
+    "cd": 0.31,
+    "frontalArea": 2.2,
+    "tyre": "255/35R18",
+    "brakeDecel": 1.1,
+    "mu": 1.05,
+    "topSpeedKmh": 250,
+    "zeroTo100": 4.5,
+    "speedLimiterKmh": 250
+  },
+  "sound": {
+    "banks": "RLRRLRLL",
+    "pulseWidthDeg": 170,
+    "pipeLen": 2.2,
+    "pipeLenR": 2.45,
+    "pipeFeedback": 0.5,
+    "formants": [
+      [
+        150,
+        1.0,
+        6
+      ],
+      [
+        700,
+        1.2,
+        4
+      ],
+      [
+        2400,
+        2.0,
+        2
+      ]
+    ],
+    "brightness": 0.6,
+    "bass": 0.75,
+    "roughness": 0.07,
+    "intake": 0.4,
+    "mech": 0.25,
+    "pops": 0.55,
+    "cabinBoomHz": 65,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-right",
+      "face": "#0A0A0B",
+      "marks": "#F2F2F2",
+      "needle": "#FF2A1A",
+      "chrome": true,
+      "tachMax": 8,
+      "redFrom": 7.2,
+      "speedMax": 320
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "console",
+      "keyLogo": "MB"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Mercedes-AMG (fiche C 63 AMG 2007)",
+    "Ordre d'allumage M156 1-5-4-2-6-3-7-8 ; rapports 7G-TRONIC (722.9)",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

@@ -178,7 +178,7 @@ class EngineSynth(private val v: VehicleSpec, private val sr: Int) {
         tickEnv = 1f
     }
 
-    private var lastBrightUpdate = 0
+    private var vtecMix = 0f
 
     /**
      * Calcule [frames] échantillons stéréo entrelacés dans [out] (additionnés),
@@ -187,7 +187,9 @@ class EngineSynth(private val v: VehicleSpec, private val sr: Int) {
     fun render(out: FloatArray, frames: Int, p0: SynthParams, p1: SynthParams) {
         // coefficients dépendant de l'état (mis à jour par bloc)
         val loadB = p1.load
-        val bright = (650f + s.brightness * 5200f) * (0.62f + 0.65f * loadB) * (if (e.turbo) 0.82f else 1f) * (if (interior) 0.42f else 1f) *
+        val vtec = if (s.vtecRpm > 0f && p1.rpm > s.vtecRpm && p1.throttle > 0.5f) 1f else 0f
+        vtecMix += (vtec - vtecMix) * 0.25f
+        val bright = (650f + s.brightness * (1f + 0.5f * vtecMix) * 5200f) * (0.62f + 0.65f * loadB) * (if (e.turbo) 0.82f else 1f) * (if (interior) 0.42f else 1f) *
                 (0.8f + 0.4f * min(1f, p1.rpm / e.limiterRpm))
         lpL.lowpass(sr, bright, 0.75f); lpR.lowpass(sr, bright * 1.05f, 0.75f)
         val c2 = if (interior) 4200f else 11000f
@@ -214,7 +216,7 @@ class EngineSynth(private val v: VehicleSpec, private val sr: Int) {
 
         val inv = 1f / frames
         val cycle = s.cycleDeg.toDouble()
-        val intakeLvl = s.intake * (if (interior) 1.7f else 0.8f)
+        val intakeLvl = s.intake * (if (interior) 1.7f else 0.8f) * (1f + 1.2f * vtecMix)
         val mechLvl = s.mech * (if (interior) 1.4f else 0.6f)
         val stereo = if (interior) 0.25f else 0.55f
         val starterRatio = 11f

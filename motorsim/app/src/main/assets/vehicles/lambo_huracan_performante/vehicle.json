@@ -15,7 +15,7 @@
     "modes": ["STRADA", "SPORT", "CORSA"], "shiftMs": [190, 120, 65], "cutMs": [110, 75, 45],
     "clutchTorque": 1100, "selector": "lambo_huracan"
   },
-  "chassis": { "massKg": 1560, "cd": 0.37, "frontalArea": 1.95, "tyre": "305/30R20", "brakeDecel": 1.3, "mu": 1.3,
+  "chassis": { "massKg": 1560, "cd": 0.457, "frontalArea": 1.95, "tyre": "305/30R20", "brakeDecel": 1.3, "mu": 1.45,
     "topSpeedKmh": 325, "zeroTo100": 2.9 },
   "sound": {
     "pulseWidthDeg": 150, "pipeLen": 1.55, "pipeLenR": 1.7, "pipeFeedback": 0.5,
@@ -32,6 +32,7 @@
   },
   "photo": "photo.jpg",
   "sources": [
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
     "Puissance 640 CV/8000, couple 600 N·m/6500, LDF 7 rapports, transmission intégrale : lamborghini.com (Huracán Performante, page historique)",
     "0-100 km/h 2,9 s, Vmax 325 km/h : lamborghini.com",
     "Rapports de boîte et de pont : ESTIMÉS (non publiés par le constructeur)"

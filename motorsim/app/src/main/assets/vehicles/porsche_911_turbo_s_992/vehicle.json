@@ -1,0 +1,161 @@
+{
+  "brand": "Porsche",
+  "model": "911 Turbo S (992)",
+  "version": "Flat-6 3.8 biturbo – PDK 8 rapports, transmission intégrale",
+  "years": "2020–",
+  "category": "turbo",
+  "engine": {
+    "name": "Six cylindres à plat 3.8 biturbo VTG",
+    "code": "MDH.NA",
+    "layout": "Flat6",
+    "cylinders": 6,
+    "displacementCc": 3745,
+    "fuel": "petrol",
+    "turbo": true,
+    "powerHp": 650,
+    "powerRpm": 6750,
+    "torqueNm": 800,
+    "torqueRpm": 2500,
+    "idleRpm": 850,
+    "coldIdleRpm": 1200,
+    "limiterRpm": 7200,
+    "redlineRpm": 7200,
+    "inertia": 0.14,
+    "boostLag": 0.45,
+    "boostOnsetRpm": 1800,
+    "naFraction": 0.45,
+    "torqueCurve": [
+      [
+        800,
+        336
+      ],
+      [
+        1650,
+        576
+      ],
+      [
+        2500,
+        800
+      ],
+      [
+        4000,
+        800
+      ],
+      [
+        6750,
+        676
+      ],
+      [
+        7200,
+        609
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "dct",
+    "name": "PDK 8 rapports",
+    "drive": "awd",
+    "ratios": [
+      4.89,
+      3.17,
+      2.15,
+      1.56,
+      1.18,
+      0.93,
+      0.75,
+      0.62
+    ],
+    "reverse": 3.9,
+    "final": 3.24,
+    "modes": [
+      "NORMAL",
+      "SPORT",
+      "SPORT+"
+    ],
+    "shiftMs": [
+      160,
+      100,
+      70
+    ],
+    "cutMs": [
+      80,
+      60,
+      45
+    ],
+    "clutchTorque": 1200
+  },
+  "chassis": {
+    "massKg": 1715,
+    "cd": 0.399,
+    "frontalArea": 2.05,
+    "tyre": "315/30R21",
+    "brakeDecel": 1.35,
+    "mu": 1.4,
+    "topSpeedKmh": 330,
+    "zeroTo100": 2.7
+  },
+  "sound": {
+    "pulseWidthDeg": 160,
+    "pipeLen": 1.6,
+    "pipeLenR": 1.7,
+    "pipeFeedback": 0.46,
+    "formants": [
+      [
+        220,
+        1.0,
+        4
+      ],
+      [
+        1000,
+        1.2,
+        5
+      ],
+      [
+        3000,
+        2.0,
+        3
+      ]
+    ],
+    "brightness": 0.55,
+    "bass": 0.55,
+    "roughness": 0.04,
+    "intake": 0.4,
+    "mech": 0.35,
+    "turboWhistle": 0.35,
+    "bov": "recirc",
+    "pops": 0.25,
+    "cabinBoomHz": 85,
+    "volume": 0.95
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#0A0A0B",
+      "marks": "#F4F4F4",
+      "needle": "#FF3B1E",
+      "chrome": false,
+      "tachMax": 8,
+      "redFrom": 7.2,
+      "speedMax": 340
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "paddles_generic",
+      "launchRpm": 4500,
+      "upLo": 2200
+    },
+    "ignition": "button",
+    "handbrake": "epb"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Porsche AG (911 Turbo S 992, 2020)",
+    "Rapports PDK 8 : estimés",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

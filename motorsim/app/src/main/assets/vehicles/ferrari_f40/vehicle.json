@@ -1,0 +1,150 @@
+{
+  "brand": "Ferrari",
+  "model": "F40",
+  "version": "V8 2.9 biturbo – manuelle 5 rapports à grille, première en dogleg",
+  "years": "1987–1992",
+  "category": "turbo",
+  "engine": {
+    "name": "V8 2.9 biturbo, vilebrequin plat",
+    "code": "F120A",
+    "layout": "V8",
+    "cylinders": 8,
+    "displacementCc": 2936,
+    "fuel": "petrol",
+    "turbo": true,
+    "aspiration": "biturbo IHI",
+    "powerHp": 478,
+    "powerRpm": 7000,
+    "torqueNm": 577,
+    "torqueRpm": 4000,
+    "idleRpm": 1000,
+    "coldIdleRpm": 1400,
+    "limiterRpm": 7750,
+    "redlineRpm": 7750,
+    "inertia": 0.1,
+    "boostLag": 0.9,
+    "boostOnsetRpm": 3000,
+    "naFraction": 0.45,
+    "torqueCurve": [
+      [
+        900,
+        242
+      ],
+      [
+        2450,
+        415
+      ],
+      [
+        4000,
+        577
+      ],
+      [
+        4800,
+        577
+      ],
+      [
+        7000,
+        480
+      ],
+      [
+        7750,
+        432
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 5 rapports à grille (dogleg)",
+    "drive": "rwd",
+    "ratios": [
+      2.769,
+      1.875,
+      1.36,
+      1.071,
+      0.88
+    ],
+    "reverse": 2.8,
+    "final": 3.3,
+    "pattern": "dogleg",
+    "bitePoint": 0.45,
+    "biteWidth": 0.15,
+    "clutchTorque": 800
+  },
+  "chassis": {
+    "massKg": 1250,
+    "cd": 0.34,
+    "frontalArea": 1.85,
+    "tyre": "335/35R17",
+    "brakeDecel": 1.05,
+    "mu": 1.15,
+    "topSpeedKmh": 324,
+    "zeroTo100": 4.1,
+    "driveLoad": 0.6
+  },
+  "sound": {
+    "pulseWidthDeg": 140,
+    "pipeLen": 1.3,
+    "pipeLenR": 1.4,
+    "pipeFeedback": 0.48,
+    "formants": [
+      [
+        300,
+        1.0,
+        4
+      ],
+      [
+        1400,
+        1.3,
+        5
+      ],
+      [
+        3500,
+        2.0,
+        4
+      ]
+    ],
+    "brightness": 0.75,
+    "bass": 0.45,
+    "roughness": 0.06,
+    "intake": 0.5,
+    "mech": 0.45,
+    "turboWhistle": 0.6,
+    "turboFreqLo": 2000,
+    "turboFreqHi": 7500,
+    "bov": "atmo",
+    "pops": 0.5,
+    "cabinBoomHz": 100,
+    "gearWhine": 0.4,
+    "volume": 0.92
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#0B0B0C",
+      "marks": "#FF8C1A",
+      "glow": "#FF7A10",
+      "needle": "#F2F2F2",
+      "chrome": false,
+      "tachMax": 10,
+      "redFrom": 7.75,
+      "speedMax": 360
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "gated",
+      "keyLogo": "FERRARI"
+    },
+    "ignition": "button",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Ferrari (F40, 478 ch / 577 N·m)",
+    "Grille à première en dogleg ; rapports : estimés",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

@@ -109,6 +109,8 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
                     "P", "R", "N", "D" -> sim.send(Cmd.Selector(id[0]))
                     "AM" -> sim.send(Cmd.ToggleManual)
                     "MODE" -> sim.send(Cmd.NextMode)
+                    "UP" -> sim.send(Cmd.PaddleUp)
+                    "DOWN" -> sim.send(Cmd.PaddleDown)
                 }
             }
             root.add(console!!, 0.80f, 0.09f, 0.99f, 0.74f)

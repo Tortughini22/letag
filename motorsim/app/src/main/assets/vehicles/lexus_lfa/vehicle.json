@@ -1,0 +1,148 @@
+{
+  "brand": "Lexus",
+  "model": "LFA",
+  "version": "V10 4.8 (1LR-GUE) – ASG robotisée 6 rapports",
+  "years": "2010–2012",
+  "category": "atmo",
+  "engine": {
+    "name": "V10 4.8 atmosphérique 72°",
+    "code": "1LR-GUE",
+    "layout": "V10",
+    "cylinders": 10,
+    "displacementCc": 4805,
+    "fuel": "petrol",
+    "powerHp": 560,
+    "powerRpm": 8700,
+    "torqueNm": 480,
+    "torqueRpm": 6800,
+    "idleRpm": 1000,
+    "coldIdleRpm": 1400,
+    "limiterRpm": 9000,
+    "redlineRpm": 9000,
+    "inertia": 0.12,
+    "throttleLag": 0.025,
+    "pumping": 45,
+    "torqueCurve": [
+      [
+        900,
+        298
+      ],
+      [
+        3850,
+        434
+      ],
+      [
+        6800,
+        480
+      ],
+      [
+        8700,
+        452
+      ],
+      [
+        9000,
+        429
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "amt",
+    "name": "ASG robotisée 6 rapports (simple embrayage)",
+    "drive": "rwd",
+    "ratios": [
+      3.231,
+      2.188,
+      1.609,
+      1.233,
+      0.97,
+      0.794
+    ],
+    "reverse": 3.0,
+    "final": 4.556,
+    "modes": [
+      "WET",
+      "NORMAL",
+      "SPORT"
+    ],
+    "shiftMs": [
+      350,
+      200,
+      150
+    ],
+    "cutMs": [
+      120,
+      80,
+      60
+    ],
+    "clutchTorque": 850
+  },
+  "chassis": {
+    "massKg": 1555,
+    "cd": 0.336,
+    "frontalArea": 1.95,
+    "tyre": "315/35R20",
+    "brakeDecel": 1.25,
+    "mu": 1.35,
+    "topSpeedKmh": 325,
+    "zeroTo100": 3.7,
+    "driveLoad": 0.52
+  },
+  "sound": {
+    "pulseWidthDeg": 125,
+    "pipeLen": 1.2,
+    "pipeLenR": 1.3,
+    "pipeFeedback": 0.5,
+    "formants": [
+      [
+        420,
+        1.0,
+        4
+      ],
+      [
+        1850,
+        1.3,
+        6
+      ],
+      [
+        4100,
+        2.0,
+        4
+      ]
+    ],
+    "brightness": 0.92,
+    "bass": 0.35,
+    "roughness": 0.04,
+    "intake": 0.65,
+    "mech": 0.3,
+    "pops": 0.2,
+    "shiftCrack": 0.3,
+    "cabinBoomHz": 110,
+    "volume": 0.9
+  },
+  "ui": {
+    "cluster": "digital",
+    "clusterParams": {
+      "tachMax": 10,
+      "redFrom": 9,
+      "accent": "#FFFFFF"
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "paddles_generic",
+      "launchRpm": 3500,
+      "upLo": 3000
+    },
+    "ignition": "button",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Puissance/couple/régime : Lexus (communiqué LFA 2010)",
+    "Rapports ASG : valeurs publiées par la presse spécialisée (à vérifier)",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

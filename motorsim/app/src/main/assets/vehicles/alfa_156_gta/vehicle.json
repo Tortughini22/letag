@@ -1,0 +1,136 @@
+{
+  "brand": "Alfa Romeo",
+  "model": "156 GTA",
+  "version": "V6 « Busso » 3.2 – manuelle 6 rapports",
+  "years": "2002–2005",
+  "category": "atmo",
+  "engine": {
+    "name": "V6 3.2 24 soupapes « Busso »",
+    "code": "932A000",
+    "layout": "V6",
+    "cylinders": 6,
+    "displacementCc": 3179,
+    "fuel": "petrol",
+    "powerHp": 250,
+    "powerRpm": 6200,
+    "torqueNm": 300,
+    "torqueRpm": 4800,
+    "idleRpm": 750,
+    "coldIdleRpm": 1150,
+    "limiterRpm": 7000,
+    "redlineRpm": 6900,
+    "inertia": 0.15,
+    "torqueCurve": [
+      [
+        800,
+        186
+      ],
+      [
+        2800,
+        272
+      ],
+      [
+        4800,
+        300
+      ],
+      [
+        6200,
+        283
+      ],
+      [
+        7000,
+        255
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports",
+    "drive": "fwd",
+    "ratios": [
+      3.5,
+      2.235,
+      1.52,
+      1.156,
+      0.971,
+      0.818
+    ],
+    "reverse": 3.545,
+    "final": 3.55,
+    "reversePos": "left-up",
+    "reverseLockout": "lift",
+    "bitePoint": 0.35,
+    "biteWidth": 0.25
+  },
+  "chassis": {
+    "massKg": 1485,
+    "cd": 0.364,
+    "frontalArea": 2.05,
+    "tyre": "225/45R17",
+    "brakeDecel": 1.05,
+    "mu": 1.0,
+    "topSpeedKmh": 250,
+    "zeroTo100": 6.3
+  },
+  "sound": {
+    "pulseWidthDeg": 160,
+    "pipeLen": 2.0,
+    "pipeLenR": 2.1,
+    "pipeFeedback": 0.47,
+    "formants": [
+      [
+        230,
+        1.0,
+        5
+      ],
+      [
+        1050,
+        1.2,
+        5
+      ],
+      [
+        3000,
+        2.0,
+        3
+      ]
+    ],
+    "brightness": 0.65,
+    "bass": 0.5,
+    "roughness": 0.05,
+    "intake": 0.55,
+    "mech": 0.3,
+    "cabinBoomHz": 85,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-left",
+      "face": "#0B0B0C",
+      "marks": "#F2F2F2",
+      "glow": "#FF4A2A",
+      "needle": "#FF3A1A",
+      "chrome": true,
+      "tachMax": 8,
+      "redFrom": 7,
+      "speedMax": 280
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "alu_ball",
+      "keyLogo": "ALFA"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Alfa Romeo (156 GTA 3.2 V6)",
+    "Rapports : estimés",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

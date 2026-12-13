@@ -1,0 +1,143 @@
+{
+  "brand": "Citroën",
+  "model": "2CV 6",
+  "version": "Bicylindre à plat 602 cm³ – boîte 4 rapports « parapluie »",
+  "years": "1970–1990",
+  "category": "quotidien",
+  "engine": {
+    "name": "Bicylindre à plat refroidi par air",
+    "code": "M28",
+    "layout": "Flat2",
+    "cylinders": 2,
+    "displacementCc": 602,
+    "fuel": "petrol",
+    "powerHp": 29,
+    "powerRpm": 5750,
+    "torqueNm": 39,
+    "torqueRpm": 3500,
+    "idleRpm": 800,
+    "coldIdleRpm": 1050,
+    "limiterRpm": 6400,
+    "redlineRpm": 6000,
+    "inertia": 0.05,
+    "friction0": 1.6,
+    "frictionK": 0.45,
+    "frictionQ": 0.12,
+    "pumping": 3,
+    "idleAuthority": 0.35,
+    "torqueCurve": [
+      [
+        800,
+        26
+      ],
+      [
+        2000,
+        33
+      ],
+      [
+        3500,
+        39
+      ],
+      [
+        4500,
+        38
+      ],
+      [
+        5750,
+        36
+      ],
+      [
+        6400,
+        30
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 4 rapports, levier au tableau de bord",
+    "drive": "fwd",
+    "ratios": [
+      3.82,
+      2.05,
+      1.3,
+      0.97
+    ],
+    "reverse": 3.82,
+    "final": 3.875,
+    "pattern": "2cv",
+    "bitePoint": 0.33,
+    "biteWidth": 0.35
+  },
+  "chassis": {
+    "massKg": 665,
+    "cd": 0.51,
+    "frontalArea": 1.85,
+    "tyre": "125/80R15",
+    "brakeDecel": 0.75,
+    "mu": 0.85,
+    "topSpeedKmh": 115,
+    "zeroTo100": 32
+  },
+  "sound": {
+    "cycle": 720,
+    "firingAngles": [
+      0,
+      360
+    ],
+    "banks": "LR",
+    "pulseWidthDeg": 200,
+    "pipeLen": 1.6,
+    "pipeFeedback": 0.35,
+    "formants": [
+      [
+        240,
+        1.0,
+        4
+      ],
+      [
+        1100,
+        1.4,
+        4
+      ],
+      [
+        3000,
+        2.0,
+        2
+      ]
+    ],
+    "brightness": 0.45,
+    "bass": 0.35,
+    "roughness": 0.16,
+    "intake": 0.3,
+    "mech": 0.75,
+    "cabinBoomHz": 110,
+    "volume": 1.1
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "noTach": true,
+      "face": "#1A1A1A",
+      "marks": "#EDEDED",
+      "needle": "#F2F2F2",
+      "chrome": false,
+      "speedMax": 140
+    },
+    "pedals": {
+      "style": "generic"
+    },
+    "shifter": {
+      "style": "generic",
+      "keyLogo": "2CV"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Citroën (2CV 6, 29 ch DIN)",
+    "Grille « parapluie » : R et 1re dans le couloir de gauche — rapports estimés",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "La 2CV n'a pas de compte-tours : seul le compteur de vitesse est affiché."
+}

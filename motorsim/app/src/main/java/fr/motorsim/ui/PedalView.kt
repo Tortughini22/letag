@@ -164,7 +164,7 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
         }
         val dark = 1f - 0.25f * v
         p.shader = when (pd.mat) {
-            Mat.RUBBER -> LinearGradient(l, top, r, bot, shade(0xFF2C2C30.toInt(), dark), shade(0xFF121214.toInt(), dark), Shader.TileMode.CLAMP)
+            Mat.RUBBER -> LinearGradient(l, top, r, bot, intArrayOf(shade(0xFF45454B.toInt(), dark), shade(0xFF2A2A2F.toInt(), dark), shade(0xFF151518.toInt(), dark)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
             Mat.ALU, Mat.ALU_DRILLED -> LinearGradient(l, top, r, bot,
                 intArrayOf(shade(0xFFD9DBDF.toInt(), dark), shade(0xFF8C8F96.toInt(), dark), shade(0xFFC9CBD0.toInt(), dark), shade(0xFF6E7178.toInt(), dark)),
                 floatArrayOf(0f, 0.4f, 0.7f, 1f), Shader.TileMode.CLAMP)
@@ -179,7 +179,7 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
                 for (i in 1 until n) {
                     val y = top + ph * i / n
                     p.color = shade(0xFF060607.toInt(), 1f); c.drawRect(l + pw * 0.1f, y - ph * 0.008f, r - pw * 0.1f, y + ph * 0.006f, p)
-                    p.color = shade(0xFF3A3A40.toInt(), dark); c.drawRect(l + pw * 0.1f, y + ph * 0.006f, r - pw * 0.1f, y + ph * 0.011f, p)
+                    p.color = shade(0xFF505058.toInt(), dark); c.drawRect(l + pw * 0.1f, y + ph * 0.006f, r - pw * 0.1f, y + ph * 0.011f, p)
                 }
             }
             Pattern.RIBS_V -> {
@@ -212,7 +212,7 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
         c.restore()
         // liseré / reflet
         p.style = Paint.Style.STROKE; p.strokeWidth = w * 0.02f
-        p.color = if (pd.mat == Mat.RUBBER) 0xFF3A3A40.toInt() else 0xFFF0F0F4.toInt()
+        p.color = if (pd.mat == Mat.RUBBER) 0xFF5E5E66.toInt() else 0xFFF0F0F4.toInt()
         c.drawPath(path, p); p.style = Paint.Style.FILL
         // indicateur d'enfoncement (fonctionnel, discret)
         val gx = r + w * 0.1f

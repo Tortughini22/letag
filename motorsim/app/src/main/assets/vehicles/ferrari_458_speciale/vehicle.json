@@ -1,0 +1,154 @@
+{
+  "brand": "Ferrari",
+  "model": "458 Speciale",
+  "version": "V8 4.5 vilebrequin plat – DCT 7 rapports",
+  "years": "2013–2015",
+  "category": "atmo",
+  "engine": {
+    "name": "V8 4.5 atmosphérique, vilebrequin plat",
+    "code": "F136 FL",
+    "layout": "V8",
+    "cylinders": 8,
+    "displacementCc": 4497,
+    "fuel": "petrol",
+    "powerHp": 605,
+    "powerRpm": 9000,
+    "torqueNm": 540,
+    "torqueRpm": 6000,
+    "idleRpm": 1000,
+    "coldIdleRpm": 1400,
+    "limiterRpm": 9000,
+    "redlineRpm": 9000,
+    "inertia": 0.12,
+    "throttleLag": 0.025,
+    "pumping": 45,
+    "torqueCurve": [
+      [
+        900,
+        335
+      ],
+      [
+        3450,
+        489
+      ],
+      [
+        6000,
+        540
+      ],
+      [
+        9000,
+        472
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "dct",
+    "name": "Double embrayage Getrag 7 rapports",
+    "drive": "rwd",
+    "ratios": [
+      3.08,
+      2.19,
+      1.63,
+      1.29,
+      1.03,
+      0.84,
+      0.69
+    ],
+    "reverse": 2.9,
+    "final": 4.44,
+    "modes": [
+      "SPORT",
+      "RACE",
+      "CT OFF"
+    ],
+    "shiftMs": [
+      120,
+      70,
+      60
+    ],
+    "cutMs": [
+      70,
+      45,
+      40
+    ],
+    "clutchTorque": 1000
+  },
+  "chassis": {
+    "massKg": 1470,
+    "cd": 0.421,
+    "frontalArea": 1.95,
+    "tyre": "305/30R20",
+    "brakeDecel": 1.3,
+    "mu": 1.45,
+    "topSpeedKmh": 325,
+    "zeroTo100": 3.0,
+    "driveLoad": 0.58
+  },
+  "sound": {
+    "pulseWidthDeg": 130,
+    "pipeLen": 1.25,
+    "pipeLenR": 1.35,
+    "pipeFeedback": 0.5,
+    "formants": [
+      [
+        380,
+        1.0,
+        4
+      ],
+      [
+        1700,
+        1.3,
+        6
+      ],
+      [
+        3900,
+        2.0,
+        4
+      ]
+    ],
+    "brightness": 0.88,
+    "bass": 0.38,
+    "roughness": 0.04,
+    "intake": 0.55,
+    "mech": 0.3,
+    "pops": 0.35,
+    "shiftCrack": 0.4,
+    "cabinBoomHz": 110,
+    "volume": 0.9
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#F2C200",
+      "marks": "#111111",
+      "glow": "#FFE680",
+      "needle": "#E0201A",
+      "chrome": true,
+      "tachMax": 10,
+      "redFrom": 9
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "paddles_generic",
+      "launchRpm": 4000,
+      "upLo": 3000,
+      "forceManualModes": [
+        1,
+        2
+      ]
+    },
+    "ignition": "button",
+    "handbrake": "epb"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Ferrari (fiche 458 Speciale)",
+    "Rapports : valeurs de la boîte 7DCL750 publiées par la presse (à vérifier)",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

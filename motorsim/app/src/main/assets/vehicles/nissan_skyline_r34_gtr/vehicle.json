@@ -1,0 +1,146 @@
+{
+  "brand": "Nissan",
+  "model": "Skyline GT-R (R34)",
+  "version": "RB26DETT – manuelle 6 rapports Getrag, ATTESA E-TS",
+  "years": "1999–2002",
+  "category": "turbo",
+  "engine": {
+    "name": "Six cylindres en ligne 2.6 biturbo",
+    "code": "RB26DETT",
+    "layout": "L6",
+    "cylinders": 6,
+    "displacementCc": 2568,
+    "fuel": "petrol",
+    "turbo": true,
+    "aspiration": "biturbo parallèle",
+    "powerHp": 280,
+    "powerRpm": 6800,
+    "torqueNm": 392,
+    "torqueRpm": 4400,
+    "idleRpm": 900,
+    "coldIdleRpm": 1200,
+    "limiterRpm": 8000,
+    "redlineRpm": 8000,
+    "inertia": 0.15,
+    "boostLag": 0.75,
+    "boostOnsetRpm": 3000,
+    "naFraction": 0.5,
+    "torqueCurve": [
+      [
+        810,
+        165
+      ],
+      [
+        2605,
+        282
+      ],
+      [
+        4400,
+        392
+      ],
+      [
+        5000,
+        392
+      ],
+      [
+        6800,
+        289
+      ],
+      [
+        8000,
+        260
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports (Getrag 233)",
+    "drive": "awd",
+    "ratios": [
+      3.827,
+      2.36,
+      1.685,
+      1.312,
+      1.0,
+      0.793
+    ],
+    "reverse": 3.28,
+    "final": 3.545,
+    "reversePos": "right-down",
+    "bitePoint": 0.36,
+    "biteWidth": 0.22
+  },
+  "chassis": {
+    "massKg": 1615,
+    "cd": 0.35,
+    "frontalArea": 2.0,
+    "tyre": "245/40R18",
+    "brakeDecel": 1.05,
+    "mu": 1.1,
+    "topSpeedKmh": 180,
+    "zeroTo100": 4.9,
+    "speedLimiterKmh": 180
+  },
+  "sound": {
+    "pulseWidthDeg": 160,
+    "pipeLen": 2.4,
+    "pipeFeedback": 0.45,
+    "formants": [
+      [
+        210,
+        1.0,
+        4
+      ],
+      [
+        950,
+        1.3,
+        5
+      ],
+      [
+        2900,
+        2.0,
+        3
+      ]
+    ],
+    "brightness": 0.6,
+    "bass": 0.5,
+    "roughness": 0.04,
+    "intake": 0.4,
+    "mech": 0.3,
+    "turboWhistle": 0.5,
+    "turboFreqLo": 2600,
+    "turboFreqHi": 9000,
+    "bov": "recirc",
+    "cabinBoomHz": 80,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#0A0A0B",
+      "marks": "#F2F2F2",
+      "needle": "#FF3A1A",
+      "chrome": false,
+      "tachMax": 9,
+      "redFrom": 8,
+      "speedMax": 180
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "generic",
+      "keyLogo": "NISSAN"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Nissan (R34 GT-R, 280 ch « gentlemen's agreement »)",
+    "Limiteur JDM 180 km/h d'origine",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

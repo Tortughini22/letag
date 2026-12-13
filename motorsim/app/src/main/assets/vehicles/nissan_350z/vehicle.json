@@ -1,0 +1,137 @@
+{
+  "brand": "Nissan",
+  "model": "350Z",
+  "version": "V6 3.5 (VQ35DE) – manuelle 6 rapports",
+  "years": "2003–2005",
+  "category": "atmo",
+  "engine": {
+    "name": "V6 3.5 atmosphérique 60°",
+    "code": "VQ35DE",
+    "layout": "V6",
+    "cylinders": 6,
+    "displacementCc": 3498,
+    "fuel": "petrol",
+    "powerHp": 280,
+    "powerRpm": 6200,
+    "torqueNm": 363,
+    "torqueRpm": 4800,
+    "idleRpm": 700,
+    "coldIdleRpm": 1100,
+    "limiterRpm": 6600,
+    "redlineRpm": 6600,
+    "inertia": 0.16,
+    "torqueCurve": [
+      [
+        800,
+        225
+      ],
+      [
+        2800,
+        329
+      ],
+      [
+        4800,
+        363
+      ],
+      [
+        6200,
+        317
+      ],
+      [
+        6600,
+        285
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports (FS6R31A)",
+    "drive": "rwd",
+    "ratios": [
+      3.794,
+      2.324,
+      1.624,
+      1.271,
+      1.0,
+      0.794
+    ],
+    "reverse": 3.446,
+    "final": 3.538,
+    "reversePos": "left-up",
+    "reverseLockout": "push",
+    "bitePoint": 0.35,
+    "biteWidth": 0.25
+  },
+  "chassis": {
+    "massKg": 1505,
+    "cd": 0.3,
+    "frontalArea": 2.0,
+    "tyre": "245/45R18",
+    "brakeDecel": 1.05,
+    "mu": 1.05,
+    "topSpeedKmh": 250,
+    "zeroTo100": 5.9,
+    "speedLimiterKmh": 250,
+    "driveLoad": 0.52
+  },
+  "sound": {
+    "pulseWidthDeg": 165,
+    "pipeLen": 2.1,
+    "pipeLenR": 2.2,
+    "pipeFeedback": 0.45,
+    "formants": [
+      [
+        190,
+        1.0,
+        5
+      ],
+      [
+        880,
+        1.3,
+        4
+      ],
+      [
+        2500,
+        2.0,
+        2
+      ]
+    ],
+    "brightness": 0.55,
+    "bass": 0.55,
+    "roughness": 0.06,
+    "intake": 0.45,
+    "mech": 0.3,
+    "cabinBoomHz": 80,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#0B0B0C",
+      "marks": "#FF9A2A",
+      "glow": "#FF8A10",
+      "needle": "#FFFFFF",
+      "chrome": true,
+      "tachMax": 8,
+      "redFrom": 6.6,
+      "speedMax": 260
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "alu_ball",
+      "keyLogo": "NISSAN"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Nissan (fiche 350Z 2003, 280 ch)",
+    "Rapports FS6R31A : documentation Nissan",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

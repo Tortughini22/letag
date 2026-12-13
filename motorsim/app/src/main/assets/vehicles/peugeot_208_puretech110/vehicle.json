@@ -14,7 +14,7 @@
     "ratios": [3.417, 1.810, 1.276, 0.975, 0.767, 0.646], "reverse": 3.58, "final": 4.10,
     "reversePos": "left-up", "reverseLockout": "lift", "bitePoint": 0.38, "biteWidth": 0.26, "clutchTorque": 300
   },
-  "chassis": { "massKg": 1165, "cd": 0.30, "frontalArea": 2.2, "tyre": "195/55R16", "brakeDecel": 1.0, "mu": 0.95,
+  "chassis": { "massKg": 1165, "cd": 0.338, "frontalArea": 2.2, "tyre": "195/55R16", "brakeDecel": 1.0, "mu": 0.95,
     "topSpeedKmh": 190, "zeroTo100": 9.6 },
   "sound": {
     "pulseWidthDeg": 175, "pipeLen": 2.6, "pipeFeedback": 0.4, "cylGains": [1.0, 0.93, 1.05],
@@ -32,6 +32,7 @@
   },
   "photo": "photo.jpg",
   "sources": [
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
     "Puissance/couple/vitesse max/0-100 : fiches-auto.fr, zeperfs.com (208 1.2 PureTech 110, 2015-2019)",
     "Boîte 6 rapports pour la version 2018 S&S : auto-selection.com (fiche 208 1.2 PureTech 110 Allure Business S&S 2018)",
     "Étagement de boîte : ESTIMÉ — aucune source publique détaillée trouvée"

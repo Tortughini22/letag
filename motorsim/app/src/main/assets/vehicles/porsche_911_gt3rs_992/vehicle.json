@@ -1,0 +1,153 @@
+{
+  "brand": "Porsche",
+  "model": "911 GT3 RS (992)",
+  "version": "Flat-6 4.0 – PDK 7 rapports",
+  "years": "2022–",
+  "category": "atmo",
+  "engine": {
+    "name": "Six cylindres à plat 4.0 atmosphérique",
+    "code": "MA2.75",
+    "layout": "Flat6",
+    "cylinders": 6,
+    "displacementCc": 3996,
+    "fuel": "petrol",
+    "powerHp": 525,
+    "powerRpm": 8500,
+    "torqueNm": 465,
+    "torqueRpm": 6300,
+    "idleRpm": 900,
+    "coldIdleRpm": 1300,
+    "limiterRpm": 9000,
+    "redlineRpm": 9000,
+    "inertia": 0.1,
+    "throttleLag": 0.025,
+    "pumping": 40,
+    "torqueCurve": [
+      [
+        810,
+        288
+      ],
+      [
+        3555,
+        421
+      ],
+      [
+        6300,
+        465
+      ],
+      [
+        8500,
+        434
+      ],
+      [
+        9000,
+        390
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "dct",
+    "name": "PDK 7 rapports",
+    "drive": "rwd",
+    "ratios": [
+      3.75,
+      2.38,
+      1.72,
+      1.34,
+      1.11,
+      0.96,
+      0.84
+    ],
+    "reverse": 3.0,
+    "final": 4.47,
+    "modes": [
+      "NORMAL",
+      "SPORT",
+      "TRACK"
+    ],
+    "shiftMs": [
+      150,
+      90,
+      60
+    ],
+    "cutMs": [
+      80,
+      55,
+      40
+    ],
+    "clutchTorque": 800
+  },
+  "chassis": {
+    "massKg": 1525,
+    "cd": 0.504,
+    "frontalArea": 2.0,
+    "tyre": "335/30R21",
+    "brakeDecel": 1.35,
+    "mu": 1.5,
+    "topSpeedKmh": 296,
+    "zeroTo100": 3.2,
+    "driveLoad": 0.61
+  },
+  "sound": {
+    "pulseWidthDeg": 130,
+    "pipeLen": 1.2,
+    "pipeLenR": 1.25,
+    "pipeFeedback": 0.48,
+    "formants": [
+      [
+        320,
+        1.0,
+        4
+      ],
+      [
+        1500,
+        1.2,
+        6
+      ],
+      [
+        3600,
+        2.0,
+        5
+      ]
+    ],
+    "brightness": 0.88,
+    "bass": 0.4,
+    "roughness": 0.045,
+    "intake": 0.7,
+    "mech": 0.45,
+    "pops": 0.25,
+    "cabinBoomHz": 100,
+    "volume": 0.9
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#0A0A0B",
+      "marks": "#F4F4F4",
+      "needle": "#FF3B1E",
+      "chrome": false,
+      "tachMax": 10,
+      "redFrom": 9,
+      "speedMax": 320
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "paddles_generic",
+      "launchRpm": 4500,
+      "upLo": 3000
+    },
+    "ignition": "button",
+    "handbrake": "epb"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Porsche AG (fiche 911 GT3 RS 992)",
+    "Rapports PDK : estimés",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

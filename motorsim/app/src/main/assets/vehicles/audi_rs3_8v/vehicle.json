@@ -1,0 +1,165 @@
+{
+  "brand": "Audi",
+  "model": "RS 3 (8V)",
+  "version": "2.5 TFSI cinq cylindres – S tronic 7 rapports, quattro",
+  "years": "2017–2020",
+  "category": "turbo",
+  "engine": {
+    "name": "Cinq cylindres 2.5 TFSI",
+    "code": "DAZA",
+    "layout": "L5",
+    "cylinders": 5,
+    "displacementCc": 2480,
+    "fuel": "petrol",
+    "turbo": true,
+    "powerHp": 400,
+    "powerRpm": 5850,
+    "torqueNm": 480,
+    "torqueRpm": 1700,
+    "idleRpm": 750,
+    "coldIdleRpm": 1150,
+    "limiterRpm": 7200,
+    "redlineRpm": 7000,
+    "inertia": 0.13,
+    "boostLag": 0.55,
+    "boostOnsetRpm": 1600,
+    "naFraction": 0.45,
+    "torqueCurve": [
+      [
+        800,
+        202
+      ],
+      [
+        1250,
+        346
+      ],
+      [
+        1700,
+        480
+      ],
+      [
+        5850,
+        480
+      ],
+      [
+        7200,
+        432
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "dct",
+    "name": "S tronic 7 rapports (DQ500)",
+    "drive": "awd",
+    "ratios": [
+      3.563,
+      2.526,
+      1.586,
+      1.088,
+      0.857,
+      0.684,
+      0.58
+    ],
+    "reverse": 2.8,
+    "final": 4.06,
+    "modes": [
+      "COMFORT",
+      "AUTO",
+      "DYNAMIC"
+    ],
+    "shiftMs": [
+      220,
+      150,
+      100
+    ],
+    "cutMs": [
+      110,
+      80,
+      60
+    ],
+    "clutchTorque": 750
+  },
+  "chassis": {
+    "massKg": 1585,
+    "cd": 0.33,
+    "frontalArea": 2.15,
+    "tyre": "255/30R19",
+    "brakeDecel": 1.15,
+    "mu": 1.15,
+    "topSpeedKmh": 250,
+    "zeroTo100": 4.1,
+    "speedLimiterKmh": 250
+  },
+  "sound": {
+    "firingAngles": [
+      0,
+      144,
+      288,
+      432,
+      576
+    ],
+    "cylGains": [
+      1.0,
+      0.9,
+      1.08,
+      0.94,
+      1.03
+    ],
+    "pulseWidthDeg": 165,
+    "pipeLen": 2.2,
+    "pipeFeedback": 0.48,
+    "formants": [
+      [
+        190,
+        1.0,
+        5
+      ],
+      [
+        820,
+        1.2,
+        5
+      ],
+      [
+        2500,
+        2.0,
+        2
+      ]
+    ],
+    "brightness": 0.6,
+    "bass": 0.6,
+    "roughness": 0.08,
+    "intake": 0.4,
+    "mech": 0.25,
+    "turboWhistle": 0.25,
+    "bov": "recirc",
+    "pops": 0.6,
+    "shiftCrack": 0.4,
+    "cabinBoomHz": 80,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "digital",
+    "clusterParams": {
+      "tachMax": 8,
+      "redFrom": 7,
+      "accent": "#E8E8E8"
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "paddles_generic",
+      "launchRpm": 3500,
+      "upLo": 2200
+    },
+    "ignition": "button",
+    "handbrake": "epb"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Audi (fiche RS 3 Sportback 2017)",
+    "Ordre d'allumage 1-2-4-5-3 ; rapports DQ500 : estimés",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

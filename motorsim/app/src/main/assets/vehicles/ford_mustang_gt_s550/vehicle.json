@@ -1,0 +1,132 @@
+{
+  "brand": "Ford",
+  "model": "Mustang GT (S550)",
+  "version": "V8 5.0 Coyote – manuelle 6 rapports",
+  "years": "2018–2023",
+  "category": "atmo",
+  "engine": {
+    "name": "V8 5.0 atmosphérique « Coyote »",
+    "code": "Coyote Gen 3",
+    "layout": "V8",
+    "cylinders": 8,
+    "displacementCc": 5038,
+    "fuel": "petrol",
+    "powerHp": 460,
+    "powerRpm": 7000,
+    "torqueNm": 569,
+    "torqueRpm": 4600,
+    "idleRpm": 650,
+    "coldIdleRpm": 1100,
+    "limiterRpm": 7500,
+    "redlineRpm": 7500,
+    "inertia": 0.19,
+    "torqueCurve": [
+      [
+        800,
+        353
+      ],
+      [
+        2700,
+        515
+      ],
+      [
+        4600,
+        569
+      ],
+      [
+        7000,
+        462
+      ],
+      [
+        7500,
+        415
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports (Getrag MT82)",
+    "drive": "rwd",
+    "ratios": [
+      3.66,
+      2.43,
+      1.69,
+      1.32,
+      1.0,
+      0.65
+    ],
+    "reverse": 3.53,
+    "final": 3.55,
+    "reversePos": "left-up",
+    "reverseLockout": "lift",
+    "bitePoint": 0.35,
+    "biteWidth": 0.25
+  },
+  "chassis": {
+    "massKg": 1795,
+    "cd": 0.39,
+    "frontalArea": 2.3,
+    "tyre": "275/40R19",
+    "brakeDecel": 1.05,
+    "mu": 1.05,
+    "topSpeedKmh": 250,
+    "zeroTo100": 4.6,
+    "speedLimiterKmh": 250
+  },
+  "sound": {
+    "banks": "RLRLLRLR",
+    "pulseWidthDeg": 175,
+    "pipeLen": 2.5,
+    "pipeLenR": 2.75,
+    "pipeFeedback": 0.5,
+    "formants": [
+      [
+        130,
+        1.0,
+        6
+      ],
+      [
+        620,
+        1.2,
+        4
+      ],
+      [
+        2200,
+        2.0,
+        1
+      ]
+    ],
+    "brightness": 0.5,
+    "bass": 0.8,
+    "roughness": 0.08,
+    "intake": 0.4,
+    "mech": 0.25,
+    "pops": 0.35,
+    "cabinBoomHz": 60,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "digital",
+    "clusterParams": {
+      "tachMax": 8,
+      "redFrom": 7.5,
+      "accent": "#3AA0FF"
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "alu_ball",
+      "keyLogo": "FORD"
+    },
+    "ignition": "button",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Ford (fiche Mustang GT 2018 Europe)",
+    "Ordre d'allumage Coyote 1-5-4-8-6-3-7-2 ; rapports MT82",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

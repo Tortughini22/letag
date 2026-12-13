@@ -1,0 +1,143 @@
+{
+  "brand": "Mazda",
+  "model": "RX-8",
+  "version": "Renesis 13B-MSP 231 ch – manuelle 6 rapports",
+  "years": "2003–2008",
+  "category": "quotidien",
+  "engine": {
+    "name": "Moteur rotatif Wankel bi-rotor 1.3",
+    "code": "13B-MSP Renesis",
+    "layout": "Wankel 2 rotors",
+    "cylinders": 2,
+    "displacementCc": 1308,
+    "fuel": "rotary",
+    "powerHp": 231,
+    "powerRpm": 8200,
+    "torqueNm": 211,
+    "torqueRpm": 5500,
+    "idleRpm": 800,
+    "coldIdleRpm": 1500,
+    "limiterRpm": 9000,
+    "redlineRpm": 9000,
+    "inertia": 0.08,
+    "pumping": 10,
+    "torqueCurve": [
+      [
+        800,
+        131
+      ],
+      [
+        3150,
+        191
+      ],
+      [
+        5500,
+        211
+      ],
+      [
+        8200,
+        198
+      ],
+      [
+        9000,
+        178
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports",
+    "drive": "rwd",
+    "ratios": [
+      3.76,
+      2.269,
+      1.645,
+      1.187,
+      1.0,
+      0.843
+    ],
+    "reverse": 3.564,
+    "final": 4.444,
+    "reversePos": "left-up",
+    "reverseLockout": "push",
+    "bitePoint": 0.36,
+    "biteWidth": 0.25
+  },
+  "chassis": {
+    "massKg": 1385,
+    "cd": 0.394,
+    "frontalArea": 2.0,
+    "tyre": "225/45R18",
+    "brakeDecel": 1.05,
+    "mu": 1.05,
+    "topSpeedKmh": 235,
+    "zeroTo100": 6.4,
+    "driveLoad": 0.5
+  },
+  "sound": {
+    "cycle": 360,
+    "firingAngles": [
+      0,
+      180
+    ],
+    "pulseWidthDeg": 95,
+    "pipeLen": 2.0,
+    "pipeFeedback": 0.42,
+    "formants": [
+      [
+        260,
+        1.0,
+        4
+      ],
+      [
+        1300,
+        1.4,
+        5
+      ],
+      [
+        3200,
+        2.0,
+        3
+      ]
+    ],
+    "brightness": 0.7,
+    "bass": 0.45,
+    "roughness": 0.12,
+    "intake": 0.4,
+    "mech": 0.15,
+    "pops": 0.35,
+    "cabinBoomHz": 90,
+    "volume": 0.95
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#0B0B0C",
+      "marks": "#FF4030",
+      "glow": "#FF2A1A",
+      "needle": "#FFFFFF",
+      "chrome": true,
+      "tachMax": 10,
+      "redFrom": 9,
+      "speedMax": 260
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "alu_ball",
+      "keyLogo": "MAZDA"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Mazda (RX-8 231 ch)",
+    "Rotatif : une combustion par rotor et par tour d'arbre excentrique",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

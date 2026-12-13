@@ -77,6 +77,7 @@ object Kit {
     fun py(cy: Float, r: Float, deg: Float) = cy + r * sin(rad(deg))
 
     fun withAlpha(c: Int, a: Float): Int = Color.argb((Color.alpha(c) * a.coerceIn(0f, 1f)).toInt(), Color.red(c), Color.green(c), Color.blue(c))
+    fun luma(c: Int): Float = (0.2126f * Color.red(c) + 0.7152f * Color.green(c) + 0.0722f * Color.blue(c)) / 255f
     fun mix(a: Int, b: Int, t: Float): Int {
         val u = t.coerceIn(0f, 1f)
         return Color.argb(

@@ -1,0 +1,158 @@
+{
+  "brand": "Subaru",
+  "model": "Impreza WRX STI (GD)",
+  "version": "EJ257 boxer turbo – manuelle 6 rapports, DCCD",
+  "years": "2005–2007",
+  "category": "turbo",
+  "engine": {
+    "name": "Quatre cylindres à plat 2.5 turbo",
+    "code": "EJ257",
+    "layout": "Boxer4",
+    "cylinders": 4,
+    "displacementCc": 2457,
+    "fuel": "petrol",
+    "turbo": true,
+    "powerHp": 280,
+    "powerRpm": 6000,
+    "torqueNm": 392,
+    "torqueRpm": 4000,
+    "idleRpm": 750,
+    "coldIdleRpm": 1150,
+    "limiterRpm": 7000,
+    "redlineRpm": 7000,
+    "inertia": 0.14,
+    "boostLag": 0.65,
+    "boostOnsetRpm": 2600,
+    "naFraction": 0.45,
+    "torqueCurve": [
+      [
+        800,
+        165
+      ],
+      [
+        2400,
+        282
+      ],
+      [
+        4000,
+        392
+      ],
+      [
+        4800,
+        392
+      ],
+      [
+        6000,
+        328
+      ],
+      [
+        7000,
+        295
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 6 rapports (TY856)",
+    "drive": "awd",
+    "ratios": [
+      3.636,
+      2.375,
+      1.761,
+      1.346,
+      0.971,
+      0.756
+    ],
+    "reverse": 3.545,
+    "final": 3.9,
+    "reversePos": "right-down",
+    "reverseLockout": "lift",
+    "bitePoint": 0.35,
+    "biteWidth": 0.24
+  },
+  "chassis": {
+    "massKg": 1570,
+    "cd": 0.379,
+    "frontalArea": 2.1,
+    "tyre": "225/45R17",
+    "brakeDecel": 1.05,
+    "mu": 1.1,
+    "topSpeedKmh": 255,
+    "zeroTo100": 5.2
+  },
+  "sound": {
+    "banks": "LLLL",
+    "delaysMs": [
+      0.0,
+      2.1,
+      0.3,
+      2.5
+    ],
+    "cylGains": [
+      1.0,
+      0.82,
+      1.06,
+      0.88
+    ],
+    "pulseWidthDeg": 175,
+    "pipeLen": 2.8,
+    "pipeFeedback": 0.48,
+    "formants": [
+      [
+        140,
+        1.0,
+        6
+      ],
+      [
+        620,
+        1.2,
+        4
+      ],
+      [
+        2100,
+        2.0,
+        2
+      ]
+    ],
+    "brightness": 0.45,
+    "bass": 0.65,
+    "roughness": 0.09,
+    "intake": 0.35,
+    "mech": 0.25,
+    "turboWhistle": 0.4,
+    "bov": "recirc",
+    "cabinBoomHz": 70,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-center",
+      "face": "#0A0A0B",
+      "marks": "#FF4A2A",
+      "glow": "#FF3010",
+      "needle": "#FFFFFF",
+      "chrome": true,
+      "tachMax": 9,
+      "redFrom": 7,
+      "speedMax": 260
+    },
+    "pedals": {
+      "style": "alu"
+    },
+    "shifter": {
+      "style": "generic",
+      "keyLogo": "SUBARU"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Subaru (Impreza WRX STI 2005 Europe)",
+    "Collecteurs de longueurs inégales → grondement caractéristique",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

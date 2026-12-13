@@ -1,0 +1,145 @@
+{
+  "brand": "Lancia",
+  "model": "Delta HF Integrale Evoluzione II",
+  "version": "2.0 16V turbo – manuelle 5 rapports, intégrale",
+  "years": "1993–1994",
+  "category": "turbo",
+  "engine": {
+    "name": "Quatre cylindres 2.0 16V turbo",
+    "code": "831E5.000",
+    "layout": "L4",
+    "cylinders": 4,
+    "displacementCc": 1995,
+    "fuel": "petrol",
+    "turbo": true,
+    "powerHp": 215,
+    "powerRpm": 5750,
+    "torqueNm": 314,
+    "torqueRpm": 2500,
+    "idleRpm": 900,
+    "coldIdleRpm": 1250,
+    "limiterRpm": 6750,
+    "redlineRpm": 6500,
+    "inertia": 0.13,
+    "boostLag": 0.85,
+    "boostOnsetRpm": 2400,
+    "naFraction": 0.45,
+    "torqueCurve": [
+      [
+        810,
+        132
+      ],
+      [
+        1655,
+        226
+      ],
+      [
+        2500,
+        314
+      ],
+      [
+        4500,
+        314
+      ],
+      [
+        5750,
+        263
+      ],
+      [
+        6750,
+        236
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "manual",
+    "name": "Manuelle 5 rapports",
+    "drive": "awd",
+    "ratios": [
+      3.5,
+      2.176,
+      1.519,
+      1.132,
+      0.929
+    ],
+    "reverse": 3.545,
+    "final": 3.111,
+    "reversePos": "right-down",
+    "bitePoint": 0.36,
+    "biteWidth": 0.25
+  },
+  "chassis": {
+    "massKg": 1415,
+    "cd": 0.464,
+    "frontalArea": 2.0,
+    "tyre": "205/45R16",
+    "brakeDecel": 1.0,
+    "mu": 1.05,
+    "topSpeedKmh": 220,
+    "zeroTo100": 5.7
+  },
+  "sound": {
+    "pulseWidthDeg": 170,
+    "pipeLen": 2.2,
+    "pipeFeedback": 0.45,
+    "formants": [
+      [
+        180,
+        1.0,
+        5
+      ],
+      [
+        850,
+        1.3,
+        4
+      ],
+      [
+        2600,
+        2.0,
+        2
+      ]
+    ],
+    "brightness": 0.5,
+    "bass": 0.55,
+    "roughness": 0.08,
+    "intake": 0.4,
+    "mech": 0.35,
+    "turboWhistle": 0.55,
+    "turboFreqLo": 2200,
+    "turboFreqHi": 8000,
+    "bov": "atmo",
+    "pops": 0.4,
+    "cabinBoomHz": 80,
+    "volume": 1.0
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "tach-left",
+      "face": "#0A0A0B",
+      "marks": "#F2F2F2",
+      "needle": "#FFB020",
+      "chrome": false,
+      "tachMax": 8,
+      "redFrom": 6.5,
+      "speedMax": 260
+    },
+    "pedals": {
+      "style": "generic"
+    },
+    "shifter": {
+      "style": "generic",
+      "keyLogo": "LANCIA"
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Lancia (Delta HF Integrale Evo II, 215 ch)",
+    "Rapports : estimés",
+    "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}

@@ -73,6 +73,7 @@ object VehicleLoader {
             brakeDecel = c.f("brakeDecel", 1.0f),
             driveLoad = c.f("driveLoad", when (trans.drive) { Drive.AWD -> 1f; Drive.FWD -> 0.6f; Drive.RWD -> 0.55f }),
             mu = c.f("mu", 1.05f), topSpeedKmh = c.int("topSpeedKmh"), zeroTo100 = c.f("zeroTo100"),
+            speedLimiterKmh = c.f("speedLimiterKmh", 0f),
         )
 
         val n = if (s.has("firingAngles")) s.floats("firingAngles").size else s.int("events", cyl)
@@ -95,7 +96,7 @@ object VehicleLoader {
             bov = s.str("bov", if (turbo) "recirc" else "none"),
             diesel = s.f("diesel", if (diesel) 0.7f else 0f), pops = s.f("pops", 0f), shiftCrack = s.f("shiftCrack", 0f),
             rotary = fuel == Fuel.ROTARY, cabinBoomHz = s.f("cabinBoomHz", 70f), starterHz = s.f("starterHz", 160f),
-            gearWhine = s.f("gearWhine", 0.15f), volume = s.f("volume", 1f), sampleSet = s.str("samples", ""),
+            gearWhine = s.f("gearWhine", 0.15f), volume = s.f("volume", 1f), vtecRpm = s.f("vtecRpm", 0f), sampleSet = s.str("samples", ""),
         )
 
         val accent = parseColor(u.str("accent", "#FF3B30"))

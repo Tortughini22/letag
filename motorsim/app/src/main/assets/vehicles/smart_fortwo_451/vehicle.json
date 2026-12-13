@@ -1,0 +1,146 @@
+{
+  "brand": "Smart",
+  "model": "Fortwo (451)",
+  "version": "1.0 trois cylindres 71 ch – boîte robotisée 5 rapports Softouch",
+  "years": "2007–2014",
+  "category": "quotidien",
+  "engine": {
+    "name": "Trois cylindres 1.0 12V",
+    "code": "3B21",
+    "layout": "L3",
+    "cylinders": 3,
+    "displacementCc": 999,
+    "fuel": "petrol",
+    "powerHp": 71,
+    "powerRpm": 5800,
+    "torqueNm": 92,
+    "torqueRpm": 4500,
+    "idleRpm": 800,
+    "coldIdleRpm": 1150,
+    "limiterRpm": 6300,
+    "redlineRpm": 6250,
+    "inertia": 0.07,
+    "torqueCurve": [
+      [
+        800,
+        57
+      ],
+      [
+        2650,
+        83
+      ],
+      [
+        4500,
+        92
+      ],
+      [
+        5800,
+        86
+      ],
+      [
+        6300,
+        77
+      ]
+    ]
+  },
+  "transmission": {
+    "type": "amt",
+    "name": "Robotisée 5 rapports (Softouch), simple embrayage",
+    "drive": "rwd",
+    "ratios": [
+      3.4,
+      2.05,
+      1.37,
+      1.0,
+      0.76
+    ],
+    "reverse": 3.6,
+    "final": 4.2,
+    "modes": [
+      "AUTO"
+    ],
+    "shiftMs": [
+      900
+    ],
+    "cutMs": [
+      300
+    ],
+    "clutchTorque": 180
+  },
+  "chassis": {
+    "massKg": 825,
+    "cd": 0.35,
+    "frontalArea": 2.0,
+    "tyre": "175/55R15",
+    "brakeDecel": 0.95,
+    "mu": 0.95,
+    "topSpeedKmh": 145,
+    "zeroTo100": 13.3,
+    "speedLimiterKmh": 145,
+    "driveLoad": 0.62
+  },
+  "sound": {
+    "cylGains": [
+      1.0,
+      0.9,
+      1.08
+    ],
+    "pulseWidthDeg": 180,
+    "pipeLen": 1.8,
+    "pipeFeedback": 0.38,
+    "formants": [
+      [
+        170,
+        1.0,
+        5
+      ],
+      [
+        800,
+        1.3,
+        3
+      ],
+      [
+        2300,
+        2.0,
+        1
+      ]
+    ],
+    "brightness": 0.4,
+    "bass": 0.45,
+    "roughness": 0.1,
+    "intake": 0.3,
+    "mech": 0.3,
+    "cabinBoomHz": 90,
+    "volume": 1.05
+  },
+  "ui": {
+    "cluster": "analog",
+    "clusterParams": {
+      "layout": "speed-center",
+      "face": "#101012",
+      "marks": "#F2F2F2",
+      "needle": "#FF6A1A",
+      "chrome": false,
+      "tachMax": 7,
+      "redFrom": 6.25,
+      "speedMax": 160
+    },
+    "pedals": {
+      "style": "generic"
+    },
+    "shifter": {
+      "style": "console",
+      "launchRpm": 1800,
+      "upLo": 2200
+    },
+    "ignition": "key",
+    "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "smart (fortwo 451 mhd/71 ch)",
+    "Boîte robotisée lente (≈ 0,9 s par passage) ; rapports estimés",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+  ],
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+}
