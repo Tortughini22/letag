@@ -119,7 +119,7 @@
     "mech": 0.35,
     "shiftCrack": 0.2,
     "cabinBoomHz": 90,
-    "volume": 0.92
+    "volume": 1.2
   },
   "ui": {
     "cluster": "analog",

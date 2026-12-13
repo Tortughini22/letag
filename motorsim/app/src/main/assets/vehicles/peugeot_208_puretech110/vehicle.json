@@ -21,7 +21,7 @@
     "formants": [[135, 1.0, 5], [640, 1.4, 3], [2100, 2.0, 1]],
     "brightness": 0.33, "bass": 0.55, "roughness": 0.09, "intake": 0.28, "mech": 0.22,
     "turboWhistle": 0.22, "turboFreqLo": 3000, "turboFreqHi": 10000, "bov": "recirc",
-    "cabinBoomHz": 72, "volume": 1.05
+    "cabinBoomHz": 72, "volume": 0.95
   },
   "ui": {
     "cluster": "peugeot208", "accent": "#E0E6F0",

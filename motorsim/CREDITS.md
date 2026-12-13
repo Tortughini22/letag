@@ -40,6 +40,7 @@ Les licences CC BY et CC BY-SA demandent de citer l'auteur et la licence : c'est
 | Smart Fortwo (451) | [Smart Fortwo W 451 19.09.20 JM.jpg](https://commons.wikimedia.org/wiki/File:Smart_Fortwo_W_451_19.09.20_JM.jpg) | Johannes Maximilian | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Subaru Impreza WRX STI (GD) | [2006 Subaru Impreza WRX STi Type UK.jpg](https://commons.wikimedia.org/wiki/File:2006_Subaru_Impreza_WRX_STi_Type_UK.jpg) | Calreyn88 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Toyota Supra (A80) Turbo | [TOYOTA SUPRA (A80) China (2).jpg](https://commons.wikimedia.org/wiki/File:TOYOTA_SUPRA_(A80)_China_(2).jpg) | Dinkun Chen | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| VéloSoleX 3800 | aucune photo libre retenue (fiche texte dans le menu) | — | — |
 | Volkswagen Golf IV R32 | [Stanced MK4 R32 Golf (cropped).jpg](https://commons.wikimedia.org/wiki/File:Stanced_MK4_R32_Golf_(cropped).jpg) | Lynden Sanderson | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Volkswagen Golf IV | [Volkswagen Golf IV 1.9 TDI (2003) (54720523187).jpg](https://commons.wikimedia.org/wiki/File:Volkswagen_Golf_IV_1.9_TDI_(2003)_(54720523187).jpg) | Charles from Port Chester, New York | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
 

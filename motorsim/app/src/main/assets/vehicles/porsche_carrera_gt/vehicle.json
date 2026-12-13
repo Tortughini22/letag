@@ -107,7 +107,7 @@
     "pops": 0.25,
     "cabinBoomHz": 105,
     "gearWhine": 0.25,
-    "volume": 0.92
+    "volume": 1.36
   },
   "ui": {
     "cluster": "analog",

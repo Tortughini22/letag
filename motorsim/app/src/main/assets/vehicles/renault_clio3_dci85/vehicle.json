@@ -112,7 +112,7 @@
     "bov": "none",
     "diesel": 1.0,
     "cabinBoomHz": 55,
-    "volume": 1.1
+    "volume": 0.79
   },
   "ui": {
     "cluster": "analog",

@@ -124,7 +124,7 @@
     "turboFreqHi": 7000,
     "bov": "atmo",
     "cabinBoomHz": 70,
-    "volume": 0.95
+    "volume": 1.38
   },
   "ui": {
     "cluster": "analog",

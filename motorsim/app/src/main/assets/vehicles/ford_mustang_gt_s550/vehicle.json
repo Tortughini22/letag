@@ -103,7 +103,7 @@
     "mech": 0.25,
     "pops": 0.35,
     "cabinBoomHz": 60,
-    "volume": 1.0
+    "volume": 0.78
   },
   "ui": {
     "cluster": "digital",

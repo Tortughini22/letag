@@ -97,7 +97,7 @@
     "intake": 0.3,
     "mech": 0.35,
     "cabinBoomHz": 95,
-    "volume": 1.05
+    "volume": 0.91
   },
   "ui": {
     "cluster": "analog",

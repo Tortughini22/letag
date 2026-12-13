@@ -113,7 +113,7 @@
     "mech": 0.35,
     "vtecRpm": 6000,
     "cabinBoomHz": 95,
-    "volume": 0.98
+    "volume": 0.94
   },
   "ui": {
     "cluster": "digital",

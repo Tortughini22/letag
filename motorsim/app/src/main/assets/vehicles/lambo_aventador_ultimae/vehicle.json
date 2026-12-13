@@ -21,7 +21,7 @@
     "pulseWidthDeg": 140, "pipeLen": 1.45, "pipeLenR": 1.6, "pipeFeedback": 0.52,
     "formants": [[300, 1.1, 4], [1500, 1.3, 5], [3600, 2.0, 4]],
     "brightness": 0.85, "bass": 0.4, "roughness": 0.045, "intake": 0.5, "mech": 0.38,
-    "pops": 0.7, "shiftCrack": 0.95, "cabinBoomHz": 100, "gearWhine": 0.15, "volume": 0.9
+    "pops": 0.7, "shiftCrack": 0.95, "cabinBoomHz": 100, "gearWhine": 0.15, "volume": 1.23
   },
   "ui": {
     "cluster": "aventador", "accent": "#C8A24A",

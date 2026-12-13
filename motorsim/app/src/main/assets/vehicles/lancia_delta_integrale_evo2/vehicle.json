@@ -110,7 +110,7 @@
     "bov": "atmo",
     "pops": 0.4,
     "cabinBoomHz": 80,
-    "volume": 1.0
+    "volume": 0.87
   },
   "ui": {
     "cluster": "analog",

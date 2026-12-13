@@ -260,4 +260,22 @@ class SimScenarioTest {
             d.save(); peakCheck(d)
         }
     }
+
+    /** Niveau sonore (rms) sur un scénario identique pour tous : sert à égaliser le champ « volume ». */
+    @Test fun loudness() {
+        val sb = StringBuilder()
+        for (dir in assets.listFiles()!!.sortedBy { it.name }) {
+            if (!File(dir, "vehicle.json").exists()) continue
+            val spec = VehicleLoader.parse(dir.name, File(dir, "vehicle.json").readText())
+            val d = Driver(spec, "loud_tmp")
+            d.start(); d.run(2f)
+            val from = d.pcm!!.size()
+            repeat(2) { d.run(0.5f) { d.sim.inputs.throttle = 0.6f }; d.run(1f) { d.sim.inputs.throttle = 0f } }
+            d.run(1.5f) { d.sim.inputs.throttle = 1f }
+            val b = d.pcm.toByteArray(); var acc = 0.0; var n = 0; var i2 = from
+            while (i2 + 1 < b.size) { val v = ((b[i2].toInt() and 0xFF) or (b[i2 + 1].toInt() shl 8)).toShort() / 32768.0; acc += v * v; n++; i2 += 2 }
+            sb.append(dir.name).append(' ').append(Math.sqrt(acc / n)).append('\n')
+        }
+        File(outDir, "loudness.txt").writeText(sb.toString())
+    }
 }

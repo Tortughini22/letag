@@ -118,7 +118,7 @@
     "pops": 0.35,
     "shiftCrack": 0.35,
     "cabinBoomHz": 110,
-    "volume": 0.88
+    "volume": 1.27
   },
   "ui": {
     "cluster": "analog",

@@ -109,7 +109,7 @@
     "turboWhistle": 0.35,
     "bov": "recirc",
     "cabinBoomHz": 78,
-    "volume": 1.0
+    "volume": 0.9
   },
   "ui": {
     "cluster": "analog",

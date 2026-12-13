@@ -21,7 +21,7 @@
     "pulseWidthDeg": 150, "pipeLen": 1.55, "pipeLenR": 1.7, "pipeFeedback": 0.5,
     "formants": [[255, 1.2, 4], [1250, 1.2, 5], [3100, 2.0, 3]],
     "brightness": 0.78, "bass": 0.45, "roughness": 0.05, "intake": 0.5, "mech": 0.3,
-    "pops": 0.55, "shiftCrack": 0.45, "cabinBoomHz": 95, "gearWhine": 0.1, "volume": 0.95
+    "pops": 0.55, "shiftCrack": 0.45, "cabinBoomHz": 95, "gearWhine": 0.1, "volume": 1.23
   },
   "ui": {
     "cluster": "huracan", "accent": "#FFB400",

@@ -113,7 +113,7 @@
     "mech": 0.25,
     "pops": 0.55,
     "cabinBoomHz": 65,
-    "volume": 1.0
+    "volume": 0.8
   },
   "ui": {
     "cluster": "analog",

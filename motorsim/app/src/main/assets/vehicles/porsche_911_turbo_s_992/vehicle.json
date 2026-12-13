@@ -125,7 +125,7 @@
     "bov": "recirc",
     "pops": 0.25,
     "cabinBoomHz": 85,
-    "volume": 0.95
+    "volume": 1.06
   },
   "ui": {
     "cluster": "analog",

@@ -9,7 +9,7 @@ MotorSim est une application Android hors ligne qui simule **le moteur, l'embray
 > **À lire avant tout : ce qui est réel et ce qui ne l'est pas**
 >
 > - **Les sons sont tous synthétisés.** Aucun enregistrement de voiture réelle n'est livré : je n'ai pas trouvé d'enregistrements dont la licence autorise la redistribution dans une application. Le moteur audio *calcule* le son (impulsions d'échappement aux angles d'allumage réels, résonances de lignes, admission, turbo, cliquetis diesel…). Il peut aussi lire de vrais enregistrements si vous en ajoutez (voir « Ajouter des enregistrements »).
-> - **Les combinés ne sont pas des copies exactes.** Quatre sont dessinés spécifiquement d'après les modèles réels (Golf IV, 208, Huracán Performante, Aventador Ultimae), de mémoire et à partir de descriptions publiques, sans relevé photo cote par cote. Les 31 autres utilisent un **combiné générique paramétré** (couleurs, disposition, graduations, zone rouge du modèle), marqué « compteur générique provisoire » à l'écran.
+> - **Les combinés ne sont pas des copies exactes.** Quatre sont dessinés spécifiquement d'après les modèles réels (Golf IV, 208, Huracán Performante, Aventador Ultimae), de mémoire et à partir de descriptions publiques, sans relevé photo cote par cote. Les autres utilisent un **combiné générique paramétré** (couleurs, disposition, graduations, zone rouge du modèle), marqué « compteur générique provisoire » à l'écran.
 > - **Les rapports de boîte et de pont sont souvent estimés** quand je n'ai pas trouvé de source primaire. C'est indiqué dans le champ `sources` de chaque fichier `vehicle.json`.
 > - **L'application n'a jamais été lancée sur un téléphone réel ni sur un émulateur** (pas d'accélération matérielle disponible dans l'environnement de développement). Ce qui a été vérifié : la compilation de l'APK, des tests JVM de la physique et de l'audio, et des captures d'écran rendues sur la JVM (Robolectric). La latence audio, la fluidité à 60 i/s, le multitouch et les vibrations n'ont **pas** été testés sur appareil.
 
@@ -88,8 +88,24 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 | Quotidien / architecture particulière | Smart Fortwo (451) | Trois cylindres 1.0 12V (3B21) | 71 ch / 92 N·m | Robotisée 5 rapports (Softouch), simple embrayage | Générique |
 | Quotidien / architecture particulière | Volkswagen Golf IV | 1.9 TDI Pumpe-Düse (ASZ) | 130 ch / 310 N·m | Manuelle 6 rapports (02M) | Dédié |
 | Quotidien / architecture particulière | Volkswagen Golf IV R32 | VR6 3.2 24 soupapes (BFH) | 241 ch / 320 N·m | Manuelle 6 rapports (02M) | Générique (réutilise Golf IV) |
+| Quotidien / architecture particulière | VéloSoleX 3800 | Monocylindre 49 cm³ deux-temps, refroidi par air (3800) | 1 ch / 1.9 N·m | Galet sur pneu avant, levier de débrayage (galet relevé) | Générique |
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle. « Générique » : combiné paramétré provisoire.
+
+## Complément V2 (dossier de références) : état réel
+
+Le dossier `MotorSim_references_V2.html` reçu ne contient **que des liens de recherche** Google Images et YouTube (251 + 108) et deux liens lamborghini.com. Aucune image, aucun son, aucune source technique n'y est incorporé, et il annonce lui-même que les photos ne sont pas vérifiées. Je ne l'ai donc pas utilisé comme preuve. Ce qui a été fait, ce qui ne l'a pas été :
+
+| Demande | État |
+|---|---|
+| Ajouter le VéloSoleX 3800 | **Fait, approximatif.** Moteur, rapport de galet, masse et courbe sont des estimations (voir son `vehicle.json`). Le galet sur pneu est modélisé par un embrayage et un rapport. Pas de photo libre trouvée (Wikimedia limitait les requêtes). Compteur : générique, non d'origine. |
+| Audit du son | **Fait en partie.** Mesures sur les extraits rendus : pas d'écrêtage, pas de clic. Écart mesuré : niveaux très différents d'un véhicule à l'autre (rms 0,05 à 0,24). Les niveaux sont maintenant égalisés (rms ≈ 0,11 sur un scénario commun, test `loudness`). **La qualité perçue n'a pas été jugée : je ne peux pas écouter.** |
+| Enregistrements authentiques par véhicule, multi-régimes | **Non fait.** Aucun enregistrement dont la licence permet la redistribution n'a été obtenu (Wikimedia Commons n'en propose pas par modèle à plusieurs régimes, et les vidéos YouTube ne sont pas redistribuables). Le son reste **synthétisé**. Le code sait lire de vrais enregistrements (voir « Ajouter des enregistrements »). |
+| Test sur téléphone réel, casque et haut-parleur | **Non fait** : aucun appareil disponible. |
+| Photo constructeur de chaque modèle | **Non fait.** 32 photos Commons (voir `CREDITS.md`), pas de photos constructeur dont les droits soient vérifiés. Absentes : Carrera GT, Viper GTS, Mégane III RS, Solex. |
+| Compteurs fidèles, animations, modes attestés, alertes sonores réelles, matériaux, pédales réelles | **Non fait pour les 31 compteurs génériques**, faute de sources visuelles vérifiées ouvertes. Les 4 compteurs dédiés restent des reconstitutions. Les bips actuels sont des sons génériques synthétisés, pas ceux des voitures. |
+
+Aucun véhicule n'est déclaré « terminé et validé » : chacun est fonctionnel en simulation JVM, rien de plus.
 
 ## Simulation mécanique
 
@@ -145,6 +161,7 @@ Mesurées par le test `catalogPerformance` avec un pilote automatique simple : p
 | Toyota Supra (A80) Turbo | 7.0 s | 4.6 s | 249 km/h | 250 km/h (bridée) |
 | Volkswagen Golf IV | 11.1 s | 9.0 s | 200 km/h | 205 km/h |
 | Volkswagen Golf IV R32 | 7.4 s | 6.6 s | 241 km/h | 247 km/h |
+| VéloSoleX 3800 | -1.0 s | 99 s | 25 km/h | 25 km/h (bridée) |
 
 Pour les modèles marqués d'un astérisque, le Cx du fichier a été recalé pour retrouver la vitesse maximale officielle (voir les `sources` du véhicule). La valeur ne doit pas être lue comme le Cx officiel.
 
