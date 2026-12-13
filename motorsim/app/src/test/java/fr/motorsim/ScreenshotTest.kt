@@ -1,0 +1,80 @@
+package fr.motorsim
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import fr.motorsim.sim.Cmd
+import fr.motorsim.ui.MenuActivity
+import fr.motorsim.ui.SimActivity
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.FileOutputStream
+import java.time.Duration
+
+/** Captures d'écran rendues sur la JVM (Robolectric, rendu natif) pour contrôler l'interface. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w800dp-h360dp-land-xhdpi")
+class ScreenshotTest {
+    private val out = File(System.getProperty("motorsim.shotdir") ?: "build/screenshots").apply { mkdirs() }
+
+    private fun save(v: android.view.View, name: String) {
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        // sous Robolectric, invalidate() ne redessine pas : on laisse les aiguilles se stabiliser
+        repeat(90) { v.draw(Canvas(b)) }
+        v.draw(Canvas(b))
+        FileOutputStream(File(out, "$name.png")).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        println("PNG -> ${File(out, "$name.png").absolutePath}")
+    }
+
+    private fun frames(sec: Float) {
+        val n = (sec * 60).toInt()
+        repeat(n) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)) }
+    }
+
+    private fun shoot(id: String, setup: (SimActivity) -> Unit = {}) {
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true)
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        val ctl = Robolectric.buildActivity(SimActivity::class.java, Intent().putExtra("vehicle", id)).setup()
+        val a = ctl.get()
+        val simF = SimActivity::class.java.getDeclaredField("sim").apply { isAccessible = true }
+        val sim = simF.get(a) as fr.motorsim.sim.SimCore
+        frames(0.3f)
+        save(a.window.decorView, "${id}_0_off")
+        // contact + démarrage + régime (on fait avancer la mécanique à la main : pas d'audio sous Robolectric)
+        sim.inputs.brake = 1f; sim.inputs.clutch = 1f
+        sim.send(Cmd.Ignition(true))
+        repeat(150) { sim.advance(0.02f) }
+        frames(3.2f)
+        save(a.window.decorView, "${id}_1_contact")
+        sim.inputs.starter = true
+        repeat(200) { sim.advance(0.01f); if (sim.pt.running) return@repeat }
+        sim.inputs.starter = false
+        repeat(100) { sim.advance(0.01f) }
+        setup(a)
+        sim.inputs.throttle = 0.7f
+        repeat(40) { sim.advance(0.01f) }
+        frames(1.5f)
+        println("$id : running=${sim.pt.running} rpm=${sim.pt.rpm} needle-dt=${a.javaClass.getDeclaredField("cluster").apply { isAccessible = true }.get(a).let { (it as fr.motorsim.ui.ClusterView).dt }}")
+        save(a.window.decorView, "${id}_2_running")
+        ctl.pause().stop().destroy()
+    }
+
+    @Test fun golf() = shoot("vw_golf4_tdi130")
+    @Test fun p208() = shoot("peugeot_208_puretech110")
+    @Test fun huracan() = shoot("lambo_huracan_performante")
+    @Test fun aventador() = shoot("lambo_aventador_ultimae")
+
+    @Test fun menu() {
+        val ctl = Robolectric.buildActivity(MenuActivity::class.java).setup()
+        frames(0.2f)
+        save(ctl.get().window.decorView, "menu")
+    }
+}

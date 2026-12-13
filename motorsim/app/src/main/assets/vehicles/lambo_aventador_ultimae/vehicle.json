@@ -1,0 +1,39 @@
+{
+  "brand": "Lamborghini", "model": "Aventador LP 780-4 Ultimae", "version": "V12 6.5 – ISR 7 rapports",
+  "years": "2021–2022", "category": "atmo",
+  "engine": {
+    "name": "V12 6.5 atmosphérique", "code": "L539", "layout": "V12", "cylinders": 12, "displacementCc": 6498,
+    "fuel": "petrol", "turbo": false,
+    "powerHp": 780, "powerRpm": 8500, "torqueNm": 720, "torqueRpm": 6750,
+    "idleRpm": 950, "coldIdleRpm": 1450, "limiterRpm": 8700, "redlineRpm": 8500, "limiterHysteresis": 150,
+    "torqueCurve": [[800,320],[1500,380],[2500,460],[3500,535],[4500,600],[5500,660],[6750,720],[7500,705],[8000,680],[8500,644],[8700,625]],
+    "inertia": 0.21, "throttleLag": 0.04, "pumping": 70
+  },
+  "transmission": {
+    "type": "amt", "name": "ISR (Independent Shifting Rods) robotisée 7 rapports", "drive": "awd",
+    "ratios": [3.909, 2.438, 1.810, 1.458, 1.185, 0.967, 0.844], "reverse": 2.929, "final": 2.867,
+    "modes": ["STRADA", "SPORT", "CORSA", "EGO"], "shiftMs": [320, 150, 75, 120], "cutMs": [120, 80, 50, 70],
+    "clutchTorque": 1300, "selector": "lambo_aventador"
+  },
+  "chassis": { "massKg": 1700, "cd": 0.35, "frontalArea": 2.05, "tyre": "355/25R21", "brakeDecel": 1.3, "mu": 1.25,
+    "topSpeedKmh": 355, "zeroTo100": 2.8 },
+  "sound": {
+    "pulseWidthDeg": 140, "pipeLen": 1.45, "pipeLenR": 1.6, "pipeFeedback": 0.52,
+    "formants": [[300, 1.1, 4], [1500, 1.3, 5], [3600, 2.0, 4]],
+    "brightness": 0.85, "bass": 0.4, "roughness": 0.045, "intake": 0.5, "mech": 0.38,
+    "pops": 0.7, "shiftCrack": 0.95, "cabinBoomHz": 100, "gearWhine": 0.15, "volume": 0.9
+  },
+  "ui": {
+    "cluster": "aventador", "accent": "#C8A24A",
+    "clusterParams": { "tachMax": 9, "redFrom": 8.5, "odometer": 3456 },
+    "pedals": { "style": "aventador" },
+    "shifter": { "style": "paddles_lambo", "launchRpm": 4200, "upLo": 2700, "forceManualModes": [2] },
+    "ignition": "flap", "handbrake": "epb"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "780 CV/8500, 720 N·m/6750, ISR 7 rapports, modes STRADA/SPORT/CORSA/EGO : lamborghini.com (Aventador LP 780-4 Ultimae)",
+    "Rapports 3,909/2,438/1,810/1,458/1,185/0,967/0,844, R 2,929, pont 2,867 (AR) : lambocars.com — source unique, non confirmée"
+  ],
+  "notes": "Masse en ordre de marche estimée (1550 kg à sec). Rupteur estimé à 8700 tr/min."
+}

@@ -1,0 +1,40 @@
+{
+  "brand": "Volkswagen", "model": "Golf IV", "version": "1.9 TDI 130 (moteur ASZ) – boîte manuelle 6 rapports 02M",
+  "years": "2001–2003", "category": "quotidien",
+  "engine": {
+    "name": "1.9 TDI Pumpe-Düse", "code": "ASZ", "layout": "L4", "cylinders": 4, "displacementCc": 1896,
+    "fuel": "diesel", "turbo": true, "aspiration": "turbo à géométrie variable",
+    "powerHp": 130, "powerRpm": 4000, "torqueNm": 310, "torqueRpm": 1900,
+    "idleRpm": 880, "coldIdleRpm": 980, "limiterRpm": 4950, "redlineRpm": 5000, "limiterHysteresis": 300,
+    "torqueCurve": [[800,150],[1000,175],[1250,225],[1500,272],[1750,305],[1900,310],[2500,310],[3000,292],[3500,266],[4000,232],[4500,185],[5000,120]],
+    "inertia": 0.22, "boostLag": 0.75, "boostOnsetRpm": 1350, "naFraction": 0.42, "pumping": 9,
+    "glowPlugSec": 2.0, "crankTime": 0.9, "crankTimeCold": 1.8, "idleAuthority": 0.4
+  },
+  "transmission": {
+    "type": "manual", "name": "Manuelle 6 rapports (02M)", "drive": "fwd",
+    "ratios": [3.778, 2.118, 1.360, 0.971, 0.756, 0.622], "reverse": 3.6, "final": 3.389,
+    "reversePos": "left-up", "reverseLockout": "push", "bitePoint": 0.30, "biteWidth": 0.32, "clutchTorque": 430
+  },
+  "chassis": { "massKg": 1360, "cd": 0.32, "frontalArea": 2.11, "tyre": "205/55R16", "brakeDecel": 1.0, "mu": 1.0,
+    "topSpeedKmh": 205, "zeroTo100": 9.0 },
+  "sound": {
+    "pulseWidthDeg": 190, "pipeLen": 3.1, "pipeFeedback": 0.32,
+    "formants": [[105, 1.0, 5], [460, 1.3, 3], [1600, 2.0, -4]],
+    "brightness": 0.22, "bass": 0.62, "roughness": 0.07, "intake": 0.25, "mech": 0.28,
+    "turboWhistle": 0.45, "turboFreqLo": 2600, "turboFreqHi": 9500, "bov": "none",
+    "diesel": 0.95, "cabinBoomHz": 52, "gearWhine": 0.2, "volume": 1.1
+  },
+  "ui": {
+    "cluster": "golf4", "accent": "#FF2A1A",
+    "clusterParams": { "tachMax": 6, "redFrom": 5.0, "speedMax": 240, "odometer": 187342 },
+    "pedals": { "style": "golf4" },
+    "shifter": { "keyLogo": "VW", "style": "vw_golf4", "startNeedsClutch": false },
+    "ignition": "key", "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Puissance/couple/boîte : auto-data.net (Golf IV 1J1 1.9 TDI 130), fiches constructeur VW 2001",
+    "Rapports de boîte 02M : valeurs usuelles de la famille 02M diesel — À VÉRIFIER (non confirmées par une source primaire)"
+  ],
+  "notes": "Courbe de couple reconstituée à partir des valeurs constructeur (130 ch/4000, 310 N·m/1900). Rapports de boîte et de pont estimés."
+}

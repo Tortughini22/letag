@@ -1,0 +1,40 @@
+{
+  "brand": "Peugeot", "model": "208", "version": "1.2 PureTech 110 S&S (EB2DTS) – boîte manuelle 6 rapports",
+  "years": "2017–2019 (phase 2)", "category": "quotidien",
+  "engine": {
+    "name": "1.2 PureTech 110 trois cylindres turbo", "code": "EB2DTS (HN05)", "layout": "L3", "cylinders": 3, "displacementCc": 1199,
+    "fuel": "petrol", "turbo": true, "aspiration": "turbo, injection directe",
+    "powerHp": 110, "powerRpm": 5500, "torqueNm": 205, "torqueRpm": 1500,
+    "idleRpm": 760, "coldIdleRpm": 1150, "limiterRpm": 6250, "redlineRpm": 6250,
+    "torqueCurve": [[800,105],[1000,140],[1250,182],[1500,205],[3500,205],[4500,188],[5500,143],[6000,122],[6400,100]],
+    "inertia": 0.11, "boostLag": 0.45, "boostOnsetRpm": 1200, "naFraction": 0.5, "stallRpm": 420
+  },
+  "transmission": {
+    "type": "manual", "name": "Manuelle 6 rapports", "drive": "fwd",
+    "ratios": [3.417, 1.810, 1.276, 0.975, 0.767, 0.646], "reverse": 3.58, "final": 4.10,
+    "reversePos": "left-up", "reverseLockout": "lift", "bitePoint": 0.38, "biteWidth": 0.26, "clutchTorque": 300
+  },
+  "chassis": { "massKg": 1165, "cd": 0.30, "frontalArea": 2.2, "tyre": "195/55R16", "brakeDecel": 1.0, "mu": 0.95,
+    "topSpeedKmh": 190, "zeroTo100": 9.6 },
+  "sound": {
+    "pulseWidthDeg": 175, "pipeLen": 2.6, "pipeFeedback": 0.4, "cylGains": [1.0, 0.93, 1.05],
+    "formants": [[135, 1.0, 5], [640, 1.4, 3], [2100, 2.0, 1]],
+    "brightness": 0.33, "bass": 0.55, "roughness": 0.09, "intake": 0.28, "mech": 0.22,
+    "turboWhistle": 0.22, "turboFreqLo": 3000, "turboFreqHi": 10000, "bov": "recirc",
+    "cabinBoomHz": 72, "volume": 1.05
+  },
+  "ui": {
+    "cluster": "peugeot208", "accent": "#E0E6F0",
+    "clusterParams": { "tachMax": 7, "redFrom": 6.25, "speedMax": 220, "ecoShiftIndicator": true, "odometer": 38810 },
+    "pedals": { "style": "peugeot208" },
+    "shifter": { "keyLogo": "PEUGEOT", "style": "peugeot208", "startNeedsClutch": true },
+    "ignition": "key", "handbrake": "lever"
+  },
+  "photo": "photo.jpg",
+  "sources": [
+    "Puissance/couple/vitesse max/0-100 : fiches-auto.fr, zeperfs.com (208 1.2 PureTech 110, 2015-2019)",
+    "Boîte 6 rapports pour la version 2018 S&S : auto-selection.com (fiche 208 1.2 PureTech 110 Allure Business S&S 2018)",
+    "Étagement de boîte : ESTIMÉ — aucune source publique détaillée trouvée"
+  ],
+  "notes": "Les premières 208 PureTech 110 (2015-2016) avaient une boîte 5 ; la version modélisée est la phase 2 2018 en 6 rapports."
+}
