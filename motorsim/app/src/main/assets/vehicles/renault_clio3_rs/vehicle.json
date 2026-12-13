@@ -124,7 +124,7 @@
     "ignition": "button",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "Thomas doerfer — CC BY 3.0 — Wikimedia Commons",
   "sources": [
     "Renault Sport (fiche Clio III RS 197)",
     "Rapports TL4 : estimés",

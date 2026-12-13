@@ -31,7 +31,7 @@
     "shifter": { "keyLogo": "VW", "style": "vw_golf4", "startNeedsClutch": false },
     "ignition": "key", "handbrake": "lever"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "Charles from Port Chester, New York — CC0 — Wikimedia Commons",
   "sources": [
     "Puissance/couple/boîte : auto-data.net (Golf IV 1J1 1.9 TDI 130), fiches constructeur VW 2001",
     "Rapports de boîte 02M : valeurs usuelles de la famille 02M diesel — À VÉRIFIER (non confirmées par une source primaire)"

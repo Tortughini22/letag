@@ -30,7 +30,7 @@
     "shifter": { "keyLogo": "PEUGEOT", "style": "peugeot208", "startNeedsClutch": true },
     "ignition": "key", "handbrake": "lever"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "208 GTi (même carrosserie) · Overlaet — CC BY-SA 3.0 — Wikimedia Commons",
   "sources": [
     "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
     "Puissance/couple/vitesse max/0-100 : fiches-auto.fr, zeperfs.com (208 1.2 PureTech 110, 2015-2019)",

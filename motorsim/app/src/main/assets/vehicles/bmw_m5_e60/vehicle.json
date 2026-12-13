@@ -145,7 +145,7 @@
     "ignition": "button",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "nakhon100 — CC BY 2.0 — Wikimedia Commons",
   "sources": [
     "BMW M GmbH (fiche E60 M5)",
     "Rapports SMG III : documentation BMW (à vérifier)",

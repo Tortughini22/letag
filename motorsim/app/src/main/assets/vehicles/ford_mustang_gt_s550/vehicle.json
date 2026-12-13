@@ -122,7 +122,7 @@
     "ignition": "button",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "Vauxford — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Ford (fiche Mustang GT 2018 Europe)",
     "Ordre d'allumage Coyote 1-5-4-8-6-3-7-2 ; rapports MT82",

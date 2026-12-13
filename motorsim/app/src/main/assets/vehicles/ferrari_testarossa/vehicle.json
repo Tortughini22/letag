@@ -125,7 +125,7 @@
     "ignition": "key",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "Alexander Migl — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Ferrari (Testarossa 1984, 390 ch)",
     "Rapports : estimés",

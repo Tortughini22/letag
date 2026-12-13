@@ -143,7 +143,7 @@
     "ignition": "button",
     "handbrake": "epb"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "MotorBlog — CC BY 2.0 — Wikimedia Commons",
   "sources": [
     "Ferrari (fiche 458 Speciale)",
     "Rapports : valeurs de la boîte 7DCL750 publiées par la presse (à vérifier)",

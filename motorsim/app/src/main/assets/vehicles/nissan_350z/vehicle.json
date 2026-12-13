@@ -127,7 +127,7 @@
     "ignition": "key",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "先従隗始 — CC0 — Wikimedia Commons",
   "sources": [
     "Nissan (fiche 350Z 2003, 280 ch)",
     "Rapports FS6R31A : documentation Nissan",

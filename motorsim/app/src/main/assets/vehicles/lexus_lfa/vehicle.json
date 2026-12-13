@@ -137,7 +137,7 @@
     "ignition": "button",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "LFA Spider · TTTNIS — CC0 — Wikimedia Commons",
   "sources": [
     "Puissance/couple/régime : Lexus (communiqué LFA 2010)",
     "Rapports ASG : valeurs publiées par la presse spécialisée (à vérifier)",

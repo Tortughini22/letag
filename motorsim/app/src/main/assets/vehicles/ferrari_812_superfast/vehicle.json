@@ -146,7 +146,7 @@
     "ignition": "button",
     "handbrake": "epb"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "Alexander-93 — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Ferrari (fiche 812 Superfast)",
     "Rapports de boîte : estimés",

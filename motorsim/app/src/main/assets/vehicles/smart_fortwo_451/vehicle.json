@@ -136,7 +136,7 @@
     "ignition": "key",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "Johannes Maximilian — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "smart (fortwo 451 mhd/71 ch)",
     "Boîte robotisée lente (≈ 0,9 s par passage) ; rapports estimés",

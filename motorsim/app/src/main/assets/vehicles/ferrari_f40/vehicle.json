@@ -140,7 +140,7 @@
     "ignition": "button",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "Will ainsworth — CC BY-SA 3.0 — Wikimedia Commons",
   "sources": [
     "Ferrari (F40, 478 ch / 577 N·m)",
     "Grille à première en dogleg ; rapports : estimés",

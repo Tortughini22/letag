@@ -150,7 +150,7 @@
     "ignition": "button",
     "handbrake": "epb"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "Alexander Migl — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Porsche AG (911 Turbo S 992, 2020)",
     "Rapports PDK 8 : estimés",

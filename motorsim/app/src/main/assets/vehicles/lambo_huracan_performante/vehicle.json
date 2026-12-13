@@ -30,7 +30,7 @@
     "shifter": { "style": "paddles_lambo", "launchRpm": 4300, "upLo": 2600, "forceManualModes": [2] },
     "ignition": "flap", "handbrake": "epb"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "Matti Blume — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
     "Puissance 640 CV/8000, couple 600 N·m/6500, LDF 7 rapports, transmission intégrale : lamborghini.com (Huracán Performante, page historique)",

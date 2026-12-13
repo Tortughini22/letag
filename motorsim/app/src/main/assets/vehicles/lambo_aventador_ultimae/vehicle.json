@@ -30,7 +30,7 @@
     "shifter": { "style": "paddles_lambo", "launchRpm": 4200, "upLo": 2700, "forceManualModes": [2] },
     "ignition": "flap", "handbrake": "epb"
   },
-  "photo": "photo.jpg",
+  "photo": "photo.jpg", "photoCredit": "Aventador Ultimae Roadster · Calreyn88 — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
     "780 CV/8500, 720 N·m/6750, ISR 7 rapports, modes STRADA/SPORT/CORSA/EGO : lamborghini.com (Aventador LP 780-4 Ultimae)",
