@@ -65,7 +65,7 @@ class MenuActivity : Activity() {
     }
 
     private fun card(v: VehicleSpec): View {
-        val w = (250 * dp).toInt()
+        val w = (236 * dp).toInt()
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply { cornerRadius = 14 * dp; setColor(0xFF121215.toInt()); setStroke((1 * dp).toInt(), 0xFF232327.toInt()) }
@@ -74,7 +74,7 @@ class MenuActivity : Activity() {
             isClickable = true; isFocusable = true
             setOnClickListener { startActivity(Intent(this@MenuActivity, SimActivity::class.java).putExtra("vehicle", v.id)) }
         }
-        val img = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(w, (140 * dp).toInt()); setBackgroundColor(0xFF0C0C0E.toInt()) }
+        val img = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(w, (108 * dp).toInt()); setBackgroundColor(0xFF0C0C0E.toInt()) }
         val bmp = VehicleRepository.photo(this, v, w)
         if (bmp != null) img.addView(ImageView(this).apply { setImageBitmap(bmp); scaleType = ImageView.ScaleType.CENTER_CROP })
         else img.addView(TextView(this).apply {
@@ -82,7 +82,7 @@ class MenuActivity : Activity() {
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
         })
         card.addView(img)
-        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((12 * dp).toInt(), (10 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt()) }
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((12 * dp).toInt(), (8 * dp).toInt(), (12 * dp).toInt(), (10 * dp).toInt()) }
         body.addView(TextView(this).apply {
             text = "${v.brand} ${v.model}"; setTextColor(Color.WHITE); textSize = 15f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END

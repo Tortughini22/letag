@@ -245,4 +245,19 @@ class SimScenarioTest {
         }
         File(outDir, "catalog_performance.txt").writeText(report.toString())
     }
+
+    /** Démonstrations audio courtes (démarrage, ralenti, coups de gaz, rupteur) pour quelques architectures. */
+    @Test fun architectureDemos() {
+        val ids = listOf("ford_mustang_gt_s550", "ferrari_458_speciale", "subaru_impreza_wrx_sti_gd", "mazda_rx8",
+            "audi_rs3_8v", "citroen_2cv6", "bugatti_chiron", "bmw_330d_e46", "porsche_carrera_gt", "honda_civic_typer_ep3")
+        for (id in ids) {
+            val d = Driver(load(id), "demo_$id")
+            d.start(); d.run(2.5f)
+            repeat(3) { d.run(0.3f) { d.sim.inputs.throttle = 1f }; d.run(1.0f) { d.sim.inputs.throttle = 0f } }
+            d.run(2.2f) { d.sim.inputs.throttle = 1f }
+            d.run(2f) { d.sim.inputs.throttle = 0f }
+            d.sim.send(Cmd.Ignition(false)); d.run(1.5f)
+            d.save(); peakCheck(d)
+        }
+    }
 }
