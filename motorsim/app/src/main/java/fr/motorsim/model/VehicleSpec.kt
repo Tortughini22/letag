@@ -57,7 +57,8 @@ class EngineSpec(
         val tt = (1f - kotlin.math.cos(t * PI.toFloat())) * 0.5f
         return curveNm[k - 1] + (curveNm[k] - curveNm[k - 1]) * tt
     }
-    val maxCurveTorque: Float get() = curveNm.maxOrNull() ?: 100f
+    /** Couple maxi de la courbe (calculé une fois : lu à chaque pas de simulation). */
+    val maxCurveTorque: Float by lazy { curveNm.maxOrNull() ?: 100f }
 }
 
 /** Une position de levier dans la grille (x = couloir, y = -1 haut / +1 bas). */

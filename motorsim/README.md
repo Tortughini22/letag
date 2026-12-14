@@ -11,11 +11,11 @@ MotorSim est une application Android hors ligne qui simule **le moteur, l'embray
 > - **Les sons sont tous synthétisés.** Aucun enregistrement de voiture réelle n'est livré : je n'ai pas trouvé d'enregistrements dont la licence autorise la redistribution dans une application. Le moteur audio *calcule* le son (impulsions d'échappement aux angles d'allumage réels, résonances de lignes, admission, turbo, cliquetis diesel…). Il peut aussi lire de vrais enregistrements si vous en ajoutez (voir « Ajouter des enregistrements »).
 > - **Les combinés ne sont pas des copies exactes.** Chaque véhicule a un combiné dédié, dessiné d'après une photo de référence quand il y en avait une, sinon d'après la description courante du modèle, sans relevé cote par cote. Le tableau « véhicule par véhicule » indique la source et les hypothèses de chacun. Aucun logo de marque n'est reproduit.
 > - **Les rapports de boîte et de pont sont souvent estimés** quand je n'ai pas trouvé de source primaire. C'est indiqué dans le champ `sources` de chaque fichier `vehicle.json`.
-> - **L'application n'a jamais été lancée sur un téléphone réel ni sur un émulateur** (pas d'accélération matérielle disponible dans l'environnement de développement). Ce qui a été vérifié : la compilation de l'APK, des tests JVM de la physique et de l'audio, et des captures d'écran rendues sur la JVM (Robolectric). La latence audio, la fluidité à 60 i/s, le multitouch et les vibrations n'ont **pas** été testés sur appareil.
+> - **L'application n'a jamais été lancée sur un téléphone réel.** Depuis la 0.9.0, elle a été lancée sur un **émulateur Android 11** (x86_64), mais sans accélération matérielle : processeur émulé en logiciel, environ 10 images par seconde, son incapable de suivre. On a pu y vérifier le lancement, l'affichage plein écran, la mémoire et le multitouch à deux doigts. On n'a **pas** pu y juger la fluidité à 60 i/s, la latence ni la stabilité du son, ni les vibrations : voir « Vérification sur émulateur ». Le reste a été vérifié par la compilation de l'APK, des tests JVM de la physique, de l'audio et des gestes, et des captures d'écran rendues sur la JVM (Robolectric).
 
 ## Installer
 
-- **APK prêt à installer** : `dist/MotorSim-0.7.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
+- **APK prêt à installer** : `dist/MotorSim-0.9.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
 - **Compilé par GitHub Actions** : le workflow `.github/workflows/motorsim-apk.yml` lance les tests puis produit l'APK à chaque push qui touche `motorsim/`. L'APK est dans l'onglet *Actions* → l'exécution → *Artifacts* → `motorsim-apk`.
 
 ## Compiler soi-même
@@ -41,7 +41,8 @@ Les tests écrivent :
 | Pédales | Glisser le doigt verticalement sur la pédale : course progressive de 0 à 100 %. Chaque pédale suit son propre doigt (multitouch). |
 | Levier en H | Faire glisser le pommeau dans la grille. Le levier ne passe que par les couloirs réels ; sans débrayer, la vitesse craque et le levier est repoussé. La marche arrière demande la manœuvre du modèle (bague à soulever, levier à enfoncer). |
 | Palettes (boîtes robotisées / double embrayage) | Palette droite : monter ; gauche : descendre ; les deux ensemble : point mort. |
-| Console | P / R / N / A-M (mode manuel) / MODE (commande de mode principale du modèle : Drivelogic, manettino, ANIMA, drive select…) ; « + / − » pour les boîtes automatiques sans palettes. |
+| Console (boîtes automatisées) | Commande propre au modèle, voir « Consoles de sélection par véhicule ». Levier : faire glisser le pommeau dans la grille ; il ne suit que les couloirs, s'arrête dans les crans, et les positions à impulsion (+, −, R et D des sélecteurs monostables) reviennent au centre sous leur ressort. Commande rotative : la tourner du doigt, ou toucher son côté gauche ou droit pour un cran. Elle a des butées et ne fait pas le tour. Interrupteur R des Lamborghini et du LFA : le tirer vers le haut. Tous ces gestes fonctionnent en même temps que les pédales. |
+| Mode diagnostic | Appui long sur « ◀ Marque » : affiche ou masque l'état interne de la boîte, la cadence d'affichage, le coût du son et la mémoire. Masqué par défaut, le choix est mémorisé. |
 | Commandes de mode secondaires (bandeau supérieur) | POWER, DSC/ESC/PSM/VSC/ESP, vitesse de passage, S tronic, échappement… Appui court : position suivante ; appui maintenu ≈0,9 s : appui long (DSC OFF, ESP OFF). Sur la Mustang et la Mégane RS (boîtes manuelles), toutes les commandes de mode sont dans ce bandeau. |
 | Launch control (modèles et modes qui l'ont) | À l'arrêt, frein enfoncé, accélérateur au plancher : le régime de départ est tenu ; relâcher le frein (ou l'embrayage sur la Mustang). |
 | Clé | Un appui : contact (autotest des témoins, montée de l'éclairage). Appui maintenu : démarreur. Appui moteur tournant : coupure. Sur les diesels, attendre l'extinction du témoin de préchauffage. |
@@ -95,7 +96,132 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle (voir « Ce qui est vérifié, ce qui est supposé, véhicule par véhicule »).
 
+## Boîtes par véhicule, consoles réelles, vérification sur émulateur (V12, version 0.9.0)
+
+### Erreur corrigée : la C 63 AMG W204 restylée a une boîte MCT
+
+La 0.8.0 simulait une 7G-Tronic à convertisseur de couple. C'est la boîte des C 63 de 2007 à 2011. La C 63 restylée (millésime 2012, présentée en février 2011) reçoit l'**AMG SPEEDSHIFT MCT 7 rapports** : la base planétaire de la 7G-Tronic, avec un **embrayage de démarrage multidisque humide à la place du convertisseur**. Le véhicule du catalogue est maintenant cette version (2011-2014, V8 M156).
+
+| Point | Source | Dans la simulation |
+|---|---|---|
+| Embrayage de démarrage humide à la place du convertisseur | [Winding Road](https://windingroad.com/articles/news/first-look-2012-mercedes-benz-c63-amg-coupe/), [Autoblog](https://www.autoblog.com/2011/02/01/official-2012-mercedes-benz-c63-amg-details-released/), [eMercedesBenz](https://emercedesbenz.com/autos/mercedes-benz/c-class/2012-mercedes-benz-c63-amg-officially-unveiled/) | Pas de multiplication de couple au décollage : l'embrayage patine puis se ferme. Il y a du rampage, comme avec un convertisseur, mais par patinage dosé. |
+| Programmes C, S, S+, M et RACE START sur une commande rotative ; passages de 0,1 s en S+ et M ; coup de gaz au rétrogradage | mêmes sources | Commande rotative C / S / S+ / M / RS sur la console. S+ et M : 100 ms. C et S : 350 et 200 ms (**supposé**). |
+| C « Controlled Efficiency » : passages précoces et doux | mêmes sources | Départ en 2e en C (**supposé**). Pas de coup de gaz en C. |
+| Pré-restylage en 7G-Tronic à convertisseur | [communiqué MBUSA](https://www.media.mbusa.com/releases/release-62db3bdb5f50fb9d07f544004e176361-mercedes-benz-debuts-more-fuel-efficient-seven-speed-automatic-transmission), [mbworld](https://mbworld.org/forums/c63-amg-w204/385267-question-about-mct.html) | La 0.8.0 était donc juste pour la C 63 2008-2011, pas pour la version restylée. |
+| Levier de console en 2012-2014 | référence de pièce « selector lever handle » distincte pour 2012-2014 ([catalogue MBUSA](https://www.mbpartsgiant.com/oem-mercedes_benz-c63_amg-shift_knob)) | Levier P-R-N-D avec soufflet en cuir. Les impulsions −/+ à gauche et à droite de D sont **supposées** pour la MCT. |
+
+Sauts de rapports : la MCT, sur base planétaire, peut sauter des rapports (kickdown 6→3 en un seul passage), comme la [7G-Tronic](https://en.wikipedia.org/wiki/Mercedes-Benz_7G-Tronic_transmission). Le passage se fait par coupure d'allumage, sans ouvrir l'embrayage.
+
+### Sauts de rapports en double embrayage : pas de règle universelle
+
+La 0.8.0 imposait le passage par le rapport intermédiaire (7→6→5) pour deux rapports portés par le même arbre. Ce n'est **pas une règle générale**. Certaines DCT sautent directement ; le passage est seulement plus lent quand le rapport visé n'est pas présélectionné ([Grassroots Motorsports](https://grassrootsmotorsports.com/articles/how-twin-clutch-transmission-works/), brevet [US 6 869 382](https://patents.google.com/patent/US6869382) « double-downshift strategy », [mechanic.com.au](https://trade.mechanic.com.au/news/dsg-transmissions-explained1)). La boîte simulée a maintenant deux voies, et chaque véhicule a sa stratégie (`sameShaft`) :
+
+- **« open »**, embrayage ouvert : l'arbre libre est synchronisé pendant que les deux embrayages sont ouverts, puis le rapport est engagé. Il y a une courte rupture de couple, sans rapport intermédiaire.
+- **« via »**, par le rapport intermédiaire de l'autre arbre : deux transferts d'embrayage, sans rupture de couple, mais plus longs.
+- **« auto »** (stratégie par défaut, **supposée**) : « via » sous charge (pédale > 30 %), « open » pied levé.
+
+Mesuré en simulation (GT3 RS, 7e vers 5e) : pied levé [7, 5] avec un bref point mort ; sous charge [7, 6, 5] sans point mort. Les constructeurs ne publient pas leur logique de choix.
+
+### Personnalité de chaque boîte
+
+Chaque véhicule a un bloc `transmission.logic` (`model/GearLogic.kt`) qui règle :
+- le rampage ;
+- le mode de coupure (embrayage ouvert, recouvrement des deux embrayages, coupure d'allumage) ;
+- l'à-coup d'engagement ;
+- le nombre de rapports sautés en kickdown et le seuil de pédale ;
+- le rétrogradage au freinage ;
+- la courbe de passage selon la pédale ;
+- le temps de présélection ;
+- la mordance au décollage ;
+- le comportement moteur froid.
+
+Mesures en simulation (test `gearboxPersonalities`, 2→3 à fond) :
+
+| Boîte | Véhicule | Rampage (5 s, frein relâché) | Rupture de couple 2→3 à fond | Décélération mini pendant le passage |
+|---|---|---|---|---|
+| ISR (simple embrayage robotisé) | Aventador LP 780-4 Ultimae | 0,0 km/h | 479 ms | −1,6 m/s² |
+| SMG III | M5 (E60) | 0,0 km/h | 449 ms | −1,0 m/s² |
+| PDK | 911 Turbo S (992) | 6,9 km/h | 80 ms | +3,9 m/s² |
+| S tronic | RS 3 (8V) | 5,2 km/h | 95 ms | +3,1 m/s² |
+| MCT | C 63 AMG (W204) | 8,6 km/h | 0 ms | +3,1 m/s² |
+| Getrag DCT | 458 Speciale | 9,3 km/h | 90 ms | +2,9 m/s² |
+
+Pendant un passage, les boîtes à simple embrayage (ISR, SMG) **ralentissent** la voiture : décélération négative, coup de tête vers l'avant. Les double embrayage et la MCT continuent d'accélérer.
+
+| Comportement | Statut |
+|---|---|
+| SMG E60 sans rampage, avec assistant de démarrage en côte | Documenté : [document de formation BMW E60 M5](https://ia600902.us.archive.org/26/items/BMWTechnicalTrainingDocuments/ST505%20E60%20M5%20Complete%20Vehicle/E60_M5_Complete_Vehicle.pdf), [PistonHeads](https://www.pistonheads.com/gassing/topic.asp?h=0&f=23&t=1331667). |
+| ISR de l'Aventador sans rampage | **Supposé**, faute de source vérifiable. |
+| Rampage des Ferrari réduit de moitié | **Supposé** : sources contradictoires ([FerrariChat](https://www.ferrarichat.com/forum/threads/ferraris-new-creep-feature-in-the-california.271894/)). |
+| Kickdown : SMG un cran à la fois (M5 : 4→3→2) ; MCT et DCT plusieurs rapports d'un coup (C 63 : 6→3 ; 812, palette maintenue : 6→3→2) | Principe documenté ; seuils **supposés**. |
+| Moteur froid : passages relevés (911 Turbo S à 30 % de pédale : 1→2 à 3 580 tr/min froid, contre 3 271 chaud) et passages plus lents tant que le liquide n'est pas chaud | **Supposé** : comportement courant des boîtes pilotées, sans chiffres constructeur. Dans la simulation, le liquide de refroidissement part de 20 °C ; le comportement « froid » s'estompe jusqu'à 85 °C. |
+| Roue libre PDK en NORMAL (850 tr/min pied levé, contre 2 394 en SPORT) | Voir la section V11. |
+| En manuel, la SMG et l'ISR ne passent pas seuls au rupteur ; la MCT en M non plus | Rupteur en M : témoignages, **non vérifié** sur document. |
+
+### Immersion : télémétrie en mode diagnostic seulement
+
+La ligne de texte sous le combiné a été retirée. L'écran principal ne montre plus que le combiné, les commandes et un message bref et passager (2 à 5 s) sur fond sombre, comme « Calé ! ». L'état interne de la boîte et les mesures de fonctionnement sont dans un **mode diagnostic**, masqué par défaut. On l'ouvre par un appui long sur « ◀ Marque », ou par `adb shell am start … --ez diag true` sur une version de débogage. Le texte de télémétrie n'est construit que si ce mode est ouvert : il ne coûte rien sinon.
+
+### Consoles de sélection par véhicule
+
+Les touches génériques empilées (R, P, N, A/M, MODE, +, −) sont remplacées par une commande dessinée pour chaque boîte automatisée. Chaque pièce a son mouvement mécanique :
+- levier dans une grille à crans (ressort, petit rebond en butée) ;
+- positions monostables qui reviennent au centre ;
+- bouton de déverrouillage qui s'enfonce ;
+- commande rotative à crans et butées ;
+- interrupteur à tirer qui pivote autour de son axe ;
+- touches à course courte.
+
+Planche : `docs/captures/consoles/consoles_planche.jpg`.
+
+| Véhicule | Commande | Statut |
+|---|---|---|
+| C 63 AMG | Levier P-R-N-D, soufflet en cuir, bouton de déverrouillage ; commande rotative C / S / S+ / M / RS | Commande rotative documentée (sources ci-dessus) ; levier de console 2012-2014 attesté par la référence de pièce ; forme exacte du pommeau **supposée**. |
+| 911 GT3 RS (992) | Levier PDK « de course », couloir manuel : on tire pour monter, on pousse pour descendre ; sélecteur de mode rotatif | Sens des impulsions : témoignages de propriétaires ([Car Throttle](https://www.carthrottle.com/news/best-thing-about-porsche-911-gt3-rs-its-shifter), [Rennlist](https://rennlist.com/forums/991/747057-porsche-reversing-pdk-shifter-direction.html)). Côté du couloir **supposé**. |
+| 911 Turbo S (992) | Petit sélecteur à impulsions : vers l'avant R et N, vers l'arrière D, retour au centre ; touche P ; un second D passe en manuel | Petit sélecteur sur les 992 non GT ([Rennlist](https://rennlist.com/forums/991/1257507-992-gts-pdk.html)). D tiré une deuxième fois pour passer en manuel : **supposé**. |
+| RS 3 (8V) | Levier S tronic P-R-N-D/S, couloir tiptronic à droite (+ vers l'avant), bouton de déverrouillage ; touche drive select | Côté et sens du couloir **supposés**. |
+| M5 (E60) | Levier SMG monostable : R et N d'un côté, D/S de l'autre, − et + dans l'axe ; rapport engagé éclairé sur le pommeau ; touche Drivelogic avec barres de niveau | R, N, D/S, impulsions + et −, éclairage dans le pommeau : [document de formation BMW](https://archive.org/download/BMWTechnicalTrainingDocuments/ST505%20E60%20M5%20Complete%20Vehicle/06_M%20Drivetrain.pdf). Disposition exacte de la grille **supposée**. |
+| 458 Speciale, 812 Superfast | Pont en carbone : LAUNCH, R, AUTO ; manettino rouge | Pont de la 458 avec Launch Control, marche arrière et AUTO : [Ferrari](https://www.ferrari.com/en-US/auto/genuine/458-italia/carbon-fiber-bridge). 812 : même disposition **supposée**. Le launch control s'arme toujours dans le programme qui l'autorise ; la touche LAUNCH rappelle la procédure. Point mort : les deux palettes. |
+| Huracán Performante | Interrupteur R à tirer, touches P et M, basculeur ANIMA rouge (vers le haut : mode suivant) | Position exacte des pièces **supposée**. |
+| Aventador Ultimae | Interrupteur R à tirer, touches P et A/M, touches STRADA / SPORT / CORSA / EGO (choix direct) | **Supposé** pour la disposition. |
+| LFA | Sélecteur de marche arrière à tirer, point mort par les deux palettes, touche AUTO, sélecteur de mode rotatif | Marche arrière par sélecteur à tirer, point mort par les deux palettes : [notice LFA](https://www.manualslib.com/manual/1291566/Lexus-Lfa.html?page=105). Forme du sélecteur de mode **supposée**. |
+| Chiron, Smart fortwo (451) | Levier R-N-D aluminium avec couloir manuel ; levier R-N-A/M softouch | **Supposés** (aucune source trouvée). |
+
+### Vérification réellement effectuée (V12)
+
+**Tests JVM** (50, tous réussis, relancés après les dernières modifications) :
+- `ConsoleTest` (6) : les consoles sont manipulées par de vrais `MotionEvent`.
+  - Levier glissé de P à D le long de la grille : une seule commande est envoyée. Lâché à mi-course : aucune commande.
+  - Impulsions monostables.
+  - Couloir tiptronic.
+  - Butées de la commande rotative.
+  - Choix direct des modes de l'Aventador.
+  - Deux doigts à la fois : impulsion « − » sur le levier et cran de la commande rotative.
+  - Chaque boîte automatisée du catalogue a sa console.
+- `GearboxLogicTest` (11) : personnalités, moteur froid, stratégie « même arbre » selon la charge, kickdown MCT.
+- `FrameCostTest` : pour 5 véhicules, moteur tournant, il mesure les octets alloués et le temps de dessin par vue sur 120 images. Seules les vues réellement invalidées sont redessinées, comme sur l'appareil. Il vérifie aussi qu'**aucune commande ne chevauche visiblement une autre** (pixels dessinés par deux vues au même endroit). Ce test a trouvé deux problèmes :
+  - le haut du combiné touchait le bandeau supérieur : le combiné commence maintenant sous le bandeau ;
+  - la Huracán allouait **189 Ko par image** (un chemin neuf par hexagone) : 15 Ko aujourd'hui, la plus forte valeur du catalogue mesuré.
+- `AudioCostTest` : allocations du fil audio et temps de calcul par tampon. Il a trouvé un itérateur créé **à chaque échantillon** dans le filtre de résonance, soit 2 128 Ko/s sur la 911 Turbo S, et la télémétrie construite même masquée. Après correction : 1 à 8 Ko/s, et 0,17 à 0,34 ms de calcul par tampon de 21,3 ms sur la JVM de développement (pas un téléphone).
+- Les autres suites passent toujours. Le tableau de performances a été régénéré avec un moteur chaud.
+
+### Vérification sur émulateur
+
+Émulateur Android 11 (`system-images;android-30;default;x86_64`), écran 2280 × 1080, 440 ppp. **Sans KVM** : le processeur est émulé en logiciel (TCG) et le rendu passe par SwiftShader. Ce qui suit vaut pour cette configuration, pas pour un téléphone.
+
+| Point demandé | Résultat | Peut-on conclure ? |
+|---|---|---|
+| Lancement, plein écran paysage, lisibilité | Menu et simulateur s'ouvrent sans plantage, plein écran à 2280 × 1080. Combiné, console, pédales et bandeau lisibles. Captures dans `docs/captures/emulateur/`. | Oui pour la mise en page à cette taille d'écran. |
+| Chevauchements | Aucun chevauchement visible sur les captures ; contrôlé automatiquement par `FrameCostTest`. | Oui. |
+| Multitouch | Deux doigts injectés au niveau du noyau (`sendevent` sur l'écran tactile virtuel) : « doigts posés 2 », accélérateur 53 % et frein 63 % **en même temps**, les deux pédales enfoncées à l'écran. | Oui pour la prise en charge de plusieurs doigts. La sensation sur un vrai écran n'est pas vérifiée. |
+| Mémoire | Tas Java 6 à 12 Mo, natif 28 à 33 Mo. Le ramasse-miettes passait toutes les 3 à 4 s (≈ 4 Mo libérés) ; après corrections, environ une fois toutes les 50 s, mode diagnostic ouvert. | Oui pour l'ordre de grandeur. |
+| 60 images par seconde | **Non mesurable** : environ 10 i/s, le processeur émulé étant saturé. Le coût mesuré sur la JVM (2 à 6 ms de dessin par image pour le combiné) laisse de la marge sur un téléphone, mais **ce n'est pas une mesure sur appareil**. | Non. |
+| Stabilité du son | **Non mesurable** : 27 à 70 ms de calcul pour un tampon de 22 ms, d'où des sous-alimentations continues. Sur la JVM, le même calcul prend 0,2 à 0,35 ms. | Non. |
+| Réactivité | Un « ne répond pas » a été provoqué par l'appel au **service de vibration**, bloquant sur ce système lent : les vibrations partent maintenant d'un fil dédié et ne peuvent plus bloquer l'interface. Il reste des dépassements du délai de saisie quand le processeur émulé est saturé ; au moment du relevé, le fil principal était inactif. | Correction réelle ; le reste n'est pas concluant sur émulateur. |
+
 ## Logique interne des boîtes et télémétrie (V11, version 0.8.0)
+
+> **Corrigé en 0.9.0.** La ligne de télémétrie sous le combiné n'existe plus : ces informations sont dans le mode diagnostic, masqué par défaut. La C 63 n'a plus de 7G-Tronic à convertisseur : la version simulée, restylée, a la boîte MCT (voir la section V12). Les lignes ci-dessous qui parlent du convertisseur de la C 63 décrivent la 0.8.0.
 
 La 0.7.0 décrivait les **modes** de chaque voiture. La 0.8.0 reprend **ce que fait la boîte entre deux rapports** et l'affiche. Sous le combiné, une ligne de télémétrie indique l'état réel de la transmission simulée, par exemple :
 - « DCT rapport 5 (K1) · présélection 4 prête · embrayé · antipatinage veille » ;
@@ -469,10 +595,10 @@ Mesurées par le test `catalogPerformance` avec un pilote automatique simple : p
 | Modèle | 0-100 simulé | 0-100 constructeur | Vitesse après 90 s | Vmax constructeur |
 |---|---|---|---|---|
 | Alfa Romeo 156 GTA * | 8.5 s | 6.3 s | 253 km/h | 250 km/h |
-| Audi RS 3 (8V) | 3.9 s | 4.1 s | 249 km/h | 250 km/h (bridée) |
+| Audi RS 3 (8V) | 4.1 s | 4.1 s | 249 km/h | 250 km/h (bridée) |
 | BMW 330d (E46) | 8.6 s | 6.9 s | 248 km/h | 250 km/h (bridée) |
-| BMW M5 (E60) | 5.0 s | 4.7 s | 250 km/h | 250 km/h (bridée) |
-| Bugatti Chiron | 2.6 s | 2.4 s | 379 km/h | 420 km/h (bridée) |
+| BMW M5 (E60) | 5.1 s | 4.7 s | 250 km/h | 250 km/h (bridée) |
+| Bugatti Chiron | 2.7 s | 2.4 s | 379 km/h | 420 km/h (bridée) |
 | Citroën 2CV 6 | 41.2 s | 32 s | 109 km/h | 115 km/h |
 | Dodge Viper GTS | 5.8 s | 4.1 s | 297 km/h | 296 km/h |
 | Ferrari 458 Speciale * | 3.2 s | 3.0 s | 324 km/h | 325 km/h |
@@ -483,21 +609,21 @@ Mesurées par le test `catalogPerformance` avec un pilote automatique simple : p
 | Ford Mustang GT (S550) | 6.2 s | 4.6 s | 249 km/h | 250 km/h (bridée) |
 | Honda Civic Type R (EP3) * | 8.9 s | 6.8 s | 235 km/h | 235 km/h |
 | Honda S2000 (AP1) * | 7.7 s | 6.2 s | 243 km/h | 240 km/h |
-| Lamborghini Aventador LP 780-4 Ultimae * | 3.4 s | 2.8 s | 355 km/h | 355 km/h |
-| Lamborghini Huracán Performante * | 3.5 s | 2.9 s | 327 km/h | 325 km/h |
+| Lamborghini Aventador LP 780-4 Ultimae * | 3.5 s | 2.8 s | 355 km/h | 355 km/h |
+| Lamborghini Huracán Performante * | 3.6 s | 2.9 s | 327 km/h | 325 km/h |
 | Lancia Delta HF Integrale Evoluzione II * | 7.1 s | 5.7 s | 223 km/h | 220 km/h |
-| Lexus LFA * | 4.0 s | 3.7 s | 331 km/h | 325 km/h |
+| Lexus LFA * | 4.1 s | 3.7 s | 330 km/h | 325 km/h |
 | Mazda RX-8 * | 7.5 s | 6.4 s | 235 km/h | 235 km/h |
-| Mercedes-Benz C 63 AMG (W204) | 5.1 s | 4.5 s | 250 km/h | 250 km/h (bridée) |
+| Mercedes-Benz C 63 AMG (W204) | 5.0 s | 4.5 s | 250 km/h | 250 km/h (bridée) |
 | Nissan 350Z | 7.2 s | 5.9 s | 249 km/h | 250 km/h (bridée) |
 | Nissan Skyline GT-R (R34) | 6.1 s | 4.9 s | 180 km/h | 180 km/h (bridée) |
 | Peugeot 208 * | 10.9 s | 9.6 s | 192 km/h | 190 km/h |
 | Porsche 911 GT3 RS (992) * | 3.2 s | 3.2 s | 294 km/h | 296 km/h |
-| Porsche 911 Turbo S (992) * | 3.0 s | 2.7 s | 328 km/h | 330 km/h |
+| Porsche 911 Turbo S (992) * | 3.1 s | 2.7 s | 328 km/h | 330 km/h |
 | Porsche Carrera GT | 4.7 s | 3.9 s | 321 km/h | 330 km/h |
 | Renault Clio III * | 13.4 s | 12.6 s | 175 km/h | 174 km/h |
 | Renault Clio III RS * | 8.9 s | 6.9 s | 219 km/h | 215 km/h |
-| Renault Mégane III RS * | 8.6 s | 6.0 s | 256 km/h | 255 km/h |
+| Renault Mégane III RS * | 8.5 s | 6.0 s | 256 km/h | 255 km/h |
 | Smart Fortwo (451) | 13.3 s | 13.3 s | 144 km/h | 145 km/h (bridée) |
 | Subaru Impreza WRX STI (GD) * | 6.5 s | 5.2 s | 257 km/h | 255 km/h |
 | Toyota Supra (A80) Turbo | 7.4 s | 4.6 s | 249 km/h | 250 km/h (bridée) |

@@ -75,8 +75,8 @@ class EngineSynth(private val v: VehicleSpec, private val sr: Int) {
     private val dL = (s.pipeLenL * 2f / 343f * sr).coerceIn(20f, 4000f)
     private val dR = (s.pipeLenR * 2f / 343f * sr).coerceIn(20f, 4000f)
     private val loopLpL = OnePole().setCutoff(sr, 2200f); private val loopLpR = OnePole().setCutoff(sr, 2200f)
-    private val formL = s.formants.take(3).map { Biquad().peaking(sr, it[0], it[1], it[2]) }
-    private val formR = s.formants.take(3).map { Biquad().peaking(sr, it[0] * 1.03f, it[1], it[2]) }
+    private val formL = s.formants.take(3).map { Biquad().peaking(sr, it[0], it[1], it[2]) }.toTypedArray()
+    private val formR = s.formants.take(3).map { Biquad().peaking(sr, it[0] * 1.03f, it[1], it[2]) }.toTypedArray()
     private val shelfL = Biquad().lowshelf(sr, 160f, (s.bass - 0.5f) * 14f)
     private val shelfR = Biquad().lowshelf(sr, 160f, (s.bass - 0.5f) * 14f)
     private val lpL = Biquad(); private val lpR = Biquad()
@@ -284,8 +284,9 @@ class EngineSynth(private val v: VehicleSpec, private val sr: Int) {
             if (bangSum != 0f) { val bb = bangLp.process(bangSum) * (if (interior) 0.5f else 1.2f); l += bb; r += bb * 0.9f }
 
             // ---- silencieux / résonances ----
-            for (b in formL) l = b.process(l)
-            for (b in formR) r = b.process(r)
+            // tableaux parcourus par indice : aucun itérateur alloué par échantillon (fil temps réel)
+            for (i in formL.indices) l = formL[i].process(l)
+            for (i in formR.indices) r = formR[i].process(r)
             l = shelfL.process(l); r = shelfR.process(r)
             l = lpL.process(l); r = lpR.process(r)
             if (interior) { l = boomL.process(l); r = boomR.process(r) }

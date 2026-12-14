@@ -23,6 +23,8 @@ class SimCore(val spec: VehicleSpec) {
 
     private var limiterFlash = 0f
     private var telemetryT = 0
+    /** Texte de télémétrie construit seulement si le mode diagnostic l'affiche (pas de chaînes dans le fil audio sinon). */
+    @Volatile var telemetryOn = true
     /** Le véhicule a-t-il un antipatinage débrayable (au moins une position avec, une sans) ? */
     private val hasTc = spec.trans.driveModes.let { dm -> dm.base.tcSlip > 0f || dm.axes.any { a -> a.options.any { it.over.has("tc") && it.over.f("tc") > 0f } } }
     private var prevStarter = false
@@ -115,7 +117,7 @@ class SimCore(val spec: VehicleSpec) {
         snap.escOff = box.profile.escOff || (hasTc && box.profile.tcSlip == 0f)
         snap.launch = box.launchState
         telemetryT -= 1
-        if (telemetryT <= 0) {
+        if (telemetryOn && telemetryT <= 0) {
             telemetryT = 10
             val tc = if (pt.mode.tcSlip > 0f || pt.tcCut > 0f) "  ·  antipatinage ${if (pt.tcCut > 0.04f) "coupe ${(pt.tcCut * 100).toInt()} %" else "veille"}" else ""
             val slip = if (pt.wheelSlip > 0.02f) "  ·  patinage roues ${(pt.wheelSlip * 100).toInt()} %" else ""

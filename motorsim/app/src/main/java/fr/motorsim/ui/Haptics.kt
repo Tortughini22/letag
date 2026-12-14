@@ -34,16 +34,26 @@ class Haptics(ctx: Context, private val spec: VehicleSpec) {
         else -> 0.35f
     }
 
+    /**
+     * L'appel au vibreur est un appel système (Binder) : s'il tarde, il ne doit jamais bloquer le fil de l'interface
+     * (constaté sur émulateur : « l'application ne répond pas » pendant un appel au service de vibration). Les ordres
+     * partent donc d'un fil dédié ; si un ordre est encore en attente, le suivant remplace l'ancien.
+     */
+    private val thread = android.os.HandlerThread("haptics").apply { start() }
+    private val handler = android.os.Handler(thread.looper)
+    @Volatile private var pending: VibrationEffect? = null
+    private val send = Runnable { val e = pending ?: return@Runnable; pending = null; try { vib?.vibrate(e) } catch (_: Exception) {} }
+    private fun post(e: VibrationEffect) { val first = pending == null; pending = e; if (first) handler.post(send) }
+    fun release() { thread.quitSafely() }
+
     private fun shot(ms: Long, a: Int) {
-        if (!enabled) return
-        val v = vib ?: return
-        v.vibrate(VibrationEffect.createOneShot(ms, if (amp) a.coerceIn(1, 255) else VibrationEffect.DEFAULT_AMPLITUDE))
+        if (!enabled || vib == null) return
+        post(VibrationEffect.createOneShot(ms, if (amp) a.coerceIn(1, 255) else VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
     private fun wave(t: LongArray, a: IntArray) {
-        if (!enabled) return
-        val v = vib ?: return
-        if (amp) v.vibrate(VibrationEffect.createWaveform(t, a, -1)) else v.vibrate(VibrationEffect.createWaveform(t, -1))
+        if (!enabled || vib == null) return
+        post(if (amp) VibrationEffect.createWaveform(t, a, -1) else VibrationEffect.createWaveform(t, -1))
     }
 
     fun event(ev: SimEvent, x: Float) {

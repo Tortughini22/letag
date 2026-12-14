@@ -49,7 +49,7 @@ class DiagnosticView(ctx: Context) : View(ctx) {
         tp.textSize = lh * 0.72f
         var widest = 1f
         for (l in lines) widest = maxOf(widest, tp.measureText(l))
-        if (widest > W * 0.96f) tp.textSize *= W * 0.96f / widest
+        if (widest > W * 0.94f) tp.textSize *= W * 0.94f / widest
         lines.forEachIndexed { i, l -> c.drawText(l, W * 0.02f, lh * (i + 1.05f), tp) }
     }
 }

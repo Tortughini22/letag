@@ -176,10 +176,12 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         diag = DiagnosticView(this).apply { tag = "overlay" }
         diagOn = intent.getBooleanExtra("diag", prefs.getBoolean("diagnostic", false))
         diag.visibility = if (diagOn) View.VISIBLE else View.GONE
+        sim.telemetryOn = diagOn
         root.add(diag, 0.13f, 0.085f, 0.70f, 0.33f)
         back.setOnLongClickListener {
             diagOn = !diagOn; prefs.edit().putBoolean("diagnostic", diagOn).apply()
             diag.visibility = if (diagOn) View.VISIBLE else View.GONE
+            sim.telemetryOn = diagOn
             showHint(if (diagOn) "Mode diagnostic affiché" else "Mode diagnostic masqué", 1.5f); true
         }
         hint.bringToFront()
@@ -341,6 +343,8 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         audio.stop()
         sim.shutdown()
     }
+
+    override fun onDestroy() { super.onDestroy(); haptics.release() }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) immersive() }
 

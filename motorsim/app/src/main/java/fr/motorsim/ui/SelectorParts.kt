@@ -190,7 +190,7 @@ class LeverPart(r: RectF, private val spec: VehicleSpec, val style: KnobStyle, v
             alu = Materials.shader(Materials.Kind.BRUSHED_ALU, U / 140f, 0f)
         }
         val minX = nodes.minOf { it.x }; val maxX = nodes.maxOf { it.x }; val minY = nodes.minOf { it.y }; val maxY = nodes.maxOf { it.y }
-        val plate = RectF(ox + (minX - 1.0f) * U, oy + (minY - 0.95f) * U, ox + (maxX + 1.0f) * U + (if (strip) U * 0.75f else 0f), oy + (maxY + 0.95f) * U)
+        val plate = RectF(ox + (minX - 1.0f) * U, oy + (minY - 0.95f) * U, ox + (maxX + 1.0f) * U + (if (strip) U * 0.75f else if (!boot) U * 0.4f else 0f), oy + (maxY + 0.95f) * U)
         if (style == KnobStyle.PORSCHE_TOGGLE) { drawToggleSelector(c, p, tp, plate, U); return }
         // enjoliveur (chrome ou satiné) et platine noir laqué
         p.style = Paint.Style.FILL; p.shader = LinearGradient(0f, plate.top, 0f, plate.bottom,
