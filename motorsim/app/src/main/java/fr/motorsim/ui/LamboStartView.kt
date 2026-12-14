@@ -88,13 +88,14 @@ class LamboStartView(ctx: Context, private val spec: VehicleSpec, private val li
     private val geo: Geo = if (aventador) aventadorGeo() else huracanGeo()
 
     private fun huracanGeo(): Geo {
+        // 0.11 : cache affiné (largeur × 0,88) pour retrouver la proportion plus haute que large de img005
         val h = 0.20f; val b = -0.06f
-        val top = listOf(v(-0.36f, 0.04f, h), v(0.36f, 0.04f, h), v(0.45f, 0.14f, h), v(0.45f, 0.50f, h),
-            v(0.31f, 0.62f, h), v(-0.31f, 0.62f, h), v(-0.45f, 0.50f, h), v(-0.45f, 0.14f, h))
-        val base = listOf(v(-0.43f, -0.02f, b), v(0.43f, -0.02f, b), v(0.53f, 0.11f, b), v(0.53f, 0.58f, b),
-            v(0.30f, 0.82f, b), v(-0.30f, 0.82f, b), v(-0.53f, 0.58f, b), v(-0.53f, 0.11f, b))
-        val hole = listOf(-0.19f to 0.17f, 0.19f to 0.17f, 0.29f to 0.31f, 0.19f to 0.45f, -0.19f to 0.45f, -0.29f to 0.31f)
-        val btn = listOf(-0.165f to 0.19f, 0.165f to 0.19f, 0.255f to 0.31f, 0.165f to 0.43f, -0.165f to 0.43f, -0.255f to 0.31f)
+        val top = listOf(v(-0.317f, 0.04f, h), v(0.317f, 0.04f, h), v(0.396f, 0.14f, h), v(0.396f, 0.50f, h),
+            v(0.273f, 0.62f, h), v(-0.273f, 0.62f, h), v(-0.396f, 0.50f, h), v(-0.396f, 0.14f, h))
+        val base = listOf(v(-0.378f, -0.02f, b), v(0.378f, -0.02f, b), v(0.466f, 0.11f, b), v(0.466f, 0.58f, b),
+            v(0.264f, 0.82f, b), v(-0.264f, 0.82f, b), v(-0.466f, 0.58f, b), v(-0.466f, 0.11f, b))
+        val hole = listOf(-0.167f to 0.17f, 0.167f to 0.17f, 0.255f to 0.31f, 0.167f to 0.45f, -0.167f to 0.45f, -0.255f to 0.31f)
+        val btn = listOf(-0.145f to 0.19f, 0.145f to 0.19f, 0.224f to 0.31f, 0.145f to 0.43f, -0.145f to 0.43f, -0.224f to 0.31f)
         val outer = rounded(listOf(-0.70f to -0.42f, 0.70f to -0.42f, 0.88f to -0.18f, 0.62f to 1.45f, -0.62f to 1.45f, -0.88f to -0.18f), 0.22f, 7)
         val inner = rounded(listOf(-0.52f to -0.22f, 0.52f to -0.22f, 0.68f to -0.04f, 0.45f to 1.28f, -0.45f to 1.28f, -0.68f to -0.04f), 0.15f, 7)
         return Geo(top, base, hole, null, 0f, 0.05f, 0f, b, btn, 0.13f, -0.16f, 0f to 0.31f, outer, inner, -0.16f)
@@ -115,9 +116,10 @@ class LamboStartView(ctx: Context, private val spec: VehicleSpec, private val li
 
     // ------------------------------------------------------------------ matériaux
     private val redPaint = if (aventador) Mat(0.78f, 0.015f, 0.07f, f0 = 0.05f, rough = 0.05f, flake = 0.25f)
-                           else Mat(0.62f, 0.025f, 0.02f, f0 = 0.05f, rough = 0.06f, flake = 0.35f)
+                           else Mat(0.70f, 0.03f, 0.025f, f0 = 0.06f, rough = 0.05f, flake = 0.5f)
     private val redInner = Mat(0.20f, 0.01f, 0.01f, f0 = 0.03f, rough = 0.55f, diffuse = 0.8f)
-    private val alu = Mat(0.60f, 0.61f, 0.63f, f0 = 0.9f, metal = true, rough = 0.38f)
+    // aluminium satiné clair (img005) : traité en diffus + spéculaire large (un métal pur, sans studio à refléter, sortait gris foncé)
+    private val alu = Mat(0.66f, 0.67f, 0.70f, f0 = 0.35f, rough = 0.40f, diffuse = 1.05f)
     private val aluPolished = Mat(0.80f, 0.81f, 0.83f, f0 = 0.95f, metal = true, rough = 0.12f)
     private val satinBlack = Mat(0.035f, 0.035f, 0.04f, f0 = 0.04f, rough = 0.45f)
     private val glassBlack = Mat(0.012f, 0.012f, 0.016f, f0 = 0.05f, rough = 0.03f)

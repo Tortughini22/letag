@@ -31,7 +31,7 @@ import kotlin.math.sin
 class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
     override val aspect = 2.9f
     private val power = ScreenPower()
-    private val fade = Crossfade()
+    private val fade = Crossfade(0.7f)   // durée allongée : l'onde alvéolaire doit se lire
     private var phase = 0f
     private var vmax = 0f; private var vsum = 0.0; private var vn = 0
     private var lastSpeed = 0f; private var gLong = 0f
