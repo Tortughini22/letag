@@ -184,12 +184,12 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val only: S
 
     /** Moquette (fibres) et repose-pied, éclairés par le haut. */
     private fun drawFloor(c: Canvas, W: Float, H: Float) {
-        val pp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        pp.shader = fr.motorsim.ui.material.Materials.shader(fr.motorsim.ui.material.Materials.Kind.ALCANTARA, H / 420f, 0f, 0xFF16161A.toInt())
-        c.drawRect(0f, 0f, W, H, pp)
-        pp.shader = LinearGradient(0f, 0f, 0f, H, intArrayOf(0xE0000000.toInt(), 0x40000000, 0x90000000.toInt()), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, W, H, pp)
-        pp.shader = android.graphics.RadialGradient(W * 0.45f, H * 0.55f, W * 0.6f, 0x00000000, 0xB0000000.toInt(), Shader.TileMode.CLAMP)
+        // la moquette est dessinée par l'habitacle (CabinView) : ici seulement l'occlusion du pédalier
+        // (cloison, dessous de planche) qui assombrit le haut de la zone des pieds
+        val pp = Paint(Paint.ANTI_ALIAS_FLAG)
+        pp.shader = LinearGradient(0f, 0f, 0f, H * 0.55f, 0x90000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, W, H * 0.55f, pp)
+        pp.shader = android.graphics.RadialGradient(W * 0.5f, H * 0.62f, W * 0.55f, 0x00000000, 0x50000000, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, W, H, pp); pp.shader = null
     }
 
@@ -276,12 +276,29 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val only: S
         p.shader = fr.motorsim.ui.material.Materials.shader(kind, 0.25f, 0f)
         fr.motorsim.ui.cluster.Kit.multiply(p); p.alpha = if (pd.mat == Mat.RUBBER) 255 else 170
         c.drawPath(path, p); p.xfermode = null; p.alpha = 255; p.shader = null
+        if (pd.mat == Mat.RUBBER) rubberLip(c, path, w * 100, h * 100)
         pattern(c, pd, w * 100, h * 100)
+        if (pd.mat == Mat.RUBBER) {
+            // lustre d'usure là où appuie la semelle (centre bas du patin)
+            p.shader = android.graphics.RadialGradient(w * 50, h * 62, w * 42, 0x1EFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+            c.drawPath(path, p); p.shader = null
+        }
         c.restore()
-        // arête avant éclairée
-        p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.006f
-        p.color = if (pd.mat == Mat.RUBBER) 0x50FFFFFF else 0x90FFFFFF.toInt()
-        val ep = Path(); sc.addPoly(front, ep); c.drawPath(ep, p); p.style = Paint.Style.FILL
+        // arête avant : chanfrein usiné sur l'aluminium (fil de lumière net), arrondi mat sur le caoutchouc
+        p.style = Paint.Style.STROKE
+        val ep = Path(); sc.addPoly(front, ep)
+        if (pd.mat == Mat.RUBBER) { p.strokeWidth = H * 0.004f; p.color = 0x22FFFFFF }
+        else { p.strokeWidth = H * 0.0045f; p.color = 0x78FFFFFF }
+        c.drawPath(ep, p); p.style = Paint.Style.FILL
+    }
+
+    /** Lèvre moulée du couvre-pédale caoutchouc : bourrelet sur le pourtour, ombre interne. */
+    private fun rubberLip(c: Canvas, path: Path, pw: Float, ph: Float) {
+        p.style = Paint.Style.STROKE; p.shader = null
+        p.strokeWidth = pw * 0.09f; p.color = 0x60000000; c.drawPath(path, p)
+        p.strokeWidth = pw * 0.05f; p.shader = LinearGradient(0f, 0f, 0f, ph, intArrayOf(0x34FFFFFF, 0x10FFFFFF, 0x00000000), floatArrayOf(0f, 0.3f, 1f), Shader.TileMode.CLAMP)
+        c.drawPath(path, p); p.shader = null
+        p.style = Paint.Style.FILL
     }
 
     /** Motif en relief dessiné en coordonnées locales du patin (lumière venant du haut). */
@@ -289,17 +306,28 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val only: S
         val dark = 0xFF060607.toInt(); val lite = 0x60FFFFFF
         when (pd.pattern) {
             Pattern.RIBS_H -> {
+                // nervures moulées : chaque côte est un boudin arrondi (dessus éclairé, flanc bas dans l'ombre),
+                // séparé de la suivante par une gorge ; les côtes s'arrêtent avant la lèvre du bord
                 val n = (ph / (pw * 0.12f)).toInt().coerceIn(6, 30)
-                for (i in 1 until n) {
-                    val y = ph * i / n
-                    p.color = dark; c.drawRect(pw * 0.08f, y - ph * 0.010f, pw * 0.92f, y + ph * 0.006f, p)
-                    p.color = 0x40FFFFFF; c.drawRect(pw * 0.08f, y + ph * 0.006f, pw * 0.92f, y + ph * 0.010f, p)
+                val gap = ph / n
+                for (i in 0 until n) {
+                    val y0 = gap * i + gap * 0.18f; val y1 = gap * (i + 1) - gap * 0.12f
+                    if (y0 < ph * 0.07f || y1 > ph * 0.95f) continue
+                    val rr = RectF(pw * 0.1f, y0, pw * 0.9f, y1)
+                    p.color = 0xB0000000.toInt(); c.drawRoundRect(RectF(rr.left, rr.top + gap * 0.08f, rr.right, rr.bottom + gap * 0.1f), gap * 0.3f, gap * 0.3f, p)
+                    p.shader = LinearGradient(0f, rr.top, 0f, rr.bottom, intArrayOf(0xFF3A3B40.toInt(), 0xFF1E1F22.toInt(), 0xFF0C0C0E.toInt()), floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP)
+                    c.drawRoundRect(rr, gap * 0.3f, gap * 0.3f, p); p.shader = null
+                    p.color = 0x28FFFFFF; c.drawRect(rr.left + gap * 0.3f, rr.top + gap * 0.04f, rr.right - gap * 0.3f, rr.top + gap * 0.1f, p)
                 }
             }
-            Pattern.RIBS_V -> for (i in 1 until 7) {
-                val x = pw * i / 7
-                p.color = dark; c.drawRect(x - pw * 0.018f, ph * 0.08f, x + pw * 0.012f, ph * 0.92f, p)
-                p.color = 0x38FFFFFF; c.drawRect(x + pw * 0.012f, ph * 0.08f, x + pw * 0.022f, ph * 0.92f, p)
+            Pattern.RIBS_V -> for (i in 0 until 7) {
+                val gap = pw / 7f
+                val x0 = gap * i + gap * 0.2f; val x1 = gap * (i + 1) - gap * 0.2f
+                if (x0 < pw * 0.08f || x1 > pw * 0.92f) continue
+                val rr = RectF(x0, ph * 0.08f, x1, ph * 0.92f)
+                p.color = 0xA0000000.toInt(); c.drawRoundRect(RectF(rr.left + gap * 0.06f, rr.top + gap * 0.1f, rr.right + gap * 0.08f, rr.bottom + gap * 0.1f), gap * 0.3f, gap * 0.3f, p)
+                p.shader = LinearGradient(rr.left, 0f, rr.right, 0f, intArrayOf(0xFF34353A.toInt(), 0xFF1C1D20.toInt(), 0xFF0A0A0C.toInt()), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
+                c.drawRoundRect(rr, gap * 0.3f, gap * 0.3f, p); p.shader = null
             }
             Pattern.STRIPS -> for (i in 0 until 5) {
                 // bandes de caoutchouc rapportées sur l'aluminium

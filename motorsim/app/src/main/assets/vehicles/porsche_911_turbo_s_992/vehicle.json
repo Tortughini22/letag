@@ -124,6 +124,17 @@
               "throttleExp": 0.85,
               "holdOnLift": true,
               "launch": true
+            },
+            {
+              "name": "WET",
+              "info": "chaussée mouillée : réponse adoucie, PSM forcé, PSM OFF et SPORT indisponibles (dossier de presse Porsche)",
+              "shiftMs": 180,
+              "cutMs": 90,
+              "aggr": 0.15,
+              "kick": 0.15,
+              "throttleExp": 1.3,
+              "tc": 4,
+              "coast": true
             }
           ]
         },
@@ -141,7 +152,37 @@
               "info": "PSM désactivé (appui long)",
               "tc": 0,
               "escOff": true,
-              "long": true
+              "long": true,
+              "requires": {
+                "axis": "mode",
+                "in": [
+                  0,
+                  1,
+                  2
+                ]
+              },
+              "fallback": 0
+            }
+          ]
+        },
+        {
+          "id": "sresp",
+          "name": "SPORT RESPONSE",
+          "control": "own",
+          "default": 0,
+          "options": [
+            {
+              "name": ""
+            },
+            {
+              "name": "SPORT RESPONSE",
+              "info": "réactivité maximale pendant 20 s (bouton au centre du commutateur de mode)",
+              "aggr": 1.0,
+              "kick": 0.8,
+              "throttleExp": 0.85,
+              "holdOnLift": true,
+              "shiftMs": 70,
+              "cutMs": 45
             }
           ]
         }

@@ -186,6 +186,39 @@ class DriveModesTest {
         assertEquals(380f, s.box.profile.vmaxKmh, 0.1f)
     }
 
+    @Test fun chironSpeedKeyAndLift() {
+        val s = sim("bugatti_chiron"); s.start()
+        // sans la clé, le sélecteur passe LIFT → EB → HANDLING sans proposer TOP SPEED
+        val seen = HashSet<String>()
+        repeat(4) { s.send(Cmd.NextMode); s.run(0.02f); seen += s.box.modes.option(s.box.modes.mainAxis).name }
+        assertTrue("LIFT existe", "LIFT" in seen); assertFalse("TOP SPEED sans clé", "TOP SPEED" in seen)
+        // Speed Key tournée à l'arrêt : TOP SPEED, 420 km/h
+        s.press("speedkey")
+        assertEquals("TOP SPEED", s.box.modes.option(s.box.modes.mainAxis).name)
+        assertEquals(420f, s.box.profile.vmaxKmh, 0.1f)
+        assertTrue(s.box.modes.summary(0f).contains("SPEED KEY"))
+        // clé retirée : repli en EB, 380 km/h
+        s.send(Cmd.Axis(s.axis("speedkey"), -1)); s.run(0.02f)
+        assertEquals("EB", s.box.modes.option(s.box.modes.mainAxis).name)
+        assertEquals(380f, s.box.profile.vmaxKmh, 0.1f)
+        assertEquals("aucun axe affiché sans la clé", "", s.box.modes.summary(0f))
+    }
+
+    @Test fun turboSWetMode() {
+        val s = sim("porsche_911_turbo_s_992"); s.start()
+        val m = s.box.modes; val main = m.mainAxis; val psm = s.axis("psm")
+        s.press("psm", long = true); assertEquals("PSM OFF", m.option(psm).name)
+        repeat(3) { s.send(Cmd.NextMode); s.run(0.02f) }
+        assertEquals("WET", m.option(main).name)
+        assertEquals("WET rallume le PSM", "PSM ON", m.option(psm).name)
+        assertTrue("réponse adoucie", s.box.profile.throttleExp > 1f)
+        s.press("psm", long = true)
+        assertEquals("PSM OFF refusé en WET", "PSM ON", m.option(psm).name)
+        // Sport Response : réactivité maximale tant que l'axe est actif
+        s.press("sresp"); assertEquals(1f, s.box.profile.aggr, 0.01f)
+        s.press("sresp"); assertEquals("", m.option(s.axis("sresp")).name)
+    }
+
     @Test fun meganeEspButton() {
         val s = sim("renault_megane3_rs"); s.start()
         val a = s.axis("esp")

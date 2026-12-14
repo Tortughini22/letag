@@ -36,6 +36,13 @@ class CtlStyle {
     var paddle = PaddleMat.ALU; var paddleLong = false
     var brake = Brake.LEVER; var brakeGrip = Materials.Kind.LEATHER
     var notes = ""
+    // ---------- habitacle (0.11) : matières de la planche, du jonc décoratif, de la moquette, du tunnel
+    var dashKind = Materials.Kind.PLASTIC_GRAIN; var dashTint = 0xFF19191C.toInt(); var dashStitch = 0
+    var inlayKind: Materials.Kind? = null; var inlayTint = 0
+    var floorKind = Materials.Kind.CARPET; var floorTint = 0xFF151518.toInt()
+    /** Habitacle de luxe : surpiqûres, joints plus fins, reflets plus doux. */
+    var lux = false
+    var cabinNotes = ""
 }
 
 object ControlStyles {
@@ -117,6 +124,56 @@ object ControlStyles {
                 notes = "Clé à lame repliable, pommeau cuir/aluminium, pédalier aluminium" }
             "velosolex_3800" -> { start = CtlStyle.Start.PEDAL; key = CtlStyle.Key.NONE; brake = CtlStyle.Brake.STAND; pedals = "solex"
                 notes = "Pas de clé ni de pédales automobiles : démarrage au pédalage, levier de galet, leviers au guidon, béquille" }
+        }
+        cabin(spec.id)
+    }
+
+    /**
+     * Matières de l'habitacle par véhicule. Ce sont des choix d'après les intérieurs de série connus ; teintes
+     * et coutures exactes (options, séries limitées) ne sont pas vérifiées sur la voiture d'origine.
+     */
+    private fun CtlStyle.cabin(id: String) {
+        val L = Materials.Kind.LEATHER; val N = Materials.Kind.NAPPA; val A = Materials.Kind.ALCANTARA; val P = Materials.Kind.PLASTIC_GRAIN
+        val CF = Materials.Kind.WOVEN_CARBON; val FC = Materials.Kind.FORGED_CARBON; val AL = Materials.Kind.BRUSHED_ALU; val PB = Materials.Kind.PIANO_BLACK
+        fun set(dk: Materials.Kind, dt: Int, st: Int = 0, ik: Materials.Kind? = null, it: Int = 0, lx: Boolean = false, n: String = "") {
+            dashKind = dk; dashTint = dt; dashStitch = st; inlayKind = ik; inlayTint = it; lux = lx; cabinNotes = n
+        }
+        when (id) {
+            "lambo_huracan_performante" -> set(A, 0xFF17171A.toInt(), 0xFF8A8C90.toInt(), FC, lx = true, n = "Alcantara et carbone forgé (Performante)")
+            "lambo_aventador_ultimae" -> set(N, 0xFF161616.toInt(), 0xFFB8BAC0.toInt(), CF, lx = true, n = "cuir et carbone tissé")
+            "lexus_lfa" -> set(N, 0xFF141416.toInt(), 0xFF6A6C72.toInt(), CF, lx = true, n = "cuir et carbone (CFRP)")
+            "porsche_carrera_gt" -> set(N, 0xFF1C1712.toInt(), 0xFF5A4A3A.toInt(), AL, lx = true, n = "cuir, console magnésium/aluminium")
+            "ferrari_458_speciale" -> set(A, 0xFF161618.toInt(), 0xFFB01A14.toInt(), CF, lx = true, n = "Alcantara et carbone ; couture rouge (hyp.)")
+            "ferrari_812_superfast" -> set(N, 0xFF161616.toInt(), 0xFF7A7C80.toInt(), CF, lx = true, n = "cuir et carbone")
+            "bugatti_chiron" -> set(N, 0xFF1A1612.toInt(), 0xFF9A8A72.toInt(), AL, lx = true, n = "cuir, aluminium usiné (teintes hyp.)")
+            "porsche_911_turbo_s_992" -> set(N, 0xFF141416.toInt(), 0xFF5A5C62.toInt(), AL, lx = true, n = "cuir, inserts aluminium (hyp.)")
+            "porsche_911_gt3rs_992" -> set(A, 0xFF141416.toInt(), 0xFF2A6A3A.toInt(), CF, lx = true, n = "Race-Tex et carbone ; couture (hyp.)")
+            "ferrari_f40" -> { set(A, 0xFF4A4C50.toInt(), n = "planche gainée de feutre gris, plancher composite apparent")
+                floorKind = CF; floorTint = 0 }
+            "ferrari_testarossa" -> set(L, 0xFF2A2018.toInt(), 0xFF4A3A2C.toInt(), lx = true, n = "cuir (teinte hyp.)")
+            "bmw_m5_e60" -> set(N, 0xFF161616.toInt(), 0, AL, n = "planche gainée, inserts aluminium (hyp.)")
+            "mercedes_c63_amg_w204" -> set(P, 0xFF17171A.toInt(), 0, CF, n = "plastique moussé, inserts carbone AMG (hyp.)")
+            "audi_rs3_8v" -> set(P, 0xFF151517.toInt(), 0, AL, n = "plastique moussé, inserts aluminium")
+            "ford_mustang_gt_s550" -> set(P, 0xFF17171A.toInt(), 0, AL, n = "plastique, jonc aluminium")
+            "nissan_skyline_r34_gtr" -> set(P, 0xFF1A1A1D.toInt(), n = "plastique grainé")
+            "toyota_supra_mk4" -> set(P, 0xFF1B1B1E.toInt(), n = "plastique grainé")
+            "nissan_350z" -> set(P, 0xFF1A1A1D.toInt(), 0, AL, n = "plastique, inserts aluminium")
+            "honda_s2000_ap1" -> set(P, 0xFF19191C.toInt(), 0, AL, n = "plastique, inserts aluminium")
+            "honda_civic_typer_ep3" -> set(P, 0xFF2A2B2F.toInt(), 0, AL, n = "plastique gris, console argent")
+            "mazda_rx8" -> set(P, 0xFF18181B.toInt(), 0, PB, n = "plastique, laque noire")
+            "subaru_impreza_wrx_sti_gd" -> set(P, 0xFF19191C.toInt(), 0, CF, n = "plastique, inserts façon carbone")
+            "dodge_viper_gts" -> set(P, 0xFF1A1A1D.toInt(), n = "plastique grainé")
+            "alfa_156_gta" -> set(P, 0xFF18181B.toInt(), 0, AL, n = "plastique, inserts aluminium")
+            "lancia_delta_integrale_evo2" -> set(P, 0xFF1C1C1F.toInt(), n = "plastique grainé")
+            "renault_clio3_rs" -> set(P, 0xFF17171A.toInt(), 0, PB, n = "plastique, laque noire")
+            "renault_megane3_rs" -> set(P, 0xFF17171A.toInt(), 0, PB, n = "plastique, laque noire")
+            "renault_clio3_dci85" -> set(P, 0xFF242428.toInt(), n = "plastique gris")
+            "peugeot_208_puretech110" -> set(P, 0xFF19191C.toInt(), 0, PB, n = "plastique, laque noire")
+            "vw_golf4_tdi130", "vw_golf4_r32" -> set(P, 0xFF1A1A1D.toInt(), 0, if (id == "vw_golf4_r32") AL else null, n = "plastique grainé Golf IV")
+            "bmw_330d_e46" -> set(P, 0xFF1A1A1D.toInt(), 0, AL, n = "plastique, inserts aluminium (hyp.)")
+            "smart_fortwo_451" -> set(P, 0xFF202024.toInt(), n = "plastique")
+            "fiat_500_12" -> { set(Materials.Kind.PAINT, 0xFFA81C1C.toInt(), n = "bandeau de planche peint couleur carrosserie (rouge, hyp.)"); floorKind = Materials.Kind.RUBBER; floorTint = 0 }
+            "citroen_2cv6" -> { set(Materials.Kind.PAINT, 0xFF8E9094.toInt(), n = "planche en tôle peinte, tapis caoutchouc"); floorKind = Materials.Kind.RUBBER; floorTint = 0 }
         }
     }
 }

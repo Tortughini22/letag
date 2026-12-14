@@ -20,7 +20,11 @@ import kotlin.math.sin
  * italique et « A », odomètre à gauche, vitesse à droite, jauges verticales sur les écrans latéraux),
  * img005 (CORSA : grand arc en haut, rapport rouge, traînée orange jusqu'au régime, accéléromètre).
  *
- * Hypothèses (non visibles sur les photos) : couleur d'accent de SPORT (jaune) et EGO (cyan) ;
+ * SPORT : même composition que STRADA, chiffre du rapport en jaune (essai Gigazine de l'Aventador S, 2017 :
+ * « pas de grand changement, mais la couleur du rapport devient jaune »). EGO : aucune source sur un écran
+ * propre ; la composition STRADA est gardée, sans couleur inventée, avec les réglages choisis (traction,
+ * direction, suspension) écrits sous le compte-tours.
+ * Hypothèses (non visibles sur les photos) :
  * zone rouge abaissée à 6 000 tr/min moteur froid (la photo img008 la montre ainsi), 8 500 à chaud.
  */
 class AventadorCluster(spec: VehicleSpec) : LamboTft(spec) {
@@ -33,7 +37,7 @@ class AventadorCluster(spec: VehicleSpec) : LamboTft(spec) {
     private val blue = 0xFF2E8BFF.toInt()
 
     private fun modeName(m: Int) = spec.trans.modes.getOrElse(m) { "STRADA" }
-    private fun accent(m: Int) = when (modeName(m)) { "SPORT" -> 0xFFFFC81E.toInt(); "CORSA" -> 0xFFFF2236.toInt(); "EGO" -> 0xFF5CE1FF.toInt(); else -> 0xFFFFFFFF.toInt() }
+    private fun accent(m: Int) = when (modeName(m)) { "SPORT" -> 0xFFFFC81E.toInt(); "CORSA" -> 0xFFFF2236.toInt(); else -> 0xFFFFFFFF.toInt() }
     private fun red(s: ClusterState) = if (s.coolant < 60f) 6f else redFrom
 
     override fun draw(c: Canvas, r: RectF, s: ClusterState, dt: Float) {
@@ -184,6 +188,8 @@ class AventadorCluster(spec: VehicleSpec) : LamboTft(spec) {
         Scr.gear(c, cur, cx - R * 0.02f, cy + R * 0.03f, R * 0.36f, acc, 0xCC050A14.toInt(), 0.7f, a, 0.08f)
         Scr.gear(c, if (s.manual) "M" else "A", cx + R * 0.40f, cy + R * 0.05f, R * 0.11f, acc, 0, 0.4f, a, 0.10f)
         Scr.text(c, modeName(mode), cx + R * 0.55f, cy + R * 0.86f, R * 0.11f, Scr.a(if (mode == 0) 0xFFFFFFFF.toInt() else acc, a), bold = true)
+        if (modeName(mode) == "EGO" && s.modeSummary.isNotBlank())
+            Scr.text(c, s.modeSummary, cx, cy + R * 1.0f, R * 0.075f, Scr.a(0xFFCFE6FF.toInt(), a))
         Scr.text(c, "%06d km".format(s.odometer.toLong()), r.left + W * 0.13f, cy + R * 0.62f, H * 0.055f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
         Scr.text(c, "${s.speed.toInt()}", r.right - W * 0.17f, cy + R * 0.62f, H * 0.11f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.RIGHT, bold = true, italic = true)
         Scr.text(c, "km/h", r.right - W * 0.165f, cy + R * 0.58f, H * 0.05f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.LEFT, bold = true)

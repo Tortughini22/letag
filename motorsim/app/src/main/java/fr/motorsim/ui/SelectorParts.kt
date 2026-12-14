@@ -421,7 +421,9 @@ class LeverPart(r: RectF, private val spec: VehicleSpec, val style: KnobStyle, v
 
 enum class RotaryStyle { AMG, MANETTINO, PORSCHE, LFA, CHIRON }
 
-class RotaryPart(r: RectF, private val labels: List<String>, val style: RotaryStyle, private val caption: String = "") : SelPart(r) {
+class RotaryPart(r: RectF, private val labels: List<String>, val style: RotaryStyle, private val caption: String = "",
+                 /** Touche Sport Response au centre (911 Turbo S 992, dossier de presse Porsche). */
+                 private val sportResponse: Boolean = false) : SelPart(r) {
     private val ang = Spring(700f, 0.35f)
     private var dragging = false; private var dragA0 = 0f; private var dragBase = 0f; private var dragDelta = 0f
     private var lastMode = -1
@@ -432,9 +434,13 @@ class RotaryPart(r: RectF, private val labels: List<String>, val style: RotarySt
     private val cy get() = r.top + r.height() * 0.62f
     private val R get() = minOf(r.width() * 0.24f, r.height() * 0.3f)
 
-    override val animating get() = dragging || !ang.settled(angleOf(host.mode.coerceIn(0, n - 1)))
+    override val animating get() = dragging || centre || !push.settled(0f) || host.sportResponse > 0f || !ang.settled(angleOf(host.mode.coerceIn(0, n - 1)))
 
+    private var centre = false
+    private val push = Spring(2600f, 0.5f)
     override fun down(x: Float, y: Float) {
+        // Porsche : le bouton central du commutateur de mode est la touche Sport Response
+        if (sportResponse && kotlin.math.hypot(x - cx, y - cy) < R * 0.36f) { centre = true; host.invalidate(); return }
         dragging = true; dragA0 = Math.toDegrees(atan2((y - cy).toDouble(), (x - cx).toDouble())).toFloat(); dragBase = ang.x; dragDelta = 0f
     }
     override fun move(x: Float, y: Float) {
@@ -444,6 +450,7 @@ class RotaryPart(r: RectF, private val labels: List<String>, val style: RotarySt
         dragDelta = a; host.invalidate()
     }
     override fun up(x: Float, y: Float, inside: Boolean) {
+        if (centre) { centre = false; if (inside) cmd("SRESP"); host.invalidate(); return }
         if (!dragging) return
         dragging = false
         val step = sweep / (n - 1).coerceAtLeast(1)
@@ -457,8 +464,9 @@ class RotaryPart(r: RectF, private val labels: List<String>, val style: RotarySt
         if (tgt == cur && k != 0) ang.v += if (k > 0) 160f else -160f   // choc contre la butée
         host.invalidate()
     }
-    override fun cancel() { dragging = false }
+    override fun cancel() { dragging = false; centre = false }
     override fun step(dt: Float) {
+        push.step(if (centre) 1f else 0f, dt)
         val t = angleOf(host.mode.coerceIn(0, n - 1))
         if (lastMode < 0) { ang.snap(t); lastMode = host.mode }
         if (dragging) ang.snap(dragBase + dragDelta) else ang.step(t, dt)
@@ -508,13 +516,30 @@ class RotaryPart(r: RectF, private val labels: List<String>, val style: RotarySt
                 c.drawCircle(cx, cy, R * 0.8f, p); p.shader = null
                 p.color = if (style == RotaryStyle.AMG) 0xFFFF3B30.toInt() else WHITE_LIT
                 c.drawRoundRect(RectF(cx - R * 0.05f, cy - R * 0.76f, cx + R * 0.05f, cy - R * 0.42f), R * 0.04f, R * 0.04f, p)
-                if (style == RotaryStyle.PORSCHE) {   // bouton central (Sport Response sur le sélecteur de mode, hyp. d'aspect)
-                    p.color = 0xFF0A0A0B.toInt(); c.drawCircle(cx, cy, R * 0.34f, p)
-                    p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.03f; p.color = 0xFF4A4B50.toInt(); c.drawCircle(cx, cy, R * 0.34f, p); p.style = Paint.Style.FILL
-                }
+
             }
         }
         c.restore()
+        if (sportResponse) {
+            // touche Sport Response au centre (fixe, ne tourne pas avec la molette) : s'enfonce, anneau qui
+            // s'allume puis se vide pendant les 20 s (aspect et anneau lumineux : hyp.)
+            val d = push.x.coerceIn(0f, 1.2f); val br = R * 0.34f * (1f - 0.04f * d)
+            p.color = 0xFF020203.toInt(); c.drawCircle(cx, cy, R * 0.37f, p)
+            p.shader = RadialGradient(cx - br * 0.3f, cy - br * 0.4f + d * R * 0.02f, br * 1.3f, intArrayOf(0xFF3C3D42.toInt(), 0xFF161719.toInt(), 0xFF08080A.toInt()), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(cx, cy + d * R * 0.02f, br, p); p.shader = null
+            val left = host.sportResponse
+            p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
+            p.strokeWidth = R * 0.035f; p.color = 0xFF3A3B40.toInt(); c.drawCircle(cx, cy + d * R * 0.02f, br * 0.78f, p)
+            if (left > 0f) {
+                val o = RectF(cx - br * 0.78f, cy - br * 0.78f, cx + br * 0.78f, cy + br * 0.78f)
+                p.strokeWidth = R * 0.07f; p.color = 0x50FF3B30; c.drawArc(o, -90f, 360f * left / 20f, false, p)
+                p.strokeWidth = R * 0.035f; p.color = 0xFFFF5A48.toInt(); c.drawArc(o, -90f, 360f * left / 20f, false, p)
+            }
+            p.strokeCap = Paint.Cap.BUTT; p.style = Paint.Style.FILL
+            tp.typeface = Kit.condensedBold; tp.textSize = R * 0.13f; tp.color = if (left > 0f) 0xFFFF6A58.toInt() else 0xFFB8BAC0.toInt()
+            Kit.textCentered(c, "SPORT", cx, cy - R * 0.06f + d * R * 0.02f, tp)
+            Kit.textCentered(c, "RESPONSE", cx, cy + R * 0.09f + d * R * 0.02f, tp)
+        }
         p.shader = RadialGradient(cx - R * 0.35f, cy - R * 0.45f, R * 0.5f, 0x40FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
         c.drawCircle(cx - R * 0.35f, cy - R * 0.45f, R * 0.5f, p); p.shader = null
     }
@@ -742,7 +767,8 @@ object SelectorLayouts {
                     GateNode("R", 0f, -1.0f, "", "R", false, "HOME"), GateNode("D", 0f, 0.75f, "", "D", false, "HOME"))
                 listOf(lever(0.0f, 0.52f, KnobStyle.PORSCHE_TOGGLE, nodes, listOf("HOME" to "N", "N" to "R", "HOME" to "D"), chrome = false),
                     ButtonPart(frac(W, H, 0.30f, 0.54f, 0.70f, 0.64f), "P", "P", ButtonStyle.ROUND) { it.selector == 'P' },
-                    RotaryPart(frac(W, H, 0.02f, 0.66f, 0.98f, 1f), modes, RotaryStyle.PORSCHE))
+                    // commutateur de mode (au volant sur la voiture) : NORMAL, SPORT, SPORT+, WET ; Sport Response au centre
+                    RotaryPart(frac(W, H, 0.02f, 0.66f, 0.98f, 1f), modes, RotaryStyle.PORSCHE, sportResponse = true))
             }
             "bmw_m5_e60" -> {
                 // SMG III : levier monostable ; R et N à gauche, D/S à droite, − vers l'avant, + vers l'arrière (grille hyp.)

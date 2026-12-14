@@ -91,7 +91,7 @@ class PaddleView(ctx: Context, private val spec: VehicleSpec, val right: Boolean
             CtlStyle.PaddleMat.MAGNESIUM -> fr.motorsim.ui.material.Mat(0.34f, 0.35f, 0.37f, f0 = 0.6f, metal = true, rough = 0.5f)
             else -> fr.motorsim.ui.material.Mat(0.78f, 0.79f, 0.82f, f0 = 0.9f, metal = true, rough = 0.28f)
         }
-        p.style = Paint.Style.FILL; p.shader = null; p.color = 0xFF000000.toInt(); c.drawRect(0f, 0f, W, H, p)
+        p.style = Paint.Style.FILL; p.shader = null   // fond transparent : la planche de l'habitacle se voit derrière la palette
         sc.shadow(c, front, -0.25f, p, 0.7f, H * 0.015f)
         // moyeu de fixation sur la colonne
         val hub = listOf(P(xin - d * 0.02f, 0.40f, 0f), P(xin + d * 0.12f, 0.40f, 0f), P(xin + d * 0.12f, 0.60f, 0f), P(xin - d * 0.02f, 0.60f, 0f))
@@ -129,6 +129,7 @@ class PaddleView(ctx: Context, private val spec: VehicleSpec, val right: Boolean
  * ou sélecteur P-R-N-D (boîte automatique).
  */
 class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd: (String) -> Unit) : View(ctx) {
+    private val ccs = ControlStyles.of(spec)
     /**
      * Touche en relief : logement sombre, capuchon en plastique grainé avec arête supérieure éclairée,
      * ombre portée ; enfoncée, elle descend et son ombre disparaît.
@@ -154,6 +155,8 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
     private val btns = ArrayList<Btn>()
     private var down: Btn? = null
     var selector = 'N'; var manual = false; var mode = 0; var modeLabel = ""
+    /** Porsche Sport Response : secondes restantes, pour l'anneau de la touche centrale. */
+    var sportResponse = 0f
     /** État du launch control (0 rien, 1 armé, 2 départ) : témoin de la touche LAUNCH. */
     var launch = 0
     val modeCount get() = spec.trans.modes.size.coerceAtLeast(1)
@@ -230,8 +233,15 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
         // platine : plastique grainé satiné, éclairée par le haut, lèvre biseautée
         val pr = RectF(0f, 0f, W, height.toFloat())
         p.style = Paint.Style.FILL
-        p.shader = fr.motorsim.ui.material.Materials.shader(fr.motorsim.ui.material.Materials.Kind.PLASTIC_GRAIN, W / 900f, 0f, 0xFF16161A.toInt())
+        // platine dans la matière de la console du véhicule (cuir, carbone, aluminium, plastique…)
+        p.shader = fr.motorsim.ui.material.Materials.shader(ccs.console, W / 900f, if (ccs.console == fr.motorsim.ui.material.Materials.Kind.WOVEN_CARBON) 45f else 0f, ccs.consoleTint)
         c.drawRoundRect(pr, W * 0.12f, W * 0.12f, p)
+        if (ccs.lux && ccs.dashStitch != 0 && (ccs.console == fr.motorsim.ui.material.Materials.Kind.LEATHER || ccs.console == fr.motorsim.ui.material.Materials.Kind.ALCANTARA)) {
+            p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.008f; p.color = ccs.dashStitch
+            p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(W * 0.025f, W * 0.016f), 0f)
+            c.drawRoundRect(RectF(W * 0.04f, W * 0.04f, W * 0.96f, pr.bottom - W * 0.04f), W * 0.09f, W * 0.09f, p)
+            p.pathEffect = null; p.style = Paint.Style.FILL
+        }
         p.shader = LinearGradient(0f, 0f, 0f, pr.bottom, intArrayOf(0x30FFFFFF, 0x00000000, 0x70000000), floatArrayOf(0f, 0.3f, 1f), Shader.TileMode.CLAMP)
         c.drawRoundRect(pr, W * 0.12f, W * 0.12f, p); p.shader = null
         p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.012f
@@ -388,17 +398,34 @@ class IgnitionView(ctx: Context, private val spec: VehicleSpec, private val list
 
     // ---------- habillage : coquille de colonne (Neiman) ou planche de bord
     private fun panel(c: Canvas, W: Float, H: Float) {
-        val box = RectF(W * 0.04f, H * 0.04f, W * 0.96f, H * 0.96f); val rr = W * 0.12f
+        val box = RectF(W * 0.04f, H * 0.04f, W * 0.96f, H * 0.96f)
         p.style = Paint.Style.FILL
-        p.color = 0; p.setShadowLayer(W * 0.03f, 0f, W * 0.02f, 0xC0000000.toInt()); c.drawRoundRect(box, rr, rr, p); p.clearShadowLayer(); p.color = 0xFFFFFFFF.toInt()
-        val tint = if (cs.paintedDash != 0 && !cs.column) cs.paintedDash else 0xFF17171A.toInt()
-        p.shader = M.shader(MK.PLASTIC_GRAIN, W / 700f, 0f, tint); c.drawRoundRect(box, rr, rr, p)
-        // coquille de colonne : volume cylindrique (éclairée en haut, sombre sur les flancs)
-        p.shader = if (cs.column) LinearGradient(box.left, 0f, box.right, 0f, intArrayOf(0xB0000000.toInt(), 0x00000000, 0x18FFFFFF, 0x00000000, 0xB0000000.toInt()), floatArrayOf(0f, 0.25f, 0.45f, 0.7f, 1f), Shader.TileMode.CLAMP)
-                   else LinearGradient(0f, box.top, 0f, box.bottom, intArrayOf(0x30FFFFFF, 0x00000000, 0x70000000), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
-        c.drawRoundRect(box, rr, rr, p); p.shader = null
-        p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.008f; p.shader = LinearGradient(0f, box.top, 0f, box.bottom, 0x40FFFFFF, 0x10000000, Shader.TileMode.CLAMP)
-        c.drawRoundRect(box, rr, rr, p); p.shader = null; p.style = Paint.Style.FILL
+        if (cs.column) {
+            // coquille de colonne en deux demi-coques (joint horizontal), volume cylindrique ; elle sort de la
+            // planche, d'où l'ombre portée vers le bas
+            val rr = W * 0.22f
+            p.color = 0; p.setShadowLayer(W * 0.05f, 0f, W * 0.04f, 0xD0000000.toInt()); c.drawRoundRect(box, rr, rr, p); p.clearShadowLayer(); p.color = 0xFFFFFFFF.toInt()
+            p.shader = M.shader(MK.PLASTIC_GRAIN, W / 700f, 0f, 0xFF161619.toInt()); c.drawRoundRect(box, rr, rr, p)
+            p.shader = LinearGradient(box.left, 0f, box.right, 0f, intArrayOf(0xC0000000.toInt(), 0x10000000, 0x20FFFFFF, 0x00000000, 0xC0000000.toInt()), floatArrayOf(0f, 0.22f, 0.42f, 0.68f, 1f), Shader.TileMode.CLAMP)
+            c.drawRoundRect(box, rr, rr, p)
+            p.shader = LinearGradient(0f, box.top, 0f, box.bottom, intArrayOf(0x28FFFFFF, 0x00000000, 0x60000000), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
+            c.drawRoundRect(box, rr, rr, p); p.shader = null
+            // joint des demi-coques
+            val jy = box.top + box.height() * 0.62f
+            p.color = 0xD0000000.toInt(); c.drawRect(box.left + W * 0.03f, jy, box.right - W * 0.03f, jy + W * 0.008f, p)
+            p.color = 0x20FFFFFF; c.drawRect(box.left + W * 0.04f, jy + W * 0.008f, box.right - W * 0.04f, jy + W * 0.012f, p)
+        } else {
+            // contact dans la planche : enjoliveur encastré (le creux est sombre en haut, éclairé en bas)
+            val rr = W * 0.1f
+            val painted = cs.dashKind == fr.motorsim.ui.material.Materials.Kind.PAINT
+            p.shader = if (painted) M.shader(MK.PAINT, W / 300f, 0f, cs.dashTint) else M.shader(cs.dashKind, W / 700f, 0f, cs.dashTint)
+            c.drawRoundRect(box, rr, rr, p)
+            p.shader = LinearGradient(0f, box.top, 0f, box.bottom, intArrayOf(0xA0000000.toInt(), 0x30000000, 0x00000000, 0x18FFFFFF), floatArrayOf(0f, 0.18f, 0.6f, 1f), Shader.TileMode.CLAMP)
+            c.drawRoundRect(box, rr, rr, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.012f
+            p.shader = LinearGradient(0f, box.top, 0f, box.bottom, 0xE0000000.toInt(), if (painted) 0x60FFFFFF else 0x30FFFFFF, Shader.TileMode.CLAMP)
+            c.drawRoundRect(box, rr, rr, p); p.shader = null; p.style = Paint.Style.FILL
+        }
         if (cs.column && kind == "key") { tp.typeface = fr.motorsim.ui.cluster.Fonts.dinCond; tp.textSize = W * 0.05f; tp.color = 0xFF55575D.toInt(); c.drawText("Neiman (colonne)", W / 2, H * 0.92f, tp) }
     }
 
@@ -624,7 +651,7 @@ class HandbrakeView(ctx: Context, private val spec: VehicleSpec, private val onT
     private fun bg(c: Canvas, W: Float, H: Float) {
         val box = RectF(W * 0.03f, H * 0.04f, W * 0.97f, H * 0.96f)
         p.style = Paint.Style.FILL
-        p.shader = fr.motorsim.ui.material.Materials.shader(MK.PLASTIC_GRAIN, W / 700f, 0f, if (cs.paintedDash != 0 && cs.brake == CtlStyle.Brake.PULL_T) cs.paintedDash else 0xFF141416.toInt())
+        p.shader = if (cs.paintedDash != 0 && cs.brake == CtlStyle.Brake.PULL_T) fr.motorsim.ui.material.Materials.shader(MK.PAINT, W / 300f, 0f, cs.paintedDash) else fr.motorsim.ui.material.Materials.shader(MK.PLASTIC_GRAIN, W / 700f, 0f, 0xFF141416.toInt())
         c.drawRoundRect(box, H * 0.14f, H * 0.14f, p)
         p.shader = LinearGradient(0f, box.top, 0f, box.bottom, intArrayOf(0x30FFFFFF, 0x00000000, 0x80000000.toInt()), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
         c.drawRoundRect(box, H * 0.14f, H * 0.14f, p); p.shader = null
@@ -634,7 +661,7 @@ class HandbrakeView(ctx: Context, private val spec: VehicleSpec, private val onT
         val light = cs.paintedDash != 0 && !cs.column   // planche peinte claire : encre sombre
         tp.textSize = H * 0.1f; tp.typeface = fr.motorsim.ui.cluster.Fonts.dinCond
         tp.color = if (light) (if (engaged) 0xFF9A1C12.toInt() else 0xFF3A3C40.toInt()) else if (engaged) 0xFFFF6A5A.toInt() else 0xFF6A6C72.toInt()
-        c.drawText(t, W * 0.5f, H * 0.17f, tp)
+        c.drawText(t, W * 0.5f, H * 0.12f, tp)
     }
 
     override fun onDraw(c: Canvas) {
@@ -650,31 +677,97 @@ class HandbrakeView(ctx: Context, private val spec: VehicleSpec, private val onT
             ((base + Kit.smooth(((fr - 0.45f) / 0.55f).coerceIn(0f, 1f))) / teeth).coerceIn(0f, 1f)
         } else if (!engaged) Kit.smooth(raw) else raw
         if (raw != tgt) postInvalidateOnAnimation()
-        bg(c, W, H)
+        if (cs.brake == CtlStyle.Brake.STAND) bg(c, W, H)
         when (cs.brake) {
             CtlStyle.Brake.EPB -> {
-                val r = RectF(W * 0.3f, H * 0.28f, W * 0.7f, H * 0.82f)
-                p.color = 0; p.setShadowLayer(H * 0.04f, 0f, H * 0.03f, 0xC0000000.toInt()); c.drawRoundRect(r, H * 0.08f, H * 0.08f, p); p.clearShadowLayer(); p.color = 0xFFFFFFFF.toInt()
-                p.shader = LinearGradient(0f, r.top, 0f, r.bottom, intArrayOf(0xFF3A3B40.toInt(), 0xFF1C1C20.toInt(), 0xFF0A0A0C.toInt()), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-                c.drawRoundRect(r, H * 0.08f, H * 0.08f, p); p.shader = null
-                p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.01f; p.color = 0x40FFFFFF; c.drawLine(r.left + H * 0.06f, r.top + H * 0.02f, r.right - H * 0.06f, r.top + H * 0.02f, p); p.style = Paint.Style.FILL
-                // pendant que le moteur électrique serre ou desserre, le témoin clignote
+                // interrupteur de frein électrique encastré dans la console : enjoliveur, cuvette, palette
+                // basculante (on la tire vers le haut pour serrer) et symbole P rétroéclairé
                 val moving = raw != tgt
                 val blinkOn = ((now / 250L) % 2L) == 0L
-                val red = if (moving) (if (blinkOn) 0xFFFF3B2A.toInt() else 0xFF5A1A14.toInt()) else if (engaged) 0xFFFF3B2A.toInt() else 0xFFB8BAC0.toInt()
-                fr.motorsim.ui.cluster.Icons.draw(c, fr.motorsim.ui.cluster.Icons.K.PARK, r.centerX(), r.centerY(), minOf(r.width(), r.height()) * 0.5f, red)
+                val bez = RectF(W * 0.5f - H * 0.3f, H * 0.3f, W * 0.5f + H * 0.3f, H * 0.9f)
+                val rb = H * 0.07f
+                // enjoliveur satiné (chanfrein éclairé en haut) posé sur la console
+                p.color = 0; p.setShadowLayer(H * 0.03f, 0f, H * 0.02f, 0xB0000000.toInt()); c.drawRoundRect(bez, rb, rb, p); p.clearShadowLayer()
+                p.shader = LinearGradient(0f, bez.top, 0f, bez.bottom, intArrayOf(0xFFB4B6BC.toInt(), 0xFF5C5E64.toInt(), 0xFF2A2B2F.toInt(), 0xFF6E7076.toInt()), floatArrayOf(0f, 0.1f, 0.85f, 1f), Shader.TileMode.CLAMP)
+                c.drawRoundRect(bez, rb, rb, p)
+                val cup = RectF(bez.left + H * 0.025f, bez.top + H * 0.025f, bez.right - H * 0.025f, bez.bottom - H * 0.025f)
+                // cuvette : bord haut dans l'ombre, bord bas éclairé (on regarde dans un creux)
+                p.shader = LinearGradient(0f, cup.top, 0f, cup.bottom, intArrayOf(0xFF030304.toInt(), 0xFF0E0E10.toInt(), 0xFF26272B.toInt()), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+                c.drawRoundRect(cup, rb * 0.7f, rb * 0.7f, p)
+                // palette : levée de l'arrière quand on la tire
+                val lift = if (engaged) anim else anim
+                val sw = RectF(cup.left + H * 0.03f, cup.top + H * 0.04f - lift * H * 0.035f, cup.right - H * 0.03f, cup.bottom - H * 0.03f)
+                p.shader = null; p.color = Kit.withAlpha(0xFF000000.toInt(), 0.35f + 0.35f * lift)
+                c.drawRoundRect(RectF(sw.left, sw.top + H * 0.03f + lift * H * 0.03f, sw.right, sw.bottom + H * 0.01f), rb * 0.6f, rb * 0.6f, p)
+                p.shader = LinearGradient(0f, sw.top, 0f, sw.bottom, intArrayOf(Kit.mix(0xFF2C2D31.toInt(), 0xFF4A4B50.toInt(), lift), 0xFF17171A.toInt(), 0xFF0B0B0C.toInt()), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+                c.drawRoundRect(sw, rb * 0.6f, rb * 0.6f, p)
+                p.shader = fr.motorsim.ui.material.Materials.shader(MK.PLASTIC_GRAIN, H / 900f, 0f, 0xFF808080.toInt()); p.alpha = 50
+                Kit.multiply(p); c.drawRoundRect(sw, rb * 0.6f, rb * 0.6f, p); p.xfermode = null; p.alpha = 255; p.shader = null
+                // lèvre de préhension (on y glisse le doigt pour tirer) : arête claire en haut
+                p.color = Kit.withAlpha(0xFFFFFFFF.toInt(), 0.18f + 0.2f * lift); c.drawRect(sw.left + rb * 0.4f, sw.top + H * 0.006f, sw.right - rb * 0.4f, sw.top + H * 0.012f, p)
+                p.color = 0xFF050506.toInt(); c.drawRect(sw.left + rb * 0.5f, sw.top + H * 0.03f, sw.right - rb * 0.5f, sw.top + H * 0.036f, p)
+                // symbole rétroéclairé : rouge serré, blanc atténué desserré, clignotant pendant le travail du moteur
+                val red = if (moving) (if (blinkOn) 0xFFFF3B2A.toInt() else 0xFF5A1A14.toInt()) else if (engaged) 0xFFFF3B2A.toInt() else 0xFF8A8C92.toInt()
+                val icx = sw.centerX(); val icy = sw.centerY() + H * 0.02f; val isz = sw.width() * 0.44f
+                if (engaged || moving) { p.color = 0; p.setShadowLayer(isz * 0.25f, 0f, 0f, Kit.withAlpha(red, 0.8f)); c.drawCircle(icx, icy, isz * 0.3f, p); p.clearShadowLayer() }
+                fr.motorsim.ui.cluster.Icons.draw(c, fr.motorsim.ui.cluster.Icons.K.PARK, icx, icy, isz, red)
                 label(c, W, H, if (moving) (if (engaged) "Serrage…" else "Desserrage…") else if (engaged) "Frein de parking serré" else "Desserré")
             }
             CtlStyle.Brake.PULL_T -> {
-                // tirette : poignée en T qui sort de la planche de bord quand on tire
-                val cx = W * 0.5f; val y0 = H * 0.3f; val pull = anim * H * 0.32f
-                p.color = 0xFF050506.toInt(); c.drawOval(RectF(cx - W * 0.06f, y0 - H * 0.04f, cx + W * 0.06f, y0 + H * 0.04f), p)
-                p.shader = LinearGradient(cx - W * 0.02f, 0f, cx + W * 0.02f, 0f, intArrayOf(0xFF6A6C70.toInt(), 0xFFF0F1F3.toInt(), 0xFF5A5C60.toInt()), null, Shader.TileMode.CLAMP)
-                c.drawRect(cx - W * 0.018f, y0, cx + W * 0.018f, y0 + H * 0.1f + pull, p); p.shader = null
-                val hy = y0 + H * 0.1f + pull
-                p.color = 0; p.setShadowLayer(H * 0.04f, 0f, H * 0.03f, 0xC0000000.toInt()); c.drawRoundRect(RectF(cx - W * 0.22f, hy, cx + W * 0.22f, hy + H * 0.12f), H * 0.06f, H * 0.06f, p); p.clearShadowLayer(); p.color = 0xFFFFFFFF.toInt()
-                p.shader = LinearGradient(0f, hy, 0f, hy + H * 0.12f, intArrayOf(0xFF3A3A3E.toInt(), 0xFF101012.toInt(), 0xFF050506.toInt()), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-                c.drawRoundRect(RectF(cx - W * 0.22f, hy, cx + W * 0.22f, hy + H * 0.12f), H * 0.06f, H * 0.06f, p); p.shader = null
+                // Tirette sous la planche (2CV) : pas de cadre. En haut, la sous-face de la tôle peinte à bord
+                // roulé ; la tige chromée sort d'un passe-câble en caoutchouc ; la poignée en T (bakélite noire)
+                // descend vers le conducteur quand on tire, en grossissant légèrement (elle se rapproche).
+                val cx = W * 0.5f; val lipB = H * 0.34f
+                val lip = Path().apply { moveTo(0f, 0f); lineTo(W, 0f); lineTo(W, lipB - H * 0.05f); quadTo(cx, lipB + H * 0.06f, 0f, lipB - H * 0.05f); close() }
+                // la tôle se fond dans la planche de part et d'autre (pas de bord vertical visible)
+                val layer = c.saveLayer(0f, 0f, W, H * 0.5f, null)
+                p.shader = if (cs.paintedDash != 0) fr.motorsim.ui.material.Materials.shader(MK.PAINT, W / 300f, 0f, cs.paintedDash) else fr.motorsim.ui.material.Materials.shader(MK.PLASTIC_GRAIN, W / 700f, 0f, 0xFF141416.toInt())
+                c.drawPath(lip, p)
+                p.shader = LinearGradient(0f, 0f, 0f, lipB + H * 0.06f, intArrayOf(0x18FFFFFF, 0x00000000, 0x90000000.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+                c.drawPath(lip, p); p.shader = null
+                // bord roulé : reflet le long de la courbe, puis l'ombre que la tôle projette dessous
+                val edge = Path().apply { moveTo(0f, lipB - H * 0.05f); quadTo(cx, lipB + H * 0.06f, W, lipB - H * 0.05f) }
+                p.style = Paint.Style.STROKE
+                p.color = 0x70000000; p.strokeWidth = H * 0.05f; c.save(); c.translate(0f, H * 0.03f); c.drawPath(edge, p); c.restore()
+                p.color = 0x38FFFFFF; p.strokeWidth = H * 0.012f; c.save(); c.translate(0f, -H * 0.012f); c.drawPath(edge, p); c.restore()
+                p.style = Paint.Style.FILL
+                p.shader = LinearGradient(0f, 0f, W, 0f, intArrayOf(0x00000000, 0xFF000000.toInt(), 0xFF000000.toInt(), 0x00000000), floatArrayOf(0f, 0.2f, 0.8f, 1f), Shader.TileMode.CLAMP)
+                p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+                c.drawRect(0f, 0f, W, H * 0.5f, p); p.xfermode = null; p.shader = null
+                c.restoreToCount(layer)
+                val y0 = lipB + H * 0.005f
+                // passe-câble
+                p.color = 0xFF0A0A0B.toInt(); c.drawOval(RectF(cx - W * 0.045f, y0 - H * 0.03f, cx + W * 0.045f, y0 + H * 0.022f), p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.008f; p.color = 0x30FFFFFF
+                c.drawArc(RectF(cx - W * 0.045f, y0 - H * 0.03f, cx + W * 0.045f, y0 + H * 0.022f), 200f, 140f, false, p); p.style = Paint.Style.FILL
+                val pull = anim * H * 0.30f; val near = 1f + 0.22f * anim
+                val hy = y0 + H * 0.12f + pull
+                // tige chromée (reflète la tôle grise au-dessus et le noir du plancher en dessous)
+                val rw = W * 0.012f
+                p.shader = LinearGradient(cx - rw, 0f, cx + rw, 0f, intArrayOf(0xFF4A4C50.toInt(), 0xFFF2F3F5.toInt(), 0xFF8A8C90.toInt(), 0xFF2A2B2E.toInt()), floatArrayOf(0f, 0.35f, 0.6f, 1f), Shader.TileMode.CLAMP)
+                c.drawRect(cx - rw, y0, cx + rw * near, hy, p); p.shader = null
+                // poignée en T : extrémités arrondies, léger creux au centre pour les doigts
+                val hw = W * 0.19f * near; val hh = H * 0.085f * near
+                val t = Path().apply {
+                    moveTo(cx - hw, hy + hh * 0.5f)
+                    cubicTo(cx - hw, hy - hh * 0.05f, cx - hw * 0.9f, hy, cx - hw * 0.6f, hy + hh * 0.05f)
+                    quadTo(cx, hy + hh * 0.18f, cx + hw * 0.6f, hy + hh * 0.05f)
+                    cubicTo(cx + hw * 0.9f, hy, cx + hw, hy - hh * 0.05f, cx + hw, hy + hh * 0.5f)
+                    cubicTo(cx + hw, hy + hh * 1.05f, cx + hw * 0.9f, hy + hh, cx + hw * 0.6f, hy + hh * 0.95f)
+                    quadTo(cx, hy + hh * 0.85f, cx - hw * 0.6f, hy + hh * 0.95f)
+                    cubicTo(cx - hw * 0.9f, hy + hh, cx - hw, hy + hh * 1.05f, cx - hw, hy + hh * 0.5f); close()
+                }
+                p.color = 0; p.setShadowLayer(H * 0.05f, 0f, H * 0.04f, 0xD0000000.toInt()); c.drawPath(t, p); p.clearShadowLayer()
+                p.shader = LinearGradient(0f, hy, 0f, hy + hh, intArrayOf(0xFF5A5A60.toInt(), 0xFF2A2A2E.toInt(), 0xFF0C0C0E.toInt()), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+                c.drawPath(t, p); p.shader = null
+                // contour de la bakélite éclairé par la lumière qui passe sous la planche
+                p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.005f; p.color = 0x40FFFFFF; c.drawPath(t, p); p.style = Paint.Style.FILL
+                // stries de préhension moulées et reflet de la bakélite
+                p.color = 0x50000000; for (k in -4..4) c.drawRect(cx + k * hw * 0.1f - hw * 0.012f, hy + hh * 0.3f, cx + k * hw * 0.1f + hw * 0.012f, hy + hh * 0.75f, p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.006f; p.color = 0x48FFFFFF
+                c.drawPath(Path().apply { moveTo(cx - hw * 0.85f, hy + hh * 0.12f); quadTo(cx - hw * 0.7f, hy + hh * 0.06f, cx - hw * 0.45f, hy + hh * 0.12f) }, p)
+                c.drawPath(Path().apply { moveTo(cx + hw * 0.45f, hy + hh * 0.12f); quadTo(cx + hw * 0.7f, hy + hh * 0.06f, cx + hw * 0.85f, hy + hh * 0.12f) }, p)
+                p.style = Paint.Style.FILL
                 label(c, W, H, if (engaged) "Tirette de frein tirée" else "Tirette repoussée")
             }
             CtlStyle.Brake.FOOT -> {
@@ -701,20 +794,71 @@ class HandbrakeView(ctx: Context, private val spec: VehicleSpec, private val onT
                 label(c, W, H, if (engaged) "Béquille dépliée" else "Béquille relevée")
             }
             else -> {
-                // levier à cliquet vu de côté : poignée cuir surpiquée, bouton de cliquet chromé en bout
-                val pivotX = W * 0.82f; val pivotY = H * 0.74f
-                p.color = 0xFF0A0A0C.toInt(); c.drawRoundRect(RectF(W * 0.08f, H * 0.8f, W * 0.95f, H * 0.95f), H * 0.05f, H * 0.05f, p)
-                c.save(); c.rotate(-4f - 20f * anim, pivotX, pivotY)
-                val grip = RectF(W * 0.1f, pivotY - H * 0.085f, pivotX + W * 0.05f, pivotY + H * 0.085f)
-                p.color = 0; p.setShadowLayer(H * 0.05f, 0f, H * 0.04f, 0xC0000000.toInt()); c.drawRoundRect(grip, H * 0.085f, H * 0.085f, p); p.clearShadowLayer(); p.color = 0xFFFFFFFF.toInt()
-                p.shader = fr.motorsim.ui.material.Materials.shader(cs.brakeGrip, W / 700f, 0f, 0xFF1A1A1C.toInt()); c.drawRoundRect(grip, H * 0.085f, H * 0.085f, p)
-                p.shader = LinearGradient(0f, grip.top, 0f, grip.bottom, intArrayOf(0x50FFFFFF, 0x00000000, 0xA0000000.toInt()), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP); c.drawRoundRect(grip, H * 0.085f, H * 0.085f, p); p.shader = null
-                p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.008f
-                p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(H * 0.025f, H * 0.015f), 0f); p.color = cs.stitch
-                c.drawLine(grip.left + H * 0.08f, grip.centerY() - H * 0.01f, grip.right - H * 0.06f, grip.centerY() - H * 0.01f, p); p.pathEffect = null; p.style = Paint.Style.FILL
-                p.shader = RadialGradient(grip.left + H * 0.05f, grip.centerY() - H * 0.02f, H * 0.07f, 0xFFF4F4F6.toInt(), 0xFF4A4C50.toInt(), Shader.TileMode.CLAMP)
-                c.drawCircle(grip.left + H * 0.06f, grip.centerY(), H * 0.05f, p); p.shader = null
-                c.restore()
+                // levier à cliquet vu depuis le siège : il part du soufflet (en haut) vers le conducteur.
+                // Tiré, il pivote vers le haut : sa poignée remonte à l'écran, se raccourcit (perspective)
+                // et grossit en se rapprochant de l'œil ; le soufflet s'étire, ses plis s'ouvrent.
+                val px = W * 0.5f; val py = H * 0.41f
+                val a = Math.toRadians((5.0 + 20.0 * anim)).toFloat()
+                val Lr = H * 0.62f
+                val ex = px; val ey = py + Lr * kotlin.math.cos(a) * 0.95f - Lr * kotlin.math.sin(a) * 0.45f
+                val near = 1f + 0.45f * kotlin.math.sin(a)                  // grossissement de l'extrémité
+                val w0 = H * 0.085f; val w1 = H * 0.105f * near
+                // cadre et soufflet
+                val frame = RectF(px - H * 0.34f, py - H * 0.22f, px + H * 0.34f, py + H * 0.26f)
+                p.color = 0; p.setShadowLayer(H * 0.03f, 0f, H * 0.015f, 0xC0000000.toInt()); c.drawRoundRect(frame, H * 0.08f, H * 0.08f, p); p.clearShadowLayer()
+                val trim = if (cs.lux) 0xFF9A9CA2.toInt() else 0xFF3A3B40.toInt()
+                p.shader = LinearGradient(0f, frame.top, 0f, frame.bottom, intArrayOf(Kit.mix(trim, 0xFFFFFFFF.toInt(), 0.3f), trim, Kit.mix(trim, 0xFF000000.toInt(), 0.55f)), floatArrayOf(0f, 0.25f, 1f), Shader.TileMode.CLAMP)
+                c.drawRoundRect(frame, H * 0.08f, H * 0.08f, p)
+                val gait = RectF(frame.left + H * 0.025f, frame.top + H * 0.025f, frame.right - H * 0.025f, frame.bottom - H * 0.025f)
+                p.shader = fr.motorsim.ui.material.Materials.shader(if (cs.boot == CtlStyle.Boot.RUBBER) MK.RUBBER else MK.LEATHER, W / 900f, 0f, Kit.mix(cs.bootCol, 0xFF77777E.toInt(), 0.5f))
+                c.drawRoundRect(gait, H * 0.06f, H * 0.06f, p)
+                // bombé du soufflet tiré par le levier : clair au sommet (côté levier), plis concentriques
+                p.shader = RadialGradient(px, py + H * 0.03f, gait.width() * 0.6f, intArrayOf(Kit.withAlpha(0xFFFFFFFF.toInt(), 0.16f + 0.14f * anim), 0x00000000, 0x60000000), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+                c.drawRoundRect(gait, H * 0.06f, H * 0.06f, p); p.shader = null
+                p.style = Paint.Style.STROKE
+                // plis du soufflet : rayonnent du cadre vers le pied du levier ; ils se tendent quand il monte
+                for (k in 0 until 12) {
+                    val t = Math.toRadians(k * 30.0 + 15.0).toFloat()
+                    val ox = px + kotlin.math.cos(t) * gait.width() * 0.48f; val oy = py + H * 0.02f + kotlin.math.sin(t) * gait.height() * 0.46f
+                    val ix = px + kotlin.math.cos(t) * w0 * 1.1f; val iy = py + kotlin.math.sin(t) * w0 * 0.9f
+                    val bend = (1f - anim) * H * 0.04f
+                    val mx = (ox + ix) / 2 + kotlin.math.sin(t) * bend; val my = (oy + iy) / 2 - kotlin.math.cos(t) * bend
+                    val fold = Path().apply { moveTo(ox, oy); quadTo(mx, my, ix, iy) }
+                    p.strokeWidth = H * 0.012f; p.color = 0x70000000; c.drawPath(fold, p)
+                    c.save(); c.translate(-H * 0.004f, -H * 0.005f)
+                    p.strokeWidth = H * 0.005f; p.color = 0x30FFFFFF; c.drawPath(fold, p); c.restore()
+                }
+                if (cs.boot != CtlStyle.Boot.RUBBER) {
+                    p.strokeWidth = H * 0.006f; p.color = cs.stitch
+                    p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(H * 0.018f, H * 0.012f), 0f)
+                    c.drawRoundRect(RectF(gait.left + H * 0.012f, gait.top + H * 0.012f, gait.right - H * 0.012f, gait.bottom - H * 0.012f), H * 0.05f, H * 0.05f, p)
+                    p.pathEffect = null
+                }
+                p.style = Paint.Style.FILL
+                // ombre portée du levier sur le tunnel : s'éloigne quand il monte
+                p.color = Kit.withAlpha(0xFF000000.toInt(), 0.55f - 0.2f * anim)
+                val so = H * (0.02f + 0.12f * anim)
+                c.drawPath(Path().apply { moveTo(px - w0, py); lineTo(px + w0, py); lineTo(ex + w1 + so * 0.3f, ey + so + Lr * 0.12f * anim); lineTo(ex - w1 + so * 0.3f, ey + so + Lr * 0.12f * anim); close() }, p)
+                // tige (partie basse, métal peint) puis poignée gainée
+                val gx = px + (ex - px) * 0.35f; val gy = py + (ey - py) * 0.35f; val gw = w0 + (w1 - w0) * 0.35f
+                val rod = Path().apply { moveTo(px - w0 * 0.7f, py); lineTo(px + w0 * 0.7f, py); lineTo(gx + gw * 0.7f, gy); lineTo(gx - gw * 0.7f, gy); close() }
+                p.shader = LinearGradient(px - w0, 0f, px + w0, 0f, intArrayOf(0xFF111113.toInt(), 0xFF3A3B40.toInt(), 0xFF0A0A0B.toInt()), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
+                c.drawPath(rod, p)
+                val grip = Path().apply { moveTo(gx - gw, gy); lineTo(gx + gw, gy); lineTo(ex + w1, ey); quadTo(ex, ey + w1 * 0.9f, ex - w1, ey); close() }
+                p.shader = fr.motorsim.ui.material.Materials.shader(cs.brakeGrip, W / 700f, 0f, 0xFF3A3A3E.toInt()); c.drawPath(grip, p)
+                // volume cylindrique : reflet de la lumière zénithale le long de l'arête gauche
+                p.shader = LinearGradient(ex - w1, 0f, ex + w1, 0f, intArrayOf(0x90000000.toInt(), 0x70FFFFFF, 0x18FFFFFF, 0x30000000, 0xC0000000.toInt()), floatArrayOf(0f, 0.28f, 0.42f, 0.7f, 1f), Shader.TileMode.CLAMP)
+                c.drawPath(grip, p); p.shader = null
+                // coutures latérales de la poignée
+                p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.006f; p.color = cs.stitch
+                p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(H * 0.02f, H * 0.012f), 0f)
+                for (sd in floatArrayOf(-0.62f, 0.62f)) c.drawLine(gx + gw * sd, gy + H * 0.02f, ex + w1 * sd, ey - H * 0.02f, p)
+                p.pathEffect = null; p.style = Paint.Style.FILL
+                // bouton de cliquet chromé au bout, face au conducteur (ellipse en perspective)
+                val br = w1 * 0.55f
+                p.color = 0xFF070708.toInt(); c.drawOval(RectF(ex - br * 1.25f, ey - br * 0.95f, ex + br * 1.25f, ey + br * 0.55f), p)
+                p.shader = RadialGradient(ex - br * 0.3f, ey - br * 0.5f, br * 1.3f, intArrayOf(0xFFFFFFFF.toInt(), 0xFFB8BAC0.toInt(), 0xFF3A3B40.toInt()), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+                c.drawOval(RectF(ex - br, ey - br * 0.75f, ex + br, ey + br * 0.4f), p); p.shader = null
                 label(c, W, H, if (engaged) "Frein à main serré" else "Desserré")
             }
         }

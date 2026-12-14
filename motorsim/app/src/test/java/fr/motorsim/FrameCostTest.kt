@@ -94,6 +94,7 @@ class FrameCostTest {
         for (i in views.indices) for (j in i + 1 until views.size) {
             val a = views[i]; val b = views[j]
             if (a.tag == "overlay" || b.tag == "overlay") continue   // message passager, panneau de diagnostic
+            if (a.tag == "backdrop" || b.tag == "backdrop") continue  // habitacle dessiné sous toutes les commandes
             val r = android.graphics.Rect(a.left, a.top, a.right, a.bottom)
             if (!r.intersect(b.left, b.top, b.right, b.bottom)) continue
             var both = 0

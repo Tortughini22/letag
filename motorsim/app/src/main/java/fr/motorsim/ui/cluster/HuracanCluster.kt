@@ -24,7 +24,8 @@ import kotlin.math.sin
  * grand arc de segments en relief 0–10, énorme rapport orange au centre, bandeau « PRN / 2345 »,
  * jauges huile/eau/essence latérales, plaques blanches odomètre et vitesse en bas).
  *
- * Non vérifié sur les photos (approximations assumées) : la vue STRADA (reprend la vue SPORT en blanc),
+ * La vue STRADA a sa propre composition (compte-tours au centre) d'après la description de l'essai Gigazine ;
+ * non vérifiée sur photo. Non vérifiés non plus :
  * l'animation d'accueil exacte (logo non reproduit : texte HURACÁN), le menu du panneau central.
  */
 class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
@@ -121,7 +122,7 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
 
     private fun layout(c: Canvas, r: RectF, s: ClusterState, mode: Int, a: Float) {
         if (a <= 0.002f) return
-        if (mode == 2) corsa(c, r, s, a) else round(c, r, s, mode, a)
+        when (mode) { 2 -> corsa(c, r, s, a); 0 -> strada(c, r, s, a); else -> round(c, r, s, mode, a) }
     }
 
     // ------------------------------------------------------------------ vue STRADA / SPORT
@@ -139,48 +140,7 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
 
         // ---- compte-tours rond
         val cx = r.left + W * 0.30f; val cy = r.top + H * 0.51f; val R = H * 0.47f
-        fun ang(v: Float) = 90f + 270f * v / tachMax
-        // halo bleuté autour de la lunette
-        p.style = Paint.Style.STROKE
-        for (k in 1..4) { p.strokeWidth = R * 0.03f * k; p.color = Scr.a(0xFF3C78D8.toInt(), a * 0.07f); c.drawCircle(cx, cy, R * 1.01f, p) }
-        p.style = Paint.Style.FILL
-        p.shader = RadialGradient(cx, cy - R * 0.2f, R * 1.1f, intArrayOf(Scr.a(0xFF1A1D24.toInt(), a), Scr.a(0xFF07080B.toInt(), a), Scr.a(0xFF000000.toInt(), a)), floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP)
-        c.drawCircle(cx, cy, R, p); p.shader = null
-        // lunette blanche
-        p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.035f
-        p.shader = SweepGradient(cx, cy, intArrayOf(Scr.a(0xFFFFFFFF.toInt(), a), Scr.a(0xFFB9C4D6.toInt(), a), Scr.a(0xFFFFFFFF.toInt(), a), Scr.a(0xFF9FAEC6.toInt(), a), Scr.a(0xFFFFFFFF.toInt(), a)), null)
-        c.drawCircle(cx, cy, R * 0.985f, p); p.shader = null
-        // zones : rouge (redFrom→max) et ambre (bas de l'échelle, comme sur la photo)
-        val oval = RectF(cx - R * 0.90f, cy - R * 0.90f, cx + R * 0.90f, cy + R * 0.90f)
-        p.strokeWidth = R * 0.075f; p.strokeCap = Paint.Cap.BUTT
-        p.color = Scr.a(0xFFE81E14.toInt(), a); c.drawArc(oval, ang(redFrom), ang(tachMax) - ang(redFrom), false, p)
-        p.color = Scr.a(0xFFFFB400.toInt(), a); c.drawArc(oval, ang(0f), ang(1f) - ang(0f), false, p)
-        // graduations
-        p.color = Scr.a(0xFFF4F5F7.toInt(), a)
-        val n = (tachMax * 4).toInt()
-        for (i in 0..n) {
-            val v = tachMax * i / n; val major = i % 4 == 0
-            val aa = Kit.rad(ang(v)); val r0 = R * (if (major) 0.82f else 0.87f); val r1 = R * 0.94f
-            p.strokeWidth = R * (if (major) 0.022f else 0.010f)
-            p.color = Scr.a(if (v >= redFrom) 0xFFFF5040.toInt() else 0xFFF4F5F7.toInt(), a)
-            c.drawLine(cx + r0 * cos(aa), cy + r0 * sin(aa), cx + r1 * cos(aa), cy + r1 * sin(aa), p)
-        }
-        p.style = Paint.Style.FILL
-        for (k in 0..tachMax.toInt()) {
-            val aa = ang(k.toFloat())
-            Scr.text(c, "$k", Kit.px(cx, R * 0.66f, aa), Kit.py(cy, R * 0.66f, aa), R * 0.21f,
-                Scr.a(if (k >= kotlin.math.ceil(redFrom)) 0xFFFF3A2A.toInt() else 0xFFFFFFFF.toInt(), a), bold = true, italic = true)
-        }
-        Scr.text(c, "Giri / min x 1000", cx, cy - R * 0.40f, R * 0.075f, Scr.a(0xFFDADCE0.toInt(), a))
-        if (mode == 1) {
-            Scr.text(c, "ESC", cx, cy - R * 0.28f, R * 0.075f, Scr.a(acc, a), bold = true)
-            Scr.text(c, "SPORT", cx, cy - R * 0.19f, R * 0.075f, Scr.a(acc, a), bold = true)
-        }
-        // rapport « P R [N] 1 2 » et mode
-        gearStrip(c, cx + R * 0.05f, cy + R * 0.40f, R, s, acc, a)
-        Scr.text(c, if (mode == 1) "SPORT" else "STRADA", cx + R * 0.05f, cy + R * 0.70f, R * 0.085f, Scr.a(acc, a), bold = true)
-        // aiguille
-        needle(c, cx, cy, R, ang(nR.pos), a)
+        tach(c, cx, cy, R, s, mode, acc, a)
 
         // ---- barres eau / essence en haut
         val bx = r.left + W * 0.445f; val bw = W * 0.145f
@@ -224,6 +184,112 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
         Scr.text(c, "km/h", r.left + W * 0.78f, r.top + H * 0.84f, H * 0.04f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.LEFT)
         warnings(c, r.left + W * 0.20f, r.top + H * 0.08f, H * 0.06f, s)
         if (s.ignition && s.handbrake) Icons.draw(c, Icons.K.PARK, r.right - W * 0.06f, r.top + H * 0.86f, H * 0.07f, Scr.a(0xFFFF2A1A.toInt(), a))
+    }
+
+
+    /** Compte-tours rond (vues STRADA et SPORT) : lunette, zones, graduations, chiffres, rapport, aiguille. */
+    private fun tach(c: Canvas, cx: Float, cy: Float, R: Float, s: ClusterState, mode: Int, acc: Int, a: Float) {
+        fun ang(v: Float) = 90f + 270f * v / tachMax
+        // halo bleuté autour de la lunette
+        p.style = Paint.Style.STROKE
+        for (k in 1..4) { p.strokeWidth = R * 0.03f * k; p.color = Scr.a(0xFF3C78D8.toInt(), a * 0.07f); c.drawCircle(cx, cy, R * 1.01f, p) }
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(cx, cy - R * 0.2f, R * 1.1f, intArrayOf(Scr.a(0xFF1A1D24.toInt(), a), Scr.a(0xFF07080B.toInt(), a), Scr.a(0xFF000000.toInt(), a)), floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, R, p); p.shader = null
+        // lunette blanche
+        p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.035f
+        p.shader = SweepGradient(cx, cy, intArrayOf(Scr.a(0xFFFFFFFF.toInt(), a), Scr.a(0xFFB9C4D6.toInt(), a), Scr.a(0xFFFFFFFF.toInt(), a), Scr.a(0xFF9FAEC6.toInt(), a), Scr.a(0xFFFFFFFF.toInt(), a)), null)
+        c.drawCircle(cx, cy, R * 0.985f, p); p.shader = null
+        // zones : rouge (redFrom→max) et ambre (bas de l'échelle, comme sur la photo)
+        val oval = RectF(cx - R * 0.90f, cy - R * 0.90f, cx + R * 0.90f, cy + R * 0.90f)
+        p.strokeWidth = R * 0.075f; p.strokeCap = Paint.Cap.BUTT
+        p.color = Scr.a(0xFFE81E14.toInt(), a); c.drawArc(oval, ang(redFrom), ang(tachMax) - ang(redFrom), false, p)
+        p.color = Scr.a(0xFFFFB400.toInt(), a); c.drawArc(oval, ang(0f), ang(1f) - ang(0f), false, p)
+        // graduations
+        p.color = Scr.a(0xFFF4F5F7.toInt(), a)
+        val n = (tachMax * 4).toInt()
+        for (i in 0..n) {
+            val v = tachMax * i / n; val major = i % 4 == 0
+            val aa = Kit.rad(ang(v)); val r0 = R * (if (major) 0.82f else 0.87f); val r1 = R * 0.94f
+            p.strokeWidth = R * (if (major) 0.022f else 0.010f)
+            p.color = Scr.a(if (v >= redFrom) 0xFFFF5040.toInt() else 0xFFF4F5F7.toInt(), a)
+            c.drawLine(cx + r0 * cos(aa), cy + r0 * sin(aa), cx + r1 * cos(aa), cy + r1 * sin(aa), p)
+        }
+        p.style = Paint.Style.FILL
+        // le « 0 » tomberait sous le rapport engagé (axe vertical) : l'échelle chiffrée commence à 1
+        for (k in 1..tachMax.toInt()) {
+            val aa = ang(k.toFloat())
+            Scr.text(c, "$k", Kit.px(cx, R * 0.66f, aa), Kit.py(cy, R * 0.66f, aa), R * 0.21f,
+                Scr.a(if (k >= kotlin.math.ceil(redFrom)) 0xFFFF3A2A.toInt() else 0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        }
+        Scr.text(c, "Giri / min x 1000", cx, cy - R * 0.40f, R * 0.075f, Scr.a(0xFFDADCE0.toInt(), a))
+        if (mode == 1) {
+            Scr.text(c, "ESC", cx, cy - R * 0.28f, R * 0.075f, Scr.a(acc, a), bold = true)
+            Scr.text(c, "SPORT", cx, cy - R * 0.19f, R * 0.075f, Scr.a(acc, a), bold = true)
+        }
+        // rapport « P R [N] 1 2 » et mode
+        gearStrip(c, cx + R * 0.05f, cy + R * 0.40f, R, s, acc, a)
+        Scr.text(c, if (mode == 1) "SPORT" else "STRADA", cx + R * 0.05f, cy + R * 0.70f, R * 0.085f, Scr.a(acc, a), bold = true)
+        // aiguille
+        needle(c, cx, cy, R, ang(nR.pos), a)
+
+    }
+
+    /**
+     * Vue STRADA, distincte de SPORT. Seule description trouvée : l'essai de Gigazine (2017) dit qu'en STRADA
+     * « un compte-tours circulaire est affiché au centre de l'écran, et la température d'eau, l'essence restante,
+     * la vitesse, etc. sont affichées à gauche et à droite ». Composition faite d'après cette phrase :
+     * proportions, couleurs (blanc et gris bleuté) et typographie sont supposées.
+     */
+    private fun strada(c: Canvas, r: RectF, s: ClusterState, a: Float) {
+        val W = r.width(); val H = r.height()
+        val acc = accent(0)
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(0f, r.top, 0f, r.bottom, intArrayOf(Scr.a(0xFF101722.toInt(), a), Scr.a(0xFF0A0E16.toInt(), a), Scr.a(0xFF04060A.toInt(), a)), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(r, p); p.shader = null
+        hexGrid(c, r, H * 0.05f, Scr.a(0xFF101824.toInt(), a))
+        p.style = Paint.Style.FILL
+        // compte-tours au centre
+        val cx = r.left + W * 0.5f; val cy = r.top + H * 0.51f; val R = H * 0.47f
+        tach(c, cx, cy, R, s, 0, acc, a)
+        // gauche : température d'eau et essence, en arcs gradués qui épousent le cadran
+        val lx = r.left + W * 0.205f
+        arcGauge(c, lx, r.top + H * 0.33f, H * 0.2f, ((s.coolant - 50f) / 80f), "50", "130", Icons.K.COOLANT, a, 0xFFF0F2F6.toInt())
+        arcGauge(c, lx, r.top + H * 0.75f, H * 0.2f, s.fuel, "0", "1/1", Icons.K.FUEL, a, if (s.fuel < 0.15f) 0xFFE8301C.toInt() else 0xFFF0F2F6.toInt())
+        carTop(c, r.left + W * 0.075f, r.top + H * 0.55f, H * 0.26f, a)
+        // droite : vitesse en grand, heure, autonomie, odomètre
+        val rx = r.left + W * 0.80f
+        Scr.text(c, "%03d".format(s.speed.toInt()), rx, r.top + H * 0.52f, H * 0.24f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        Scr.text(c, "km/h", rx, r.top + H * 0.63f, H * 0.05f, Scr.a(0xFFB8C2D2.toInt(), a))
+        Scr.text(c, s.clock, rx, r.top + H * 0.17f, H * 0.075f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        Scr.text(c, "${(s.fuel * range).toInt()} km", rx, r.top + H * 0.78f, H * 0.06f, Scr.a(0xFFDDE2EA.toInt(), a), bold = true, italic = true)
+        Scr.text(c, "%06d km".format(s.odometer.toLong()), rx, r.top + H * 0.89f, H * 0.05f, Scr.a(0xFF9AA4B4.toInt(), a), italic = true)
+        // filets de séparation bleutés
+        p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.004f; p.color = Scr.a(0xFF3C5A86.toInt(), a * 0.8f)
+        c.drawLine(r.left + W * 0.69f, r.top + H * 0.24f, r.left + W * 0.91f, r.top + H * 0.24f, p)
+        c.drawLine(r.left + W * 0.69f, r.top + H * 0.70f, r.left + W * 0.91f, r.top + H * 0.70f, p)
+        p.style = Paint.Style.FILL
+        warnings(c, r.left + W * 0.30f, r.top + H * 0.08f, H * 0.06f, s)
+        if (s.ignition && s.handbrake) Icons.draw(c, Icons.K.PARK, r.right - W * 0.06f, r.top + H * 0.86f, H * 0.07f, Scr.a(0xFFFF2A1A.toInt(), a))
+    }
+
+    /** Petit arc gradué (demi-cercle ouvert vers le compte-tours) avec index lumineux. */
+    private fun arcGauge(c: Canvas, cx: Float, cy: Float, R: Float, v: Float, lo: String, hi: String, icon: Icons.K, a: Float, col: Int) {
+        val vv = v.coerceIn(0f, 1f)
+        val oval = RectF(cx - R, cy - R, cx + R, cy + R)
+        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.BUTT
+        p.strokeWidth = R * 0.12f; p.color = Scr.a(0xFF1E2430.toInt(), a); c.drawArc(oval, 120f, 120f, false, p)
+        p.color = Scr.a(col, a); c.drawArc(oval, 240f - 120f * vv, 120f * vv, false, p)
+        p.strokeWidth = R * 0.03f; p.color = Scr.a(0xFFE8301C.toInt(), a); c.drawArc(RectF(cx - R * 1.12f, cy - R * 1.12f, cx + R * 1.12f, cy + R * 1.12f), 120f, 14f, false, p)
+        for (k in 0..4) {
+            val ang = Kit.rad(120f + 30f * k)
+            p.strokeWidth = R * 0.025f; p.color = Scr.a(0xFFDDE2EA.toInt(), a)
+            c.drawLine(cx + R * 0.82f * cos(ang), cy + R * 0.82f * sin(ang), cx + R * 0.94f * cos(ang), cy + R * 0.94f * sin(ang), p)
+        }
+        p.style = Paint.Style.FILL
+        Scr.text(c, hi, Kit.px(cx, R * 0.62f, 125f), Kit.py(cy, R * 0.62f, 125f), R * 0.2f, Scr.a(0xFFDDE2EA.toInt(), a))
+        Scr.text(c, lo, Kit.px(cx, R * 0.62f, 235f), Kit.py(cy, R * 0.62f, 235f) + R * 0.08f, R * 0.2f, Scr.a(0xFFDDE2EA.toInt(), a))
+        Icons.draw(c, icon, cx - R * 0.2f, cy, R * 0.32f, Scr.a(0xFFE8E8EA.toInt(), a))
     }
 
     private fun bar2(c: Canvas, x: Float, y: Float, w: Float, h: Float, v: Float, labels: List<String>, a: Float, col: Int) {

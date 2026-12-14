@@ -104,6 +104,8 @@ class ModeOption(
     val longPress: Boolean,
     /** Libellé substitué au-delà d'une vitesse (Bugatti EB → AUTOBAHN au-delà de 180 km/h). */
     val aboveKmh: Float, val aboveName: String,
+    /** En atteignant cette position, sélectionne aussi une position d'un autre axe (Speed Key tournée → TOP SPEED). */
+    val selects: AxisCond? = null,
 )
 
 class ModeAxis(
@@ -118,7 +120,7 @@ class ModeAxis(
     val resetAtStart: Boolean,
     /** L'axe n'existe que si un autre axe est dans une position donnée (Lamborghini EGO). */
     val visibleIf: AxisCond?,
-    /** Commande physique : "main" (bouton MODE de la console / clapet), "button" (bande de commandes). */
+    /** Commande physique : "main" (bouton MODE de la console / clapet), "button" (bande de commandes), "key" (clé dédiée, hors bande). */
     val control: String,
 ) {
     fun list(manual: Boolean) = if (manual && manualOptions != null) manualOptions else options
@@ -133,6 +135,7 @@ class DriveModes(val axes: List<ModeAxis>, val base: DriveProfile) {
             requires = if (o.has("requires")) o.obj("requires").let { r -> AxisCond(r.str("axis"), r.list("in").map { (it as Number).toInt() }) } else null,
             fallback = o.int("fallback", 0), needsStop = o.bool("needsStop", false), longPress = o.bool("long", false),
             aboveKmh = o.f("aboveKmh", 0f), aboveName = o.str("aboveName"),
+            selects = if (o.has("selects")) o.obj("selects").let { r -> AxisCond(r.str("axis"), r.list("in").map { (it as Number).toInt() }) } else null,
         )
 
         /**

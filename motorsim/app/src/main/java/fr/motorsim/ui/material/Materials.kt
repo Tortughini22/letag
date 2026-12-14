@@ -22,7 +22,7 @@ import kotlin.math.sqrt
  * mais ne sont pas des scans des matériaux réels.
  */
 object Materials {
-    enum class Kind { FORGED_CARBON, WOVEN_CARBON, ALCANTARA, BRUSHED_ALU, LEATHER, RUBBER, PLASTIC_GRAIN, PIANO_BLACK }
+    enum class Kind { FORGED_CARBON, WOVEN_CARBON, ALCANTARA, BRUSHED_ALU, LEATHER, RUBBER, PLASTIC_GRAIN, PIANO_BLACK, CARPET, PAINT, NAPPA }
 
     private val cache = HashMap<String, Bitmap>()
 
@@ -88,6 +88,9 @@ object Materials {
             Kind.RUBBER -> rubber(px, n)
             Kind.PLASTIC_GRAIN -> plastic(px, n, tint)
             Kind.PIANO_BLACK -> piano(px, n)
+            Kind.CARPET -> carpet(px, n, tint)
+            Kind.PAINT -> paint(px, n, tint)
+            Kind.NAPPA -> nappa(px, n, tint)
         }
         val bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
         bmp.setPixels(px, 0, n, 0, 0, n, n)
@@ -246,6 +249,46 @@ object Materials {
         for (y in 0 until n) for (x in 0 until n) {
             val l = 0.03f + 0.008f * o.at(x / n.toFloat(), y / n.toFloat())
             px[y * n + x] = rgb(l, l, l * 1.05f)
+        }
+    }
+
+    /**
+     * Moquette bouclée (velours aiguilleté) : boucles serrées en quinconce, chaque boucle éclairée sur son
+     * sommet, fibres de teinte légèrement variable, zones tassées par les pieds (bruit basse fréquence).
+     */
+    private fun carpet(px: IntArray, n: Int, tint: Int) {
+        val r = Rng(81); val low = listOf(TileNoise(3, 82), TileNoise(7, 83)); val fib = TileNoise(128, 84)
+        val pitch = 4
+        for (y in 0 until n) for (x in 0 until n) {
+            val row = y / pitch; val ox = if (row % 2 == 0) 0 else pitch / 2
+            val fx = ((x + ox) % pitch) / pitch.toFloat() - 0.5f; val fy = (y % pitch) / pitch.toFloat() - 0.5f
+            val loop = 1f - ((fx * fx + fy * fy) * 3.2f).coerceIn(0f, 1f)
+            val top = (1f - ((fx + 0.15f) * (fx + 0.15f) + (fy + 0.2f) * (fy + 0.2f)) * 9f).coerceIn(0f, 1f)
+            val crush = fbm(low, x / n.toFloat(), y / n.toFloat())
+            val l = 0.55f + 0.30f * loop + 0.18f * top + 0.20f * (crush - 0.5f) + 0.14f * (fib.at(x / n.toFloat(), y / n.toFloat()) - 0.5f) + (r.next() - 0.5f) * 0.10f
+            px[y * n + x] = tinted(tint, 0xFF1A1A1D.toInt(), l)
+        }
+    }
+
+    /** Peinture carrosserie (planche peinte) : teinte unie, très légère peau d'orange du vernis. */
+    private fun paint(px: IntArray, n: Int, tint: Int) {
+        val o = TileNoise(24, 91); val o2 = TileNoise(64, 92)
+        for (y in 0 until n) for (x in 0 until n) {
+            val u = x / n.toFloat(); val w = y / n.toFloat()
+            val l = 0.95f + 0.035f * (o.at(u, w) - 0.5f) + 0.02f * (o2.at(u, w) - 0.5f)
+            px[y * n + x] = tinted(tint, 0xFF8E9094.toInt(), l)
+        }
+    }
+
+    /** Cuir nappa (planches de bord gainées) : grain fin et régulier, plus lisse que le cuir pleine fleur. */
+    private fun nappa(px: IntArray, n: Int, tint: Int) {
+        val g = TileNoise(80, 101); val g2 = TileNoise(160, 102); val low = TileNoise(6, 103); val r = Rng(104)
+        for (y in 0 until n) for (x in 0 until n) {
+            val u = x / n.toFloat(); val w = y / n.toFloat()
+            val v = g.at(u, w) * 0.6f + g2.at(u, w) * 0.4f
+            val pore = if (v < 0.30f) 0.88f else 1f
+            val l = (0.84f + 0.12f * v + 0.06f * (low.at(u, w) - 0.5f) + (r.next() - 0.5f) * 0.02f) * pore
+            px[y * n + x] = tinted(tint, 0xFF1E1D1C.toInt(), l)
         }
     }
 

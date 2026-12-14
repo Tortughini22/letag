@@ -521,6 +521,30 @@ class PhotoCluster(spec: VehicleSpec, private val d: Design) : ClusterRenderer(s
             c.drawCircle(cx + R * 0.42f, cy - R * 0.52f, R * 0.42f, p)
             c.restore()
         }
+        // arête de chaque verre : la tranche du verre accroche la lumière en haut à gauche et en bas à droite,
+        // elle assombrit le reste du pourtour (épaisseur vue en biais)
+        for (dl in d.dials) if (!dl.inset && dl.lens > 0f && dl.bezel != Bez.NONE) {
+            val cx = dl.cx * H; val cy = dl.cy * H; val R = dl.R * H * (1f + dl.tube) + dl.bezelW * dl.R * H * 0.1f
+            val k = g * dl.lens * (if (rt.night) 0.15f else 1f)
+            p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.022f
+            val sw = SweepGradient(cx, cy + dl.tube * dl.R * H,
+                intArrayOf(Kit.withAlpha(0xFF000000.toInt(), 0.35f), Kit.withAlpha(0xFFFFFFFF.toInt(), 0.10f * k), Kit.withAlpha(0xFF000000.toInt(), 0.3f),
+                    Kit.withAlpha(0xFFFFFFFF.toInt(), 0.55f * k), Kit.withAlpha(0xFFFFFFFF.toInt(), 0.12f * k), Kit.withAlpha(0xFF000000.toInt(), 0.35f)),
+                floatArrayOf(0f, 0.12f, 0.45f, 0.62f, 0.72f, 1f))
+            p.shader = sw; c.drawCircle(cx, cy + dl.tube * dl.R * H, R, p)
+            p.style = Paint.Style.FILL; p.shader = null
+        }
+        // reflet du pare-brise : bandeau doux en haut du verre, coupé net par le cadre du pare-brise
+        run {
+            val k = g * (if (rt.night) 0.1f else 1f)
+            c.save(); c.skew(-0.35f, 0f)
+            val y0 = pb.top + pb.height() * 0.04f; val y1 = pb.top + pb.height() * 0.22f
+            p.shader = LinearGradient(0f, y0, 0f, y1, intArrayOf(Kit.withAlpha(0xFFDDE6F0.toInt(), 0.075f * k), Kit.withAlpha(0xFFDDE6F0.toInt(), 0.03f * k), 0x00FFFFFF),
+                floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+            val sx = pb.left + pb.width() * 0.55f + (y0 * 0.35f)
+            c.drawRect(sx, y0, sx + pb.width() * 0.32f, y1, p)
+            p.shader = null; c.restore()
+        }
         // grand verre du combiné : voile diagonal, frange de Fresnel en bas
         val k = g * (if (rt.night) 0.15f else 1f)
         p.shader = LinearGradient(pb.left, pb.top, pb.left + pb.width() * 0.6f, pb.bottom,

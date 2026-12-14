@@ -41,6 +41,8 @@ class ClusterState {
     var modeName = ""
     /** Positions des autres commandes de mode (« P500 · MDM »). */
     var modeSummary = ""
+    /** Porsche Sport Response : secondes restantes (0 = inactif). */
+    var sportResponse = 0f
     var tcActive = false
     var escOff = false
     /** 0 = rien, 1 = launch control armé, 2 = départ. */

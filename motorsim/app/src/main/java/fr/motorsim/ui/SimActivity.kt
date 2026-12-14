@@ -40,6 +40,22 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
     private lateinit var pedals: PedalView
     private lateinit var throttlePedal: PedalView
     private var shifter: ShifterView? = null
+    private lateinit var cabin: CabinView
+    private var speedKey: SpeedKeyView? = null
+    private var mfd: MfdView? = null
+    private var mfdOn = false
+    /** Fin de la fenêtre Sport Response (horloge de la simulation, ms), 0 = inactive. */
+    private var srespUntil = 0L
+
+    /** Porsche : réactivité maximale pendant 20 s ; second appui = arrêt anticipé. */
+    private fun sportResponse() {
+        val a = sim.box.modes.axes.indexOfFirst { it.id == "sresp" }
+        if (a < 0) return
+        val on = sim.box.modes.cur(a) == 1
+        if (!on && !sim.snap.running) { showHint("Sport Response : moteur en marche", 2f); return }
+        sim.send(Cmd.Axis(a, 1))
+        srespUntil = if (on) 0L else android.os.SystemClock.uptimeMillis() + 20_000L
+    }
     private var console: ConsoleView? = null
     private var modeStrip: ModeStripView? = null
     private var lastMsgSeq = 0
@@ -106,7 +122,10 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
             }
         }
         val leftW = if (manual) 0.42f else 0.40f
-        pedals = PedalView(this, spec, setOf(PedalView.CLUTCH, PedalView.BRAKE), leftW, onPedal)
+        // Bugatti : bandeau de commandes à gauche du siège, avec la serrure de la Speed Key (dossier de presse)
+        val keyAxis = sim.box.modes.axes.indexOfFirst { it.control == "key" }
+        val pedX0 = if (keyAxis >= 0) 0.125f else 0f
+        pedals = PedalView(this, spec, setOf(PedalView.CLUTCH, PedalView.BRAKE), leftW - pedX0, onPedal)
         throttlePedal = PedalView(this, spec, setOf(PedalView.THROTTLE), 0.20f, onPedal)
         val lamboFlap = spec.ui.ignition == "flap"
         ignition = if (lamboFlap) LamboStartView(this, spec, this) { next ->
@@ -118,6 +137,10 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         }
         handbrake.engaged = sim.inputs.handbrake
 
+        val colR0 = if (paddles) 0.862f else 0.80f
+        cabin = CabinView(this, spec, TOP, ROW, LOW, leftW, colR0, BAR)
+        cabin.tag = "backdrop"   // décor sous toutes les commandes : exclu du contrôle des chevauchements
+        root.add(cabin, 0f, 0f, 1f, 1f)
         root.add(cluster, 0.20f, TOP, 0.80f, ROW)
         if (paddles) {
             paddleL = PaddleView(this, spec, false) { down ->
@@ -129,7 +152,11 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
             root.add(paddleR!!, 0.802f, TOP + 0.01f, 0.858f, ROW - 0.04f)
         }
         val colR = if (paddles) 0.862f else 0.80f
-        root.add(pedals, 0f, LOW, leftW, 1f)
+        root.add(pedals, pedX0, LOW, leftW, 1f)
+        if (keyAxis >= 0) {
+            speedKey = SpeedKeyView(this) { on -> sim.send(Cmd.Axis(keyAxis, if (on) 1 else -1)); audio.core.sfx.play(Sfx.Kind.KEY) }
+            root.add(speedKey!!, 0.008f, LOW + 0.035f, 0.118f, 0.995f)
+        }
         root.add(throttlePedal, 0.80f, LOW, 1f, 1f)
         if (lamboFlap) {
             // cache START en 3D (console centrale) : bas, au centre ; frein de parking électrique à côté
@@ -141,7 +168,12 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         }
         if (manual) {
             shifter = ShifterView(this, spec) { g -> sim.locked { (sim.box as ManualGearbox).tryGear(g, sim.inputs) } }
-            root.add(shifter!!, colR, TOP, 1f, ROW)
+            if (spec.id == "nissan_skyline_r34_gtr") {
+                // R34 : écran multifonction en haut de la console, levier en dessous
+                mfd = MfdView(this, cluster.state)
+                root.add(mfd!!, colR + 0.004f, TOP, 0.996f, TOP + 0.185f)
+                root.add(shifter!!, colR, TOP + 0.19f, 1f, ROW)
+            } else root.add(shifter!!, colR, TOP, 1f, ROW)
         } else {
             console = ConsoleView(this, spec) { id ->
                 when (id) {
@@ -151,6 +183,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
                     "MODE+", "MODE-" -> sim.send(Cmd.Axis(sim.box.modes.mainAxis, if (id == "MODE+") 1 else -1))
                     // touche LAUNCH du pont Ferrari : le départ s'arme dans le programme qui l'autorise, frein + accélérateur
                     "LAUNCH" -> showHint(if (sim.snap.launch > 0) "Launch control armé : relâchez le frein" else "Launch : programme qui l'autorise, pied sur le frein, accélérateur à fond, puis relâchez le frein", 3f)
+                    "SRESP" -> sportResponse()
                     "MENU" -> (cluster.renderer as? fr.motorsim.ui.cluster.LfaCluster)?.toggleMenu()
                     "UP" -> sim.send(Cmd.PaddleUp)
                     "DOWN" -> sim.send(Cmd.PaddleDown)
@@ -330,6 +363,13 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         ignition.setMode(s.modeIndex)
         shifter?.syncGear(s.gear)
         shifter?.night = nightMode
+        if (srespUntil > 0L) {
+            val left = (srespUntil - android.os.SystemClock.uptimeMillis()) / 1000f
+            if (left <= 0f || !s.running) { srespUntil = 0L; sim.box.modes.axes.indexOfFirst { it.id == "sresp" }.let { a -> if (a >= 0 && sim.box.modes.cur(a) == 1) sim.send(Cmd.Axis(a, 1)) } }
+            console?.sportResponse = left.coerceAtLeast(0f); cs.sportResponse = left.coerceAtLeast(0f)
+        } else if (cs.sportResponse != 0f) { cs.sportResponse = 0f; console?.sportResponse = 0f }
+        mfd?.let { if (s.ignition != mfdOn) { mfdOn = s.ignition; it.invalidate() } }
+        cabin.night = nightMode; speedKey?.night = nightMode; cabin.glow = if (nightMode && sim.snap.ignition) 1f else 0f
         console?.let { c ->
             if (c.selector != s.selector || c.manual != s.manualMode || c.mode != s.modeIndex || c.modeLabel != s.modeName || c.launch != s.launch) {
                 c.selector = s.selector; c.manual = s.manualMode; c.mode = s.modeIndex; c.modeLabel = s.modeName; c.launch = s.launch; c.invalidate()

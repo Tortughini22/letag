@@ -91,8 +91,18 @@
           "id": "mode",
           "name": "MODE",
           "control": "main",
-          "default": 0,
+          "default": 1,
           "options": [
+            {
+              "name": "LIFT",
+              "info": "véhicule rehaussé pour les rampes ; repasse seul en EB à 50 km/h",
+              "aboveKmh": 50,
+              "aboveName": "EB",
+              "shiftMs": 200,
+              "cutMs": 100,
+              "aggr": 0.3,
+              "kick": 0.25
+            },
             {
               "name": "EB",
               "info": "mode autonome ; AUTOBAHN s'enclenche seul au-delà de 180 km/h ; 380 km/h maxi",
@@ -118,13 +128,42 @@
             },
             {
               "name": "TOP SPEED",
-              "info": "uniquement à l'arrêt avec la clé Speed Key : 420 km/h",
+              "info": "clé Speed Key tournée, à l'arrêt : 420 km/h",
               "shiftMs": 150,
               "cutMs": 80,
               "aggr": 0.5,
               "kick": 0.35,
               "vmax": 420,
-              "needsStop": true
+              "needsStop": true,
+              "requires": {
+                "axis": "speedkey",
+                "in": [
+                  1
+                ]
+              },
+              "fallback": 1
+            }
+          ]
+        },
+        {
+          "id": "speedkey",
+          "name": "SPEED KEY",
+          "control": "key",
+          "default": 0,
+          "options": [
+            {
+              "name": "",
+              "info": "Speed Key retirée : TOP SPEED indisponible"
+            },
+            {
+              "name": "SPEED KEY",
+              "info": "seconde clé tournée dans la serrure à gauche du siège",
+              "selects": {
+                "axis": "mode",
+                "in": [
+                  3
+                ]
+              }
             }
           ]
         }

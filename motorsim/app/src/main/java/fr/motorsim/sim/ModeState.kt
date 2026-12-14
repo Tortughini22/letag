@@ -72,7 +72,18 @@ class ModeState(val dm: DriveModes) {
         val o = list[target]
         if (!ok(o.requires)) return "${o.name} indisponible dans la configuration actuelle"
         if (o.needsStop && speedKmh > 1f) return "${o.name} : uniquement à l'arrêt"
-        setCur(a, target); changed(); return null
+        setCur(a, target)
+        // position liée sur un autre axe (Speed Key tournée → TOP SPEED), si elle est permise maintenant
+        o.selects?.let { sel ->
+            val b = axes.indexOfFirst { it.id == sel.axis }
+            val t = sel.indices.firstOrNull()
+            if (b >= 0 && t != null) {
+                setCur(b, t)
+                val ob = option(b)
+                if (!ok(ob.requires) || (ob.needsStop && speedKmh > 1f)) { setCur(b, ob.fallback); changed(); return "${ob.name} : uniquement à l'arrêt" }
+            }
+        }
+        changed(); return null
     }
 
     /** Positions qui ne sont plus permises (S6 quand le DSC est rallumé) → position de repli. */
@@ -108,5 +119,5 @@ class ModeState(val dm: DriveModes) {
 
     /** Résumé des axes secondaires pour le combiné (ex. « P500 · MDM »). */
     fun summary(speedKmh: Float): String =
-        axes.indices.filter { it != mainAxis && visible(it) }.joinToString(" · ") { label(it, speedKmh) }
+        axes.indices.filter { it != mainAxis && visible(it) && label(it, speedKmh).isNotEmpty() }.joinToString(" · ") { label(it, speedKmh) }
 }

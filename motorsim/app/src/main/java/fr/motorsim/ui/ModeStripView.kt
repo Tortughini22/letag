@@ -30,8 +30,10 @@ class ModeStripView(ctx: Context, private val modes: ModeState, private val incl
     private val longMs = 900L
 
     /** Axes affichés : visibles, et hors axe principal quand celui-ci a sa propre commande (console, clapet). */
-    private fun axes() = modes.axes.indices.filter { (includeMain || it != modes.mainAxis) && modes.visible(it) }
-    val isEmpty: Boolean get() = modes.axes.indices.none { includeMain || it != modes.mainAxis }
+    // les axes « key » (Speed Key Bugatti) et « own » (Sport Response) ont leur propre commande, hors de la bande
+    private fun inStrip(i: Int) = if (i == modes.mainAxis) includeMain else modes.axes[i].control == "button"
+    private fun axes() = modes.axes.indices.filter { inStrip(it) && modes.visible(it) }
+    val isEmpty: Boolean get() = modes.axes.indices.none { inStrip(it) }
 
     private fun layout() {
         btns.clear()

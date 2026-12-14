@@ -367,7 +367,15 @@ fun porsche992(spec: VehicleSpec, gt3: Boolean): Design = Design(3.3f).apply {
                 rr(rect(2.46f + 0.42f * 0.85f, y - 0.016f, 0.006f, 0.032f), 0.001f, withA(redc, a))
             }
             val big = rt.modeAge < 1.8f
-            text(s.modeName.uppercase(), 2.95f, 0.86f, if (big) 0.06f else 0.045f, wc, Fonts.dinCondBold, android.graphics.Paint.Align.RIGHT)
+            val wet = s.modeName == "WET"
+            text(s.modeName.uppercase(), 2.95f, 0.86f, if (big) 0.06f else 0.045f, if (wet) withA(col(0xFF5AA8FF), a) else wc, Fonts.dinCondBold, android.graphics.Paint.Align.RIGHT)
+            if (wet) text("PSM actif · réponse adoucie", 2.95f, 0.785f, 0.028f, withA(col(0xFF9CC8FF), a), Fonts.din, android.graphics.Paint.Align.RIGHT)
+            if (s.sportResponse > 0f) {
+                // Sport Response : bandeau et compte à rebours des 20 s (présentation hyp.)
+                rr(rect(2.30f, 0.69f, 0.65f, 0.06f), 0.01f, withA(col(0xFF5A1410), a))
+                rr(rect(2.30f, 0.69f, 0.65f * (s.sportResponse / 20f).coerceIn(0f, 1f), 0.06f), 0.01f, withA(redc, a))
+                text("SPORT RESPONSE  ${kotlin.math.ceil(s.sportResponse).toInt()} s", 2.625f, 0.72f, 0.032f, wc, Fonts.dinCondBold)
+            }
         }
     }
     lamp(Icons.K.TURN_L, 1.27f, 0.1f, 0.035f, GREENW, on = L_NONE); lamp(Icons.K.TURN_R, 2.03f, 0.1f, 0.035f, GREENW, on = L_NONE)
@@ -524,8 +532,18 @@ fun bugattiChiron(spec: VehicleSpec): Design = Design(3.0f).apply {
         if (rt.b > 0f) {
             val a = rt.b
             val m = s.modeName.ifEmpty { "EB" }
-            text(m, 2.2f, 0.2f, if (rt.modeAge < 2f) 0.055f else 0.04f, withA(white, a), Fonts.dinCondBold, android.graphics.Paint.Align.LEFT)
-            if (s.speed < 200f) {
+            val key = s.modeSummary.contains("SPEED KEY")
+            val top = m == "TOP SPEED"
+            // programme courant ; TOP SPEED en bleu avec sa limite (dossier de presse : 420 km/h, sinon 380)
+            text(m, 2.2f, 0.2f, if (rt.modeAge < 2f) 0.055f else 0.04f, withA(if (top) blue else white, a), Fonts.dinCondBold, android.graphics.Paint.Align.LEFT)
+            text(if (top) "v max 420 km/h" else "v max 380 km/h", 2.2f, 0.26f, 0.026f, withA(col(0xFF8A96AA), a), Fonts.din, android.graphics.Paint.Align.LEFT)
+            if (key) {
+                // témoin de la seconde clé (pictogramme et libellé : hyp.)
+                rr(rect(2.58f, 0.155f, 0.14f, 0.05f), 0.012f, withA(col(0xFF0E2A5C), a))
+                text("SPEED KEY", 2.65f, 0.19f, 0.026f, withA(blue, a), Fonts.dinCondBold)
+            }
+            // « plus la Chiron roule vite, plus la présentation se simplifie » (dossier de presse)
+            if (s.speed < 200f && !top) {
                 text("Réglages", 2.2f, 0.4f, 0.04f, withA(white, a), Fonts.din, android.graphics.Paint.Align.LEFT)
                 for ((i, t) in listOf("Véhicule", "Appareils", "Audio").withIndex()) {
                     rr(rect(2.2f, 0.47f + i * 0.08f, 0.03f, 0.03f), 0.004f, withA(col(0xFF5A6478), a))
