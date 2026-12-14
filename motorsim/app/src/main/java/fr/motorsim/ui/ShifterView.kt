@@ -111,6 +111,7 @@ class ShifterView(ctx: Context, private val spec: VehicleSpec, private val tryGe
     // ------------------------------------------------------------------ rendu
     private val M = fr.motorsim.ui.material.Materials
     private var bg: android.graphics.Bitmap? = null
+    private var sx = 0f; private var sy = 0f; private var vx = 0f; private var vy = 0f; private var lastT = 0L
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
@@ -121,7 +122,24 @@ class ShifterView(ctx: Context, private val spec: VehicleSpec, private val tryGe
         val W = width.toFloat(); val H = height.toFloat()
         bg?.let { c.drawBitmap(it, 0f, 0f, null) }
         if (solex) { drawSolex(c, W, H); return }
-        val kx = colX(gx); val ky = rowY(gy)
+        // levier affiché : suit la main avec l'inertie du pommeau ; relâché au point mort, le ressort de
+        // rappel le recentre dans le plan 3-4 avec un léger dépassement ; l'enclenchement « claque » au cran
+        val now = android.os.SystemClock.uptimeMillis()
+        val first = lastT == 0L
+        val dt = if (first) 0f else ((now - lastT) / 1000f).coerceIn(0f, 0.05f); lastT = now
+        if (first) { sx = gx; sy = gy; vx = 0f; vy = 0f } else if (dt > 0f) {
+            // en main : suivi ferme ; relâché : ressort de rappel latéral (léger dépassement), axe avant/arrière amorti
+            val k = if (dragging) 2600f else 520f
+            val cx = 2f * kotlin.math.sqrt(k) * (if (dragging) 0.9f else 0.55f); val cy = 2f * kotlin.math.sqrt(k) * 0.9f
+            val n = 4; val h = dt / n
+            repeat(n) {
+                vx += ((gx - sx) * k - vx * cx) * h; sx += vx * h
+                vy += ((gy - sy) * k - vy * cy) * h; sy += vy * h
+                if (sy > 1f) { sy = 1f; vy = -vy * 0.25f }; if (sy < -1f) { sy = -1f; vy = -vy * 0.25f }
+            }
+        }
+        if (abs(gx - sx) + abs(gy - sy) > 0.002f || abs(vx) + abs(vy) > 0.02f) postInvalidateOnAnimation()
+        val kx = colX(sx); val ky = rowY(sy)
         val r = W * 0.15f * cs.knobSize
         when {
             cs.gate -> drawGateStem(c, kx, ky, r)

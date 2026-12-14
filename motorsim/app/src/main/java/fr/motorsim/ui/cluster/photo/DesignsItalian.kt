@@ -87,7 +87,7 @@ fun ferrariF40(spec: VehicleSpec): Design = Design(2.9f).apply {
         }
     }
     alwaysLit = false
-    startup = Startup(lampTest = 2f, lightFade = 0.12f, sweep = 0f, gaugeTau = 1.6f)
+    startup = Startup(lampTest = 2f, lightFade = 0.12f, sweep = 0f, stepper = false, crankDim = 0.35f, gaugeTau = 1.6f)
 }
 
 /**
@@ -142,7 +142,7 @@ fun ferrariTestarossa(spec: VehicleSpec): Design = Design(2.9f).apply {
     lampRow(0.85f, 0.45f, 0.08f, 0.04f, Triple(Icons.K.TURN_L, GREENW, L_NONE), Triple(Icons.K.HIGHBEAM, BLUEW, L_NONE), Triple(Icons.K.BRAKE, REDW, L_BRAKE))
     lampRow(0.85f, 2.13f, 0.08f, 0.04f, Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.TURN_R, GREENW, L_NONE))
     alwaysLit = false
-    startup = Startup(lampTest = 2f, lightFade = 0.12f, gaugeTau = 1.8f)
+    startup = Startup(lampTest = 2f, lightFade = 0.12f, stepper = false, crankDim = 0.35f, gaugeTau = 1.8f)
 }
 
 /**
@@ -202,7 +202,7 @@ fun ferrariV12V8(spec: VehicleSpec, f812: Boolean): Design = Design(3.1f).apply 
     }
     lampRow(0.1f, 1.22f, 0.66f, 0.035f, Triple(Icons.K.TURN_L, GREENW, L_NONE), Triple(Icons.K.TURN_R, GREENW, L_NONE))
     lampRow(0.92f, 1.37f, 0.09f, 0.035f, Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.BRAKE, REDW, L_BRAKE))
-    startup = Startup(lampTest = 2.5f, lightFade = 0.6f, gaugeTau = 0.5f)
+    startup = Startup(lampTest = 2.5f, lightFade = 0.6f, gaugeTau = 0.5f, milAfterStart = if (f812) 0f else 25f)
 }
 
 /**
@@ -296,7 +296,7 @@ fun lanciaDelta(spec: VehicleSpec): Design = Design(2.9f).apply {
     lampRow(0.5f, 1.31f, 0.09f, 0.04f, Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.BRAKE, REDW, L_BRAKE))
     lamp(Icons.K.TURN_L, 0.55f - 0.12f, 0.5f + 0.25f, 0.04f, GREENW, on = L_NONE); lamp(Icons.K.TURN_R, 0.55f + 0.12f, 0.5f + 0.25f, 0.04f, GREENW, on = L_NONE)
     alwaysLit = false
-    startup = Startup(lampTest = 2.5f, lightFade = 0.12f, gaugeTau = 1.6f)
+    startup = Startup(lampTest = 2.5f, lightFade = 0.12f, stepper = false, crankDim = 0.35f, gaugeTau = 1.6f)
 }
 
 /**
@@ -349,5 +349,5 @@ fun fiat500(spec: VehicleSpec): Design = Design(1.3f).apply {
     }
     lamp(Icons.K.TURN_L, cx - 0.12f, cy + 0.33f, 0.035f, GREENW, on = L_NONE); lamp(Icons.K.TURN_R, cx + 0.12f, cy + 0.33f, 0.035f, GREENW, on = L_NONE)
     lampRow(0.92f, cx - 0.12f, 0.08f, 0.03f, Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BRAKE, REDW, L_BRAKE))
-    startup = Startup(lampTest = 3f, lightFade = 0.4f, gaugeTau = 0.8f)
+    startup = Startup(lampTest = 3f, lightFade = 0.4f, stepper = false, crankDim = 0.4f, gaugeTau = 0.8f)
 }

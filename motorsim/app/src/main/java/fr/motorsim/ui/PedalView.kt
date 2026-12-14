@@ -27,7 +27,7 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
 
     /** Description d'une pédale : x/w/h relatifs à la vue, y = position du haut du patin. */
     class Pedal(val role: Int, val x: Float, val y: Float, val w: Float, val h: Float, val mat: Mat, val pattern: Pattern,
-                val hinge: Hinge, val taper: Float, val corner: Float, val label: String) { var value = 0f }
+                val hinge: Hinge, val taper: Float, val corner: Float, val label: String) { var value = 0f; var shown = 0f; var vel = 0f }
 
     companion object { const val CLUTCH = 0; const val BRAKE = 1; const val THROTTLE = 2 }
 
@@ -149,6 +149,7 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
     private val sc = fr.motorsim.ui.material.Scene3D()
     private var aspect = 1f
     private var bg: android.graphics.Bitmap? = null
+    private var lastT = 0L
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
@@ -174,6 +175,25 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
     override fun onDraw(c: Canvas) {
         val W = width.toFloat(); val H = height.toFloat()
         bg?.let { c.drawBitmap(it, 0f, 0f, null) } ?: run { p.color = 0xFF050506.toInt(); c.drawRect(0f, 0f, W, H, p) }
+        // position affichée : le pied enfonce presque sans retard ; relâchée, la pédale remonte sous son
+        // ressort et vient frapper sa butée haute (petit rebond)
+        val now = android.os.SystemClock.uptimeMillis()
+        val first = lastT == 0L
+        val dt = if (first) 0f else ((now - lastT) / 1000f).coerceIn(0f, 0.05f); lastT = now
+        var moving = false
+        for (pd in pedals) {
+            if (first) { pd.shown = pd.value; pd.vel = 0f; continue }
+            if (dt <= 0f) { moving = true; continue }
+            val press = pd.value > pd.shown
+            val k = if (press) 3000f else 1500f; val cd = 2f * kotlin.math.sqrt(k) * (if (press) 1f else 0.75f)
+            val n = 4; val h = dt / n
+            repeat(n) {
+                pd.vel += ((pd.value - pd.shown) * k - pd.vel * cd) * h; pd.shown += pd.vel * h
+                if (pd.shown < 0f) { pd.shown = 0f; pd.vel = -pd.vel * 0.18f }
+            }
+            if (kotlin.math.abs(pd.value - pd.shown) > 0.002f || kotlin.math.abs(pd.vel) > 0.02f) moving = true
+        }
+        if (moving) postInvalidateOnAnimation()
         if (solex) { for (pd in pedals) drawLever(c, pd, W, H); return }
         for (pd in pedals) drawPedal(c, pd, W, H)
     }
@@ -191,7 +211,7 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
     }
 
     private fun drawPedal(c: Canvas, pd: Pedal, W: Float, H: Float) {
-        val v = pd.value
+        val v = pd.shown
         val x0 = pd.x * aspect; val w = pd.w * aspect
         val y0 = pd.y; val h = pd.h
         val thick = 0.035f
@@ -319,8 +339,8 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
         val left = pd.role == BRAKE
         val px = if (left) (pd.x + pd.w) * W else pd.x * W; val py = pd.y * H + H * 0.07f
         val len = pd.w * W * 1.05f
-        val a0 = if (left) 168f else 12f; val a = a0 + (if (left) -1f else 1f) * (-14f * pd.value)
-        val ex = Kit.px(px, len, a); val ey = Kit.py(py + H * 0.12f, len, a) + H * 0.12f * (1 - pd.value) * 0.6f
+        val a0 = if (left) 168f else 12f; val a = a0 + (if (left) -1f else 1f) * (-14f * pd.shown)
+        val ex = Kit.px(px, len, a); val ey = Kit.py(py + H * 0.12f, len, a) + H * 0.12f * (1 - pd.shown) * 0.6f
         p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
         p.strokeWidth = H * 0.05f; p.color = 0x90000000.toInt(); c.drawLine(px, py + H * 0.04f, ex, ey + H * 0.04f, p)
         p.strokeWidth = H * 0.04f

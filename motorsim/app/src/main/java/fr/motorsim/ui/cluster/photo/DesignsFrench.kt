@@ -199,5 +199,5 @@ fun citroen2cv(spec: VehicleSpec): Design = Design(1.9f).apply {
     lamp(Icons.K.BATTERY, 1.45f, 0.2f, 0.05f, REDW, on = L_BATT)
     lamp(Icons.K.OIL, 1.45f, 0.34f, 0.05f, REDW, on = L_OIL)
     alwaysLit = false; glass = 0.8f
-    startup = Startup(lampTest = 0f, lightFade = 0.1f, gaugeTau = 2.5f)
+    startup = Startup(lampTest = 0f, lightFade = 0.1f, stepper = false, crankDim = 0.4f, gaugeTau = 2.5f)
 }

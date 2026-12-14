@@ -21,7 +21,8 @@ enum class Q { RPM, SPEED, COOLANT, FUEL, OIL_T, OIL_P, BOOST, VOLT, NONE }
 enum class Bez { NONE, CHROME, SATIN, BLACK, GUN, PAINT }
 
 /** Mode d'éclairage des graduations : rétroéclairage (transmissif), lampes latérales (inondation) ou aucun. */
-enum class Light { TRANS, FLOOD }
+/** EMISSIVE : graduation virtuelle dessinée par un écran TFT (invisible écran éteint). */
+enum class Light { TRANS, FLOOD, EMISSIVE }
 
 /** Type de fond d'afficheur. */
 enum class ScreenKind { LCD_NEG, LCD_POS, DOT, TFT, VFD, NONE }
@@ -120,6 +121,21 @@ class Startup(
     var sweep: Float = 0f,
     var sweepDelay: Float = 0.25f,
     var gaugeTau: Float = 0.9f,
+    /** Entraînement des aiguilles : moteurs pas-à-pas (vitesse et accélération bornées, sans dépassement)
+     *  ou galvanomètre à noyau d'air / câble (ressort amorti, léger dépassement). */
+    var stepper: Boolean = true,
+    var slew: Float = 460f,          // °/s max (pas-à-pas)
+    var accel: Float = 3200f,        // °/s² max (pas-à-pas)
+    var airDamping: Float = 0.62f,   // taux d'amortissement (noyau d'air)
+    /** Recalage des pas-à-pas : l'aiguille passe sous le zéro contre la butée puis revient (degrés). */
+    var home: Float = 0f,
+    var sweepHold: Float = 0.12f,
+    /** Baisse d'éclairage quand le démarreur tire sur la batterie (ampoules ≈ 0,35, LED régulées ≈ 0,08). */
+    var crankDim: Float = 0.1f,
+    /** Voyant moteur maintenu après le démarrage (s). */
+    var milAfterStart: Float = 0f,
+    /** Durée supplémentaire du voyant d'airbag au-delà du test général (s). */
+    var airbagExtra: Float = 2.5f,
 )
 
 class Housing(
@@ -162,7 +178,9 @@ class Rt {
     var t = 0f                 // temps total
     var ignT = 0f              // s depuis le contact
     var offT = 99f             // s depuis la coupure
-    var b = 0f                 // rétroéclairage 0..1
+    var b = 0f                 // rétroéclairage 0..1 (tension comprise)
+    var bRaw = 0f
+    var dim = 1f               // facteur de tension (démarreur)
     var night = false
     var amb = 1f               // lumière ambiante (1 jour, ~0.1 nuit)
     var lampTest = false

@@ -61,6 +61,7 @@ class Ctx(val design: Design) {
                 Kit.mix(base, l, b * (if (rt.night) 1f else 0.16f))
             }
             Light.FLOOD -> shade(print, (rt.amb + b * flood * (if (rt.night) 0.9f else 0.25f)).coerceAtMost(1.1f))
+            Light.EMISSIVE -> Kit.withAlpha(lit ?: print, b)
         }
     }
 
@@ -146,7 +147,11 @@ class PhotoCluster(spec: VehicleSpec, private val d: Design) : ClusterRenderer(s
         rt.amb = if (s.night) 0.11f else 1f
         val wantLight = s.ignition && (d.alwaysLit || s.night)
         val fade = if (wantLight) dt / d.startup.lightFade.coerceAtLeast(0.02f) else -dt / 0.45f
-        rt.b = (rt.b + fade).coerceIn(0f, 1f)
+        rt.bRaw = (rt.bRaw + fade).coerceIn(0f, 1f)
+        // chute de tension au démarreur : l'éclairage baisse puis remonte quand l'alternateur charge
+        val dimT = if (s.cranking) 1f - d.startup.crankDim else 1f
+        rt.dim += (dimT - rt.dim) * min(1f, dt / (if (s.cranking) 0.07f else 0.25f))
+        rt.b = rt.bRaw * rt.dim
         rt.lampTest = s.ignition && rt.ignT < d.startup.lampTest
         if (s.mode != rt.mode) { if (rt.mode >= 0) rt.modeAge = 0f; rt.mode = s.mode } else rt.modeAge += dt
         if (s.gear != lastGear) { lastGear = s.gear; rt.gearAge = 0f } else rt.gearAge += dt
@@ -177,7 +182,7 @@ class PhotoCluster(spec: VehicleSpec, private val d: Design) : ClusterRenderer(s
         for (sc in d.screens) { val rr = ctx.rect(sc.x, sc.y, sc.w, sc.h); c.save(); c.clipRect(rr); sc.draw(ctx, rr); c.restore() }
         for (dr in d.drums) drum(dr, s)
         for (l in d.lamps) {
-            val on = (l.test && rt.lampTest) || (s.ignition && l.on(s, rt))
+            val on = (l.test && lampTesting(l, s)) || (s.ignition && l.on(s, rt))
             ctx.icon(l.k, l.x, l.y, l.size, if (on) l.color else Kit.withAlpha(Ctx.shade(0xFF26272B.toInt(), rt.amb), 0.22f), on)
         }
         for ((i, dl) in d.dials.withIndex()) dialDyn(dl, i, s, dt)
@@ -541,22 +546,85 @@ class PhotoCluster(spec: VehicleSpec, private val d: Design) : ClusterRenderer(s
         Q.NONE -> dl.min
     }
 
+    /**
+     * Autotest des voyants, échelonné comme sur les voitures : la plupart s'éteignent à la fin du test,
+     * l'airbag un peu plus tard, le voyant moteur (et EPC) reste allumé tant que le moteur ne tourne pas
+     * (contrôle d'ampoule OBD), éventuellement quelques secondes après le démarrage.
+     */
+    private fun lampTesting(l: Lamp, s: ClusterState): Boolean {
+        if (!s.ignition) return false
+        val st = d.startup
+        return when (l.k) {
+            Icons.K.AIRBAG -> rt.ignT < st.lampTest + st.airbagExtra
+            Icons.K.ENGINE, Icons.K.EPC -> rt.ignT < st.lampTest || !s.running || s.runTime < st.milAfterStart
+            else -> rt.lampTest
+        }
+    }
+
+    private val drive = FloatArray(d.dials.size) { Float.NaN }
+    private val driveV = FloatArray(d.dials.size)
+
+    /** Moteur pas-à-pas : profil trapézoïdal (accélération puis freinage bornés), arrêt net sans rebond. */
+    private fun stepTo(i: Int, target: Float, dt: Float): Float {
+        val st = d.startup
+        var pos = drive[i]; var v = driveV[i]
+        val n = 4; val h = dt / n
+        repeat(n) {
+            val e = target - pos
+            val vWant = kotlin.math.sign(e) * min(st.slew, kotlin.math.sqrt(2f * st.accel * kotlin.math.abs(e) * 0.9f))
+            val dv = (vWant - v).coerceIn(-st.accel * h, st.accel * h)
+            v += dv; pos += v * h
+            if (kotlin.math.abs(target - pos) < 0.04f && kotlin.math.abs(v) < 8f) { pos = target; v = 0f }
+        }
+        drive[i] = pos; driveV[i] = v
+        return pos
+    }
+
+    /** Galvanomètre à noyau d'air / câble : ressort amorti (sous-amorti) avec petite inertie. */
+    private fun airTo(i: Int, target: Float, dt: Float, k: Float): Float {
+        val c = 2f * kotlin.math.sqrt(k) * d.startup.airDamping
+        var pos = drive[i]; var v = driveV[i]
+        val n = 6; val h = dt / n
+        repeat(n) { val a = k * (target - pos) - c * v; v += a * h; pos += v * h }
+        drive[i] = pos; driveV[i] = v
+        return pos
+    }
+
     private fun dialDyn(dl: Dial, i: Int, s: ClusterState, dt: Float) {
         val st = d.startup
         val powered = s.ignition || dl.mechanical
-        var target = if (powered) valueOf(dl, s) else (if (dl.restAt.isNaN()) dl.min else dl.restAt)
-        if (st.sweep > 0f && dl.sweeps && s.ignition) {
-            val tt = rt.ignT - st.sweepDelay
-            if (tt in 0f..st.sweep) target = dl.min + (dl.max - dl.min) * Kit.sweep(tt, st.sweep)
-        }
+        val rest = if (dl.restAt.isNaN()) dl.min else dl.restAt
+        var target = if (powered) valueOf(dl, s) else rest
         target = target.coerceIn(min(dl.min, dl.max) - (dl.max - dl.min) * 0.02f, max(dl.min, dl.max) * 1.02f)
         val slow = dl.q == Q.COOLANT || dl.q == Q.FUEL || dl.q == Q.OIL_T
-        val v = if (slow && st.gaugeTau > 0f) {
-            if (smooth[i].isNaN()) smooth[i] = if (dl.restAt.isNaN()) dl.min else dl.restAt
-            smooth[i] += (target - smooth[i]) * (1f - exp(-dt / st.gaugeTau)); smooth[i]
-        } else needles[i].update(target, dt)
+        if (slow && st.gaugeTau > 0f) {
+            if (smooth[i].isNaN()) smooth[i] = rest
+            smooth[i] += (target - smooth[i]) * (1f - exp(-dt / st.gaugeTau)); target = smooth[i]
+        }
+        var ang = dl.ang(target)
+        val a0 = dl.ang(dl.min); val dir = if (dl.sweep >= 0f) 1f else -1f
+        // balayage d'autotest : montée en butée haute, court maintien, retour (pas-à-pas)
+        if (st.sweep > 0f && dl.sweeps && s.ignition) {
+            val tt = rt.ignT - st.sweepDelay
+            val up = st.sweep * 0.5f
+            if (tt in 0f..(up + st.sweepHold)) ang = dl.ang(dl.max)
+            else if (tt in 0f..(st.sweep + st.sweepHold)) ang = a0
+        }
+        // recalage des pas-à-pas : passage sous le zéro contre la butée à la mise du contact et à la coupure
+        if (st.home > 0f && st.stepper && !dl.mechanical && !dl.inset) {
+            if ((s.ignition && rt.ignT < 0.32f) || (!s.ignition && rt.offT in 0.9f..1.25f)) ang = a0 - dir * st.home
+        }
+        if (drive[i].isNaN()) { drive[i] = dl.ang(rest); driveV[i] = 0f }
+        val deg = when {
+            dl.mechanical && !st.stepper -> {   // câble : flottement de l'aimant entraîné
+                val wob = if (target > dl.min + 1f) (sin(rt.t * 9.3f) * 0.5f + sin(rt.t * 23.7f) * 0.35f) * 0.9f else 0f
+                airTo(i, ang + wob, dt, dl.needle.stiffness)
+            }
+            st.stepper -> stepTo(i, ang, dt)
+            else -> airTo(i, ang, dt, dl.needle.stiffness)
+        }
         dl.dyn?.invoke(ctx, dl)
-        drawNeedle(dl, dl.ang(v))
+        drawNeedle(dl, deg)
         drawHub(dl)
         dl.top?.invoke(ctx, dl)
     }
@@ -578,6 +646,13 @@ class PhotoCluster(spec: VehicleSpec, private val d: Design) : ClusterRenderer(s
         }
         nm.reset(); nm.setRotate(deg); nm.postTranslate(cx, cy)
         val path = Path(body).apply { transform(nm) }
+        if (dl.light == Light.EMISSIVE) {   // aiguille virtuelle : pixels de l'écran, sans relief ni ombre
+            if (rt.b <= 0f) return
+            p.shader = null; p.style = Paint.Style.FILL; p.color = 0
+            p.setShadowLayer(R * 0.04f, 0f, 0f, Kit.withAlpha(n.color, rt.b * 0.7f)); c.drawPath(path, p); p.clearShadowLayer()
+            p.color = Kit.withAlpha(n.color, rt.b); c.drawPath(path, p)
+            return
+        }
         // ombre portée sur le cadran : décalée vers le bas (lumière zénithale), floue selon la hauteur de l'aiguille
         p.style = Paint.Style.FILL; p.shader = null; p.color = 0x00000000
         val hh = n.height * R

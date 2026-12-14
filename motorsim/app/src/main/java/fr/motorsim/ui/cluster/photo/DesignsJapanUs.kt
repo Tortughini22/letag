@@ -208,7 +208,7 @@ fun toyotaSupra(spec: VehicleSpec): Design = Design(2.8f).apply {
         if (rt.b > 0f) text(km(s.odometer), sp.cx, sp.cy + 0.16f, 0.033f, withA(col(0xFFB0F8C0), rt.b), Fonts.lcd) }
     lampRow(0.93f, 1.15f, 0.1f, 0.035f, Triple(Icons.K.TURN_L, GREENW, L_NONE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL),
         Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.TURN_R, GREENW, L_NONE))
-    startup = Startup(lampTest = 3f, lightFade = 0.2f, gaugeTau = 1.2f)
+    startup = Startup(lampTest = 3f, lightFade = 0.2f, stepper = false, crankDim = 0.35f, gaugeTau = 1.2f)
 }
 
 /**
@@ -323,7 +323,7 @@ fun dodgeViper(spec: VehicleSpec): Design = Design(3.3f).apply {
     }
     lampRow(0.93f, 0.75f, 0.12f, 0.035f, Triple(Icons.K.TURN_L, GREENW, L_NONE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL),
         Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.TURN_R, GREENW, L_NONE))
-    startup = Startup(lampTest = 3f, lightFade = 0.2f, gaugeTau = 1f)
+    startup = Startup(lampTest = 3f, lightFade = 0.2f, stepper = false, crankDim = 0.35f, gaugeTau = 1f)
 }
 
 /**
@@ -345,7 +345,7 @@ fun mustangS550(spec: VehicleSpec): Design = Design(3.0f).apply {
         }
     }
     fun virt(d: Dial) = d.apply {
-        face = 0; print = white; lit = white; redCol = redc; inset = true; bezel = Bez.NONE; tube = 0f; lens = 0f
+        face = 0; print = white; lit = white; redCol = redc; inset = true; bezel = Bez.NONE; tube = 0f; lens = 0f; light = Light.EMISSIVE
         needle(white, len = 1.0f, tail = -0.55f, w0 = 0.03f, w1 = 0.015f, tailW = 0.04f, height = 0.01f); hub(0f, HubKind.NONE)
         dyn = { dd -> if (rt.b > 0f) {
             val v = if (dd.q == Q.RPM) s.rpm / 1000f else s.speed

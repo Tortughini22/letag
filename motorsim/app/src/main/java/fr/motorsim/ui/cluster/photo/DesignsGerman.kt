@@ -213,7 +213,7 @@ fun mercedesC63(spec: VehicleSpec): Design = Design(2.9f).apply {
     lamp(Icons.K.TURN_L, 1.1f, 0.88f, 0.04f, GREENW, on = L_NONE); lamp(Icons.K.TURN_R, 1.8f, 0.88f, 0.04f, GREENW, on = L_NONE)
     lampRow(0.84f, 0.47f, 0.08f, 0.04f, Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.ABS, AMBER, L_NONE))
     lampRow(0.84f, 2.13f, 0.08f, 0.04f, Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.ESP, AMBER, L_NONE))
-    startup = Startup(lampTest = 2.5f, lightFade = 0.6f, sweep = 0f, gaugeTau = 0.7f)
+    startup = Startup(lampTest = 2.5f, lightFade = 0.6f, sweep = 0f, home = 4f, gaugeTau = 0.7f)
 }
 
 /**
@@ -372,7 +372,7 @@ fun porsche992(spec: VehicleSpec, gt3: Boolean): Design = Design(3.3f).apply {
     }
     lamp(Icons.K.TURN_L, 1.27f, 0.1f, 0.035f, GREENW, on = L_NONE); lamp(Icons.K.TURN_R, 2.03f, 0.1f, 0.035f, GREENW, on = L_NONE)
     lampRow(0.92f, 1.4f, 0.085f, 0.035f, Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.ESP, AMBER, L_NONE))
-    startup = Startup(lampTest = 2.5f, lightFade = 0.8f, sweep = 0f, gaugeTau = 0.6f)
+    startup = Startup(lampTest = 2.5f, lightFade = 0.8f, sweep = 1.9f, sweepDelay = 0.35f, gaugeTau = 0.6f)
 }
 
 /**
@@ -554,7 +554,7 @@ fun audiRs3(spec: VehicleSpec): Design = Design(2.9f).apply {
         kind = Materials.Kind.PLASTIC_GRAIN, tint = col(0xFF151517), texScale = 0.4f, plate = col(0xFF030304), visor = 0.12f)
     val shiftFrom = spec.engine.redlineRpm / 1000f - 1.6f
     fun tach(d: Dial) = d.apply {
-        face = 0; print = white; lit = white; redCol = redc; inset = true; bezel = Bez.NONE; tube = 0f; lens = 0f
+        face = 0; print = white; lit = white; redCol = redc; inset = true; bezel = Bez.NONE; tube = 0f; lens = 0f; light = Light.EMISSIVE
         max = 8f; a0 = 140f; sweep = 260f; red = spec.engine.redlineRpm / 1000f
         ticks += Tick(1f, 0.86f, 1f, 0.02f); ticks += Tick(0.5f, 0.92f, 1f, 0.012f); ticks += Tick(0.1f, 0.96f, 1f, 0.005f)
         needle(redc, len = 1.0f, tail = -0.62f, w0 = 0.025f, w1 = 0.012f, tailW = 0.04f, height = 0.01f); hub(0f, HubKind.NONE)

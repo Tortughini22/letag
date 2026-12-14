@@ -15,7 +15,7 @@ MotorSim est une application Android hors ligne qui simule **le moteur, l'embray
 
 ## Installer
 
-- **APK prêt à installer** : `dist/MotorSim-0.5.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
+- **APK prêt à installer** : `dist/MotorSim-0.6.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
 - **Compilé par GitHub Actions** : le workflow `.github/workflows/motorsim-apk.yml` lance les tests puis produit l'APK à chaque push qui touche `motorsim/`. L'APK est dans l'onglet *Actions* → l'exécution → *Artifacts* → `motorsim-apk`.
 
 ## Compiler soi-même
@@ -93,6 +93,49 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle (voir « Ce qui est vérifié, ce qui est supposé, véhicule par véhicule »).
 
+## Animations V9 : recherches en ligne et comportement physique
+
+Ce qui a changé dans la version 0.6.0. J'ai cherché sur internet des descriptions écrites des séquences de démarrage (dossiers de presse, manuels d'atelier, bulletins techniques, forums de propriétaires). **Je ne peux pas regarder de vidéos** : je n'ai retenu que des textes, et ils sont rares. Quand rien n'était trouvé, je n'ai pas inventé de séquence « signature » : le combiné garde un allumage sobre (rétroéclairage, autotest des voyants).
+
+### Séquences appuyées sur une source
+
+| Véhicule | Ce qui est animé | Source et degré de confiance |
+|---|---|---|
+| Lexus LFA | Au contact, le tachymètre numérique s'allume et l'indicateur de rapport clignote, avec la couronne du compte-tours éteinte. Quand on actionne les palettes, les index s'allument un par un de 0 à 10 et l'aiguille s'illumine. L'ancien coulissement de la bague et le balayage d'aiguille, qui étaient inventés, sont supprimés. | [Dossier de presse Lexus LFA (2009)](https://prensa.lexusauto.es/wp-content/uploads/2009/10/Dossier%20Lexus_LFA%20ingles.pdf) : séquence décrite en toutes lettres. **Durées estimées.** Choix de l'appli, non documenté : si on démarre sans toucher aux palettes, l'éveil se fait 0,8 s après la mise en route. |
+| Mercedes C63 AMG (W204) | Recalage des moteurs pas-à-pas : à la mise du contact puis à la coupure, les aiguilles passent quelques degrés sous le zéro, contre la butée, puis reviennent. | Témoignages de propriétaires ([mbworld.org](https://mbworld.org/forums/c63-amg-w204/848224-c63-speedometer-needole-noise-when-turning-off-car.html), [W204](https://mbworld.org/forums/c-class-w204/241307-somwthing-i-found-about-speed-needle-today.html)). Source de forum, **amplitude (4°) estimée**. |
+| Ferrari 458 Speciale | Le voyant moteur reste allumé environ 25 s après le démarrage. | Propriétaires sur [FerrariChat](https://www.ferrarichat.com/forum/posts/150217075) (« reste 20–30 s sur toutes les 458 »). Source de forum. |
+| BMW M5 (E60) | Aiguilles sur moteurs pas-à-pas ; contrôle avant départ : les principaux voyants s'allument brièvement au contact. **Pas de balayage**, aucune source n'en décrit. | [Manuel d'atelier BMW E60 M5, combiné](https://workshop-manuals.com/bmw/5_series_e60/m5_s85_sal/6_si_techniques/62__instruments/3_sbt__instrument_cluster_e60_e61_e63_e64_e70/). |
+| Peugeot 208 (2012) | Balayage des aiguilles au contact (existait déjà). | Témoignages de propriétaires sur [forum-peugeot.com](https://www.forum-peugeot.com/Forum/threads/animation-compteurs-au-d%C3%A9marrage.26443/latest), qui indiquent que le balayage n'apparaît pas sur toutes les versions. |
+| Porsche 911 (992) Turbo S / GT3 RS | Autotest du compte-tours analogique : montée en butée, court maintien, retour. | **Déduction, pas confirmation.** Un [bulletin Porsche](https://static.nhtsa.gov/odi/tsbs/2024/MC-11001074-0001.pdf) parle d'un « autotest habituel du combiné » avec les aiguilles, mais pour un autre modèle (Macan). Rien ne le confirme pour la 992. |
+
+**Correction :** l'Audi RS 3 (8V, 2017–2020) a un virtual cockpit. J'avais d'abord ajouté un balayage en m'appuyant sur un [bulletin Audi](https://static.nhtsa.gov/odi/tsbs/2016/MC-10118352-9999.pdf) qui concerne les aiguilles **analogiques** de la S3. Ce bulletin ne s'applique pas à un écran : le balayage a été retiré. Défaut constaté au passage et corrigé : les graduations et l'aiguille virtuelles de la RS 3 et de la Mustang S550 numérique restaient visibles écran éteint. Elles sont maintenant des pixels de l'écran (mode `EMISSIVE`) : invisibles éteintes, sans relief ni ombre portée.
+
+**Recherches restées sans résultat écrit exploitable :** Nissan 350Z, Mazda RX-8, Subaru Impreza STI (GD), Honda S2000, Bugatti Chiron, Ferrari 458 (balayage), Lamborghini Aventador et Huracán, Ford Mustang S550, Nissan Skyline R34 (un écran d'accueil « GT-R » est mentionné sans description). Pour ces modèles, aucune animation n'a été ajoutée sur la foi d'une supposition.
+
+### Comportement physique, tous combinés (principes généraux, non mesurés)
+
+- **Aiguilles à moteur pas-à-pas** (combinés électroniques récents) : profil trapézoïdal, avec une accélération et une vitesse bornées (3 200 °/s², 460 °/s) et un arrêt net sans rebond. Avant, c'était un ressort amorti identique pour toutes les voitures.
+- **Galvanomètres à noyau d'air et compteurs à câble** (2CV, Fiat 500, F40, Testarossa, Delta, Supra Mk4, Viper) : ressort sous-amorti, donc léger dépassement. Le compteur à câble de la 2CV flotte un peu en roulant.
+- **Chute de tension au démarreur** : l'éclairage baisse pendant le lancement. La baisse est forte avec des ampoules (≈ 35–40 %) et faible avec des LED régulées (≈ 10 %), puis l'éclairage remonte. Les valeurs sont estimées.
+- **Voyants échelonnés** : la plupart s'éteignent à la fin de l'autotest. L'airbag reste allumé 2,5 s de plus. Le voyant moteur reste allumé tant que le moteur ne tourne pas, comme le prévoit le contrôle d'ampoule OBD. Le voyant de charge s'éteint 0,2 s après le démarrage, celui de pression d'huile 0,45 s après (montée en pression). Les durées sont estimées.
+
+### Commandes
+
+- **Levier** : le pommeau suit la main avec un peu d'inertie. Relâché au point mort, le ressort de rappel le recentre dans le plan 3-4 avec un léger dépassement latéral.
+- **Clé** : rotation amortie. Relâchée en position DÉMARRAGE, elle revient d'un coup sec sur MARCHE sous l'effet du ressort.
+- **Palettes** : la lame vient frapper sa butée avec un petit rebond, puis revient sous l'effet du ressort.
+- **Pédales** : enfoncées sans retard. Relâchées, elles remontent et rebondissent légèrement sur la butée haute. Seul l'affichage est animé : la commande envoyée au moteur reste instantanée.
+- **Frein à main à levier ou à tirette** : il monte cran par cran (crémaillère à 7 crans) et redescend d'un trait au desserrage.
+- **Frein de parking électrique** : le serrage prend environ 1 s, le témoin clignote pendant la manœuvre et le texte affiche « Serrage… » puis « Desserrage… ». Ce comportement est courant mais ses durées sont supposées.
+- **Défaut corrigé** : la poignée de la tirette de la 2CV et le boîtier du frein électrique étaient invisibles. Le dégradé était peint avec une couleur de base transparente.
+
+### Vérification réellement effectuée (V9)
+
+- Rendus Robolectric (moteur Skia natif) des séquences de démarrage des 32 combinés « photo » et des combinés LFA, Huracán et Aventador. J'ai examiné image par image la RS 3, la C63, la 992, la F40 et la LFA (éveil de 5,3 à 6,5 s).
+- Pellicules d'animation des commandes, une image toutes les 50 ms (test `VisualTest.controlAnims`), examinées pour la Golf R32, la 2CV, la 458 et la M5.
+- Vidéos de démarrage régénérées dans `docs/demarrages/`. Le scénario attend maintenant la fin de l'autotest avant de lancer le démarreur.
+- **Toujours rien n'a été testé sur un téléphone.** La fluidité des ressorts (60 i/s, `postInvalidateOnAnimation`) n'a pas été mesurée sur appareil.
+
 ## Refonte V8 : tout le catalogue — combinés, commandes, catalogue
 
 Ce qui a changé dans la version 0.5.0 :
@@ -105,7 +148,7 @@ Ce qui a changé dans la version 0.5.0 :
   - polices libres (OFL) choisies par style : DIN condensé, Michroma, Oswald, Saira…, totaliseurs à tambours, afficheurs LCD positifs/négatifs, matrices de points, TFT ;
   - matières de la visière (cuir surpiqué, feutre, aluminium brossé, plastique grainé), ombres de contact ;
   - **mode nuit** (bouton « Feux » dans le simulateur) : rétroéclairage transmissif ou éclairage par ampoules (F40, Testarossa, 2CV, Delta : seulement feux allumés), halo des chiffres.
-- **Animations au contact.** Je n'ai trouvé de description fiable de la séquence d'allumage que pour quelques modèles. Par défaut, **aucun balayage d'aiguilles n'est inventé** : le contact déclenche l'autotest des témoins puis la montée progressive du rétroéclairage ; les jauges lentes (eau, essence, huile) montent avec leur inertie. Comportements documentés reproduits : zone rouge variable de la M5 E60 selon la température d'huile, compte-tours à 85 barres de la S2000 qui clignote au régime maxi, segments de passage de rapport de l'Audi RS 3, compteur 500 km/h de la Chiron dont les écrans s'épurent avec la vitesse, écran droit de la 458 Speciale réservé à la vitesse. La LFA garde son animation dédiée.
+- **Animations au contact.** Je n'ai trouvé de description fiable de la séquence d'allumage que pour quelques modèles. Par défaut, **aucun balayage d'aiguilles n'est inventé** : le contact déclenche l'autotest des témoins puis la montée progressive du rétroéclairage ; les jauges lentes (eau, essence, huile) montent avec leur inertie. Comportements documentés reproduits : zone rouge variable de la M5 E60 selon la température d'huile, compte-tours à 85 barres de la S2000 qui clignote au régime maxi, segments de passage de rapport de l'Audi RS 3, compteur 500 km/h de la Chiron dont les écrans s'épurent avec la vitesse, écran droit de la 458 Speciale réservé à la vitesse. La LFA garde son animation dédiée. *(V9 : séquences complétées et sourcées, voir « Animations V9 ».)*
 - **Commandes propres à chaque véhicule** (`ui/ControlStyles.kt`) :
   - levier : pommeau (sphère aluminium tourné, cuir surpiqué, cuir et calotte aluminium, bakélite noire, bois), bague de marche arrière, schéma de grille gravé (rétroéclairé la nuit sur la BMW) ;
   - soufflet en cuir dont les plis se tassent du côté où penche le levier et se tendent de l'autre, coutures des quatre panneaux ; grille ouverte chromée des Ferrari F40 et Testarossa ; levier « parapluie » et soufflet en accordéon de la 2CV ; levier haut placé de la Civic EP3 ;

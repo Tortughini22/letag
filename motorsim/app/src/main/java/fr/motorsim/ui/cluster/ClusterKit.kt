@@ -187,5 +187,6 @@ object Kit {
         return if (x < 0.5f) easeInOut(x * 2f) else easeInOut((1f - x) * 2f)
     }
     fun easeInOut(x: Float) = (1f - cos(x * PI.toFloat())) / 2f
+    fun smooth(x: Float): Float { val t = x.coerceIn(0f, 1f); return t * t * (3f - 2f * t) }
     fun decay(t: Float, k: Float) = exp(-t * k)
 }

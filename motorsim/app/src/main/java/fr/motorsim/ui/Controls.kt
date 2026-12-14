@@ -34,7 +34,7 @@ class PaddleView(ctx: Context, private val spec: VehicleSpec, val right: Boolean
 
     // ------------------------------------------------------------------ rendu 3D
     private val sc = fr.motorsim.ui.material.Scene3D()
-    private var anim = 0f
+    private var anim = 0f; private var animV = 0f
     private var last = 0L
     private val lambo = spec.ui.shifter.str("style") == "paddles_lambo"
     private val cs = ControlStyles.of(spec)
@@ -53,9 +53,19 @@ class PaddleView(ctx: Context, private val spec: VehicleSpec, val right: Boolean
      */
     override fun onDraw(c: Canvas) {
         val now = android.os.SystemClock.uptimeMillis()
-        val dt = if (last == 0L) 0f else ((now - last) / 1000f).coerceIn(0f, 0.05f); last = now
+        val first = last == 0L
+        val dt = if (first) 0f else ((now - last) / 1000f).coerceIn(0f, 0.05f); last = now
+        // lame sur ressort de rappel : course rapide, choc sur la butée (petit rebond), retour élastique
         val target = if (pressed) 1f else 0f
-        anim += (target - anim) * (if (dt == 0f) 1f else (dt * 28f).coerceAtMost(1f))
+        if (first) { anim = target; animV = 0f } else if (dt > 0f) {
+            val n = 4; val h = dt / n
+            repeat(n) {
+                animV += ((target - anim) * 1100f - animV * 34f) * h; anim += animV * h
+                if (anim > 1f) { anim = 1f; animV = -animV * 0.28f }
+                if (anim < 0f) { anim = 0f; animV = -animV * 0.22f }
+            }
+        }
+        if (kotlin.math.abs(target - anim) > 0.002f || kotlin.math.abs(animV) > 0.05f) postInvalidateOnAnimation()
         val W = width.toFloat(); val H = height.toFloat(); val asp = W / H
         val d = if (right) -1f else 1f        // direction vers la colonne
         val xin = if (right) asp * 0.12f else asp * 0.88f     // bord intérieur (pivot)
@@ -242,6 +252,7 @@ class IgnitionView(ctx: Context, private val spec: VehicleSpec, private val list
     private var swing = 0f; private var swingV = 0f; private var lastAngle = 0f
     private var crankPhase = 0f
     private var on = false; private var cranking = false
+    private var keyV = 0f
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val M = fr.motorsim.ui.material.Materials
@@ -281,7 +292,13 @@ class IgnitionView(ctx: Context, private val spec: VehicleSpec, private val list
         val a = posAngles(); val n = a.size
         val target = if (!on) a[0] else if (cranking && kind == "key") a[n - 1] + 6f else a[if (n >= 4) n - 2 else 1]
         val prev = keyAngle
-        keyAngle += (target - keyAngle) * 0.3f; if (kotlin.math.abs(target - keyAngle) < 0.3f) keyAngle = target
+        // main qui tourne la clé : mouvement amorti ; relâchée en DÉMARRAGE, le ressort la renvoie sur
+        // MARCHE d'un coup sec avec un petit rebond contre le cran
+        val springBack = target < keyAngle - 2f && on
+        val k = if (springBack) 0.34f else 0.16f; val damp = if (springBack) 0.46f else 0.62f
+        keyV += (target - keyAngle) * k - keyV * damp
+        keyAngle += keyV
+        if (kotlin.math.abs(target - keyAngle) < 0.15f && kotlin.math.abs(keyV) < 0.15f) { keyAngle = target; keyV = 0f }
         // porte-clés : pendule entraîné par la rotation de la clé et les vibrations du moteur
         val run = listener.isRunning()
         swingV += -(swing) * 0.05f - swingV * 0.06f + (keyAngle - prev) * 0.25f + (if (run) (Math.random().toFloat() - 0.5f) * 0.9f else 0f) + (if (cranking) (Math.random().toFloat() - 0.5f) * 3f else 0f)
@@ -533,7 +550,7 @@ class HandbrakeView(ctx: Context, private val spec: VehicleSpec, private val onT
     private val cs = ControlStyles.of(spec)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-    private var anim = 1f; private var last = 0L
+    private var anim = 1f; private var raw = 1f; private var last = 0L
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -551,7 +568,9 @@ class HandbrakeView(ctx: Context, private val spec: VehicleSpec, private val onT
     }
 
     private fun label(c: Canvas, W: Float, H: Float, t: String) {
-        tp.textSize = H * 0.1f; tp.typeface = fr.motorsim.ui.cluster.Fonts.dinCond; tp.color = if (engaged) 0xFFFF6A5A.toInt() else 0xFF6A6C72.toInt()
+        val light = cs.paintedDash != 0 && !cs.column   // planche peinte claire : encre sombre
+        tp.textSize = H * 0.1f; tp.typeface = fr.motorsim.ui.cluster.Fonts.dinCond
+        tp.color = if (light) (if (engaged) 0xFF9A1C12.toInt() else 0xFF3A3C40.toInt()) else if (engaged) 0xFFFF6A5A.toInt() else 0xFF6A6C72.toInt()
         c.drawText(t, W * 0.5f, H * 0.17f, tp)
     }
 
@@ -559,17 +578,29 @@ class HandbrakeView(ctx: Context, private val spec: VehicleSpec, private val onT
         val W = width.toFloat(); val H = height.toFloat()
         val now = android.os.SystemClock.uptimeMillis(); val dt = if (last == 0L) 1f else ((now - last) / 1000f).coerceIn(0f, 0.05f); last = now
         val tgt = if (engaged) 1f else 0f
-        anim += (tgt - anim) * (dt * 14f).coerceAtMost(1f); if (kotlin.math.abs(anim - tgt) > 0.005f) postInvalidateOnAnimation() else anim = tgt
+        // levier / tirette : on tire cran par cran (crémaillère) ; au desserrage le bouton libère le cliquet
+        // et le levier redescend d'un trait. Frein électrique : le moteur serre en ≈ 1 s.
+        val rate = when (cs.brake) { CtlStyle.Brake.EPB -> 1.1f; CtlStyle.Brake.STAND -> 3f; else -> if (engaged) 2.1f else 3.6f }
+        raw = if (raw < tgt) (raw + dt * rate).coerceAtMost(tgt) else (raw - dt * rate).coerceAtLeast(tgt)
+        anim = if (engaged && (cs.brake == CtlStyle.Brake.LEVER || cs.brake == CtlStyle.Brake.PULL_T)) {
+            val teeth = 7f; val q = raw * teeth; val base = kotlin.math.floor(q); val fr = q - base
+            ((base + Kit.smooth(((fr - 0.45f) / 0.55f).coerceIn(0f, 1f))) / teeth).coerceIn(0f, 1f)
+        } else if (!engaged) Kit.smooth(raw) else raw
+        if (raw != tgt) postInvalidateOnAnimation()
         bg(c, W, H)
         when (cs.brake) {
             CtlStyle.Brake.EPB -> {
                 val r = RectF(W * 0.3f, H * 0.28f, W * 0.7f, H * 0.82f)
-                p.color = 0; p.setShadowLayer(H * 0.04f, 0f, H * 0.03f, 0xC0000000.toInt()); c.drawRoundRect(r, H * 0.08f, H * 0.08f, p); p.clearShadowLayer()
+                p.color = 0; p.setShadowLayer(H * 0.04f, 0f, H * 0.03f, 0xC0000000.toInt()); c.drawRoundRect(r, H * 0.08f, H * 0.08f, p); p.clearShadowLayer(); p.color = 0xFFFFFFFF.toInt()
                 p.shader = LinearGradient(0f, r.top, 0f, r.bottom, intArrayOf(0xFF3A3B40.toInt(), 0xFF1C1C20.toInt(), 0xFF0A0A0C.toInt()), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
                 c.drawRoundRect(r, H * 0.08f, H * 0.08f, p); p.shader = null
                 p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.01f; p.color = 0x40FFFFFF; c.drawLine(r.left + H * 0.06f, r.top + H * 0.02f, r.right - H * 0.06f, r.top + H * 0.02f, p); p.style = Paint.Style.FILL
-                fr.motorsim.ui.cluster.Icons.draw(c, fr.motorsim.ui.cluster.Icons.K.PARK, r.centerX(), r.centerY(), minOf(r.width(), r.height()) * 0.5f, if (engaged) 0xFFFF3B2A.toInt() else 0xFFB8BAC0.toInt())
-                label(c, W, H, if (engaged) "Frein de parking serré" else "Desserré")
+                // pendant que le moteur électrique serre ou desserre, le témoin clignote
+                val moving = raw != tgt
+                val blinkOn = ((now / 250L) % 2L) == 0L
+                val red = if (moving) (if (blinkOn) 0xFFFF3B2A.toInt() else 0xFF5A1A14.toInt()) else if (engaged) 0xFFFF3B2A.toInt() else 0xFFB8BAC0.toInt()
+                fr.motorsim.ui.cluster.Icons.draw(c, fr.motorsim.ui.cluster.Icons.K.PARK, r.centerX(), r.centerY(), minOf(r.width(), r.height()) * 0.5f, red)
+                label(c, W, H, if (moving) (if (engaged) "Serrage…" else "Desserrage…") else if (engaged) "Frein de parking serré" else "Desserré")
             }
             CtlStyle.Brake.PULL_T -> {
                 // tirette : poignée en T qui sort de la planche de bord quand on tire
@@ -578,7 +609,7 @@ class HandbrakeView(ctx: Context, private val spec: VehicleSpec, private val onT
                 p.shader = LinearGradient(cx - W * 0.02f, 0f, cx + W * 0.02f, 0f, intArrayOf(0xFF6A6C70.toInt(), 0xFFF0F1F3.toInt(), 0xFF5A5C60.toInt()), null, Shader.TileMode.CLAMP)
                 c.drawRect(cx - W * 0.018f, y0, cx + W * 0.018f, y0 + H * 0.1f + pull, p); p.shader = null
                 val hy = y0 + H * 0.1f + pull
-                p.color = 0; p.setShadowLayer(H * 0.04f, 0f, H * 0.03f, 0xC0000000.toInt()); c.drawRoundRect(RectF(cx - W * 0.22f, hy, cx + W * 0.22f, hy + H * 0.12f), H * 0.06f, H * 0.06f, p); p.clearShadowLayer()
+                p.color = 0; p.setShadowLayer(H * 0.04f, 0f, H * 0.03f, 0xC0000000.toInt()); c.drawRoundRect(RectF(cx - W * 0.22f, hy, cx + W * 0.22f, hy + H * 0.12f), H * 0.06f, H * 0.06f, p); p.clearShadowLayer(); p.color = 0xFFFFFFFF.toInt()
                 p.shader = LinearGradient(0f, hy, 0f, hy + H * 0.12f, intArrayOf(0xFF3A3A3E.toInt(), 0xFF101012.toInt(), 0xFF050506.toInt()), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
                 c.drawRoundRect(RectF(cx - W * 0.22f, hy, cx + W * 0.22f, hy + H * 0.12f), H * 0.06f, H * 0.06f, p); p.shader = null
                 label(c, W, H, if (engaged) "Tirette de frein tirée" else "Tirette repoussée")
@@ -586,7 +617,7 @@ class HandbrakeView(ctx: Context, private val spec: VehicleSpec, private val onT
             CtlStyle.Brake.FOOT -> {
                 // pédale de stationnement au pied (gauche) + poignée de desserrage sous la planche
                 val cx = W * 0.4f; val cy = H * 0.55f + anim * H * 0.12f
-                p.color = 0; p.setShadowLayer(H * 0.04f, 0f, H * 0.03f, 0xC0000000.toInt()); c.drawRoundRect(RectF(cx - W * 0.14f, cy - H * 0.16f, cx + W * 0.14f, cy + H * 0.16f), H * 0.05f, H * 0.05f, p); p.clearShadowLayer()
+                p.color = 0; p.setShadowLayer(H * 0.04f, 0f, H * 0.03f, 0xC0000000.toInt()); c.drawRoundRect(RectF(cx - W * 0.14f, cy - H * 0.16f, cx + W * 0.14f, cy + H * 0.16f), H * 0.05f, H * 0.05f, p); p.clearShadowLayer(); p.color = 0xFFFFFFFF.toInt()
                 p.shader = fr.motorsim.ui.material.Materials.shader(MK.RUBBER, W / 600f, 0f, 0); c.drawRoundRect(RectF(cx - W * 0.14f, cy - H * 0.16f, cx + W * 0.14f, cy + H * 0.16f), H * 0.05f, H * 0.05f, p); p.shader = null
                 p.color = 0xFF050506.toInt(); for (k in -3..3) c.drawRect(cx - W * 0.11f, cy + k * H * 0.04f - H * 0.006f, cx + W * 0.11f, cy + k * H * 0.04f + H * 0.006f, p)
                 val hx = W * 0.78f; val hy = H * 0.42f

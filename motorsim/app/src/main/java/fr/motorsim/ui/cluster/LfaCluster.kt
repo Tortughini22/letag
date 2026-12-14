@@ -24,7 +24,11 @@ import kotlin.math.sin
  *
  * La bague chromée glisse vers la droite (appui sur le combiné) pour dégager un panneau d'informations,
  * comme sur la voiture ; le contenu exact de ce panneau n'est pas documenté par les références (approximation).
- * L'animation d'allumage (bague qui coulisse, balayage) est une approximation.
+ *
+ * Séquence d'éveil d'après le dossier de presse Lexus (2009) : au contact, le tachymètre numérique s'allume
+ * et l'indicateur de rapport clignote ; quand on actionne les palettes, l'aiguille s'illumine et les index du
+ * compte-tours s'allument en séquence de 0 à 10. Les durées sont estimées. Si les palettes ne sont pas
+ * touchées, l'appli déclenche l'éveil au démarrage du moteur (choix de l'appli, non documenté).
  */
 class LfaCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
     override val aspect = 2.1f
@@ -32,6 +36,8 @@ class LfaCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
     private val needle = Needle(900f, 2f * kotlin.math.sqrt(900f) * 0.85f)   // aiguille numérique très vive
     private val power = ScreenPower(0.2f, 0.6f)
     private var shift = 0f; private var shiftTarget = 0f
+    private var wakeT = -1f            // s depuis l'éveil du compte-tours (-1 = endormi)
+    private var gearAtOn = ""; private var wasOn = false
     private val tachMax = spec.ui.clusterParams.f("tachMax", 10f)
     private val redFrom = spec.ui.clusterParams.f("redFrom", 9f)
     private val range = spec.ui.clusterParams.f("rangeKm", 480f)
@@ -50,49 +56,69 @@ class LfaCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
         p.shader = LinearGradient(0f, r.top, 0f, r.top + H * 0.12f, 0xFF1A1A1C.toInt(), 0xFF000000.toInt(), Shader.TileMode.CLAMP)
         c.drawRoundRect(r, H * 0.06f, H * 0.06f, p); p.shader = null
 
-        val t = s.ignitionTime
-        // à l'allumage, la bague arrive de la droite puis se centre
-        val intro = if (s.running || power.offFor > 0f) 1f else Kit.easeInOut((t / 0.9f).coerceIn(0f, 1f))
-        val cx = r.centerX() + W * 0.20f * (shift + (1f - intro) * 0.8f)
+        // éveil : actionnement des palettes (changement de rapport) ou, à défaut, démarrage du moteur
+        if (s.ignition && !wasOn) { gearAtOn = s.gear; wakeT = -1f }
+        wasOn = s.ignition
+        if (!s.ignition) { if (power.level <= 0f) wakeT = -1f }
+        else if (wakeT < 0f && (s.gear != gearAtOn || (s.running && s.runTime > 0.8f))) wakeT = 0f
+        if (wakeT >= 0f && s.ignition) wakeT += dt
+        val cx = r.centerX() + W * 0.20f * shift
         val cy = r.top + H * 0.52f; val R = H * 0.44f
-        val sw = if (s.running) 0f else Kit.sweep(t - 1.0f, 1.0f)
-        needle.update(((if (sw > 0f) sw * tachMax else s.rpm / 1000f)).coerceIn(0f, tachMax), dt)
+        needle.update((s.rpm / 1000f).coerceIn(0f, tachMax), dt)
 
         sides(c, r, s, lit * (1f - shift))
         if (shift > 0.02f) infoPanel(c, r, s, lit * shift)
-        face(c, cx, cy, R, s, lit)
+        face(c, cx, cy, R, s, lit, wakeT)
         bezelRing(c, cx, cy, R)
         val glassP = Path().apply { addCircle(cx, cy, R * 0.97f, Path.Direction.CW) }
         Scr.glass(c, glassP, RectF(cx - R, cy - R, cx + R, cy + R), 0.8f)
     }
 
-    private fun face(c: Canvas, cx: Float, cy: Float, R: Float, s: ClusterState, lit: Float) {
+    private fun face(c: Canvas, cx: Float, cy: Float, R: Float, s: ClusterState, litAll: Float, wake: Float) {
         p.style = Paint.Style.FILL
         p.color = 0xFF030304.toInt(); c.drawCircle(cx, cy, R * 0.97f, p)
-        if (lit <= 0f) return
+        if (litAll <= 0f) return
+        // progression de l'éveil : couronne, index 0→10 en séquence, puis aiguille
+        val ringA = if (wake < 0f) 0f else (wake / 0.25f).coerceIn(0f, 1f)
+        val seq = if (wake < 0f) -1f else tachMax * (1f - (1f - (wake / 1.1f).coerceIn(0f, 1f)).let { it * it })
+        val needleA = if (wake < 0f) 0f else ((wake - 0.35f) / 0.5f).coerceIn(0f, 1f)
+        var lit = litAll * ringA
+        if (lit > 0f) {
         p.shader = RadialGradient(cx, cy, R * 0.97f, intArrayOf(Scr.a(0xFF000000.toInt(), lit), Scr.a(0xFF05070A.toInt(), lit), Scr.a(0xFF3C4A64.toInt(), lit), Scr.a(0xFF5D6E8C.toInt(), lit), Scr.a(0xFF1C2230.toInt(), lit)),
             floatArrayOf(0f, 0.52f, 0.80f, 0.93f, 1f), Shader.TileMode.CLAMP)
         c.drawCircle(cx, cy, R * 0.97f, p); p.shader = null
+        }
         // points de graduation fins
         val n = (tachMax * 10).toInt()
         for (i in 0..n) {
             val v = tachMax * i / n; val g = Kit.rad(ang(v))
             val major = i % 10 == 0; val half = i % 5 == 0
-            p.color = Scr.a(if (v >= redFrom) 0xFFFF4A3A.toInt() else 0xFFF2F4F8.toInt(), lit)
+            val la = litAll * ((seq - v) / 0.35f + 1f).coerceIn(0f, 1f)
+            if (la <= 0f) continue
+            // l'index qui vient de s'allumer brille un instant plus fort
+            if (major && seq - v in 0f..0.8f) {
+                p.color = Scr.a(0x70BFD6FF, la * (1f - (seq - v) / 0.8f)); c.drawCircle(cx + R * 0.925f * cos(g), cy + R * 0.925f * sin(g), R * 0.05f, p)
+            }
+            p.color = Scr.a(if (v >= redFrom) 0xFFFF4A3A.toInt() else 0xFFF2F4F8.toInt(), la)
             val rr = R * 0.90f
             if (major) { p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.016f; c.drawLine(cx + rr * cos(g), cy + rr * sin(g), cx + R * 0.95f * cos(g), cy + R * 0.95f * sin(g), p); p.style = Paint.Style.FILL }
             else c.drawCircle(cx + rr * cos(g), cy + rr * sin(g), R * (if (half) 0.010f else 0.006f), p)
         }
-        // zone rouge
-        p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.035f; p.color = Scr.a(0xFFE5241C.toInt(), lit)
-        c.drawArc(RectF(cx - R * 0.935f, cy - R * 0.935f, cx + R * 0.935f, cy + R * 0.935f), ang(redFrom), ang(tachMax) - ang(redFrom), false, p)
+        // zone rouge (s'allume quand la séquence l'atteint)
+        val redA = litAll * ((seq - redFrom) / (tachMax - redFrom)).coerceIn(0f, 1f)
+        if (redA > 0f) {
+            p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.035f; p.color = Scr.a(0xFFE5241C.toInt(), redA)
+            c.drawArc(RectF(cx - R * 0.935f, cy - R * 0.935f, cx + R * 0.935f, cy + R * 0.935f), ang(redFrom), (ang(tachMax) - ang(redFrom)) * ((seq - redFrom) / (tachMax - redFrom)).coerceIn(0f, 1f), false, p)
+        }
         p.style = Paint.Style.FILL
         for (k in 0..tachMax.toInt()) {
             val g = ang(k.toFloat())
-            Scr.text(c, "$k", Kit.px(cx, R * 0.76f, g), Kit.py(cy, R * 0.76f, g), R * 0.13f, Scr.a(0xFFFFFFFF.toInt(), lit), tf = Kit.medium)
+            val la = litAll * ((seq - k) / 0.35f + 1f).coerceIn(0f, 1f)
+            if (la > 0f) Scr.text(c, "$k", Kit.px(cx, R * 0.76f, g), Kit.py(cy, R * 0.76f, g), R * 0.13f, Scr.a(0xFFFFFFFF.toInt(), la), tf = Kit.medium)
         }
         Scr.text(c, "×1000", cx + R * 0.20f, cy + R * 0.80f, R * 0.06f, Scr.a(0xFFFFFFFF.toInt(), lit), Paint.Align.LEFT)
         Scr.text(c, "r/min", cx + R * 0.22f, cy + R * 0.87f, R * 0.055f, Scr.a(0xFFFFFFFF.toInt(), lit), Paint.Align.LEFT)
+        lit = litAll * needleA
         // aiguille rouge fine, naît près du centre (masquée par les lectures)
         val g = Kit.rad(ang(needle.pos))
         val r0 = R * 0.06f; val r1 = R * 0.93f
@@ -102,13 +128,23 @@ class LfaCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
         p.shader = LinearGradient(cx + r0 * cos(g), cy + r0 * sin(g), cx + r1 * cos(g), cy + r1 * sin(g), Scr.a(0xFF9A1808.toInt(), lit), Scr.a(0xFFFF5A2A.toInt(), lit), Shader.TileMode.CLAMP)
         c.drawLine(cx + r0 * cos(g), cy + r0 * sin(g), cx + r1 * cos(g), cy + r1 * sin(g), p)
         p.shader = null; p.style = Paint.Style.FILL; p.strokeCap = Paint.Cap.BUTT
+        // halo d'« allumage » de l'aiguille pendant l'éveil
+        if (needleA in 0.01f..0.99f) {
+            p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = R * 0.09f
+            p.color = Scr.a(0x80FF4A20.toInt(), litAll * kotlin.math.sin(needleA * Math.PI.toFloat()))
+            c.drawLine(cx + r0 * cos(g), cy + r0 * sin(g), cx + r1 * cos(g), cy + r1 * sin(g), p)
+            p.style = Paint.Style.FILL; p.strokeCap = Paint.Cap.BUTT
+        }
+        lit = litAll
         // lectures centrales (par-dessus l'aiguille, comme sur l'écran réel)
         p.shader = RadialGradient(cx, cy, R * 0.5f, Scr.a(0xD0000000.toInt(), lit), 0, Shader.TileMode.CLAMP); c.drawCircle(cx, cy, R * 0.5f, p); p.shader = null
         Scr.text(c, "${s.speed.toInt()}", cx, cy - R * 0.30f, R * 0.30f, Scr.a(0xFFFFFFFF.toInt(), lit), tf = android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD))
         Scr.text(c, "km/h", cx, cy - R * 0.08f, R * 0.07f, Scr.a(0xFFFFFFFF.toInt(), lit), bold = true)
         p.color = Scr.a(0xFF9AA6BC.toInt(), lit); c.drawRect(cx - R * 0.36f, cy + R * 0.005f, cx + R * 0.36f, cy + R * 0.015f, p)
         val cur = if (s.selector == 'P') "P" else s.gear
-        Scr.text(c, cur, cx, cy + R * 0.14f, R * 0.22f, Scr.a(0xFFFFFFFF.toInt(), lit), tf = Kit.medium)
+        // avant l'éveil, l'indicateur de rapport clignote (dossier de presse)
+        val gearA = if (wake < 0f) (if ((s.ignitionTime * 2.4f).toInt() % 2 == 0) 1f else 0.08f) else 1f
+        Scr.text(c, cur, cx, cy + R * 0.14f, R * 0.22f, Scr.a(0xFFFFFFFF.toInt(), lit * gearA), tf = Kit.medium)
         p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.008f; p.color = Scr.a(0xFF4A5060.toInt(), lit)
         c.drawRect(cx - R * 0.30f, cy + R * 0.08f, cx - R * 0.19f, cy + R * 0.20f, p); p.style = Paint.Style.FILL
         Scr.text(c, "R", cx - R * 0.245f, cy + R * 0.14f, R * 0.08f, Scr.a(0xFF4A5060.toInt(), lit), bold = true)

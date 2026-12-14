@@ -139,6 +139,7 @@ class VisualTest {
         fun shot() { shots += b.copy(Bitmap.Config.ARGB_8888, false) }
         run(0.1f); shot()
         st.ignition = true; run(1.0f); shot()
+        run(1.8f)   // on laisse l'autotest se terminer avant de lancer le démarreur, comme au volant
         st.cranking = true; st.rpm = 220f; run(0.6f); st.cranking = false; st.running = true
         run(1.0f) { t -> st.rpm = spec.engine.idleRpm + 900f * kotlin.math.exp(-((t - 0.3f) * (t - 0.3f)) / 0.04f) }
         st.rpm = spec.engine.idleRpm.toFloat(); st.coolant = 88f; run(3f); shot()
@@ -215,5 +216,56 @@ class VisualTest {
         fr.motorsim.ui.cluster.Fonts.init(ctx.assets)
         val only = System.getProperty("motorsim.shots")
         for (v in VehicleRepository.all(ctx)) if (only.isNullOrBlank() || only.split(",").contains(v.id)) controlSheet(v)
+    }
+
+    /**
+     * Pellicule des animations de commandes : chaque ligne = une commande, chaque colonne = un instant
+     * (pas de 50 ms). Levier relâché au point mort, clé relâchée en DÉMARRAGE, palette, frein, pédale.
+     */
+    @Test fun controlAnims() {
+        val ids = (System.getProperty("motorsim.shots") ?: "citroen_2cv6,ferrari_458_speciale,vw_golf4_r32").split(",")
+        for (id in ids) {
+            val spec = VehicleRepository.byId(ctx, id)
+            val cw = 300; val ch = 300; val cols = 10; val stepMs = 50L
+            val rows = ArrayList<List<Bitmap>>()
+            fun lay(v: View) { v.measure(View.MeasureSpec.makeMeasureSpec(cw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(ch, View.MeasureSpec.EXACTLY)); v.layout(0, 0, cw, ch) }
+            fun grab(v: View): Bitmap { val b = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFF000000.toInt()); v.draw(c); return b }
+            fun adv(ms: Long) = org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(ms))
+            fun film(v: View, before: () -> Unit, sub: Int = 3, tick: () -> Unit = {}) {
+                lay(v); grab(v); before()
+                val fr = ArrayList<Bitmap>()
+                for (k in 0 until cols) { fr += grab(v); repeat(sub) { adv(stepMs / sub); tick(); v.draw(Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))) } }
+                rows += fr
+            }
+            val manual = spec.trans.type == fr.motorsim.model.TransType.MANUAL
+            if (manual) {
+                val sv = fr.motorsim.ui.ShifterView(ctx, spec) { true }; lay(sv)
+                val g = spec.trans.gates.firstOrNull { it.gear == 2 } ?: spec.trans.gates.first { it.gear > 0 }
+                val m = fr.motorsim.ui.ShifterView::class.java.getDeclaredMethod("move", Float::class.java, Float::class.java).apply { isAccessible = true }
+                val dr = fr.motorsim.ui.ShifterView::class.java.getDeclaredField("dragging").apply { isAccessible = true }
+                dr.set(sv, true); m.invoke(sv, g.x.toFloat(), 0f); m.invoke(sv, g.x.toFloat(), g.y.toFloat()); grab(sv); adv(400); grab(sv)
+                film(sv, { m.invoke(sv, g.x.toFloat(), 0f); sv.dispatchTouchEvent(android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_UP, 0f, 0f, 0)) })
+            } else {
+                val pv = fr.motorsim.ui.PaddleView(ctx, spec, true) {}
+                val pr = fr.motorsim.ui.PaddleView::class.java.getDeclaredField("pressed").apply { isAccessible = true }
+                film(pv, { pr.set(pv, true) }, tick = { if (org.robolectric.shadows.ShadowSystemClock.currentTimeMillis() % 1000L > 200L) pr.set(pv, false) })
+            }
+            val ig = IgnitionView(ctx, spec, object : IgnitionView.Listener {
+                override fun ignition(on: Boolean) {}; override fun starter(on: Boolean) {}; override fun startStop() {}
+                override fun isOn() = true; override fun isRunning() = false })
+            repeat(40) { ig.refresh(true, true) }
+            var fno = 0
+            film(ig, { }, sub = 3, tick = { ig.refresh(true, fno++ < 3) })
+            val hb = fr.motorsim.ui.HandbrakeView(ctx, spec) {}
+            hb.engaged = false; lay(hb); grab(hb); adv(1000); grab(hb)
+            film(hb, { hb.engaged = true }, sub = 3)
+            val pd = fr.motorsim.ui.PedalView(ctx, spec) { _, _ -> }
+            lay(pd); pd.pedals.last().value = 0.9f; grab(pd); adv(500); grab(pd)
+            film(pd, { pd.pedals.last().value = 0f }, sub = 3)
+            val sheet = Bitmap.createBitmap(cw * cols, ch * rows.size, Bitmap.Config.ARGB_8888)
+            val sc = Canvas(sheet)
+            for ((r, fr) in rows.withIndex()) for ((k, b) in fr.withIndex()) sc.drawBitmap(b, (k * cw).toFloat(), (r * ch).toFloat(), null)
+            FileOutputStream(File(out, "ctlanim_$id.png")).use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 }

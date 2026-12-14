@@ -96,8 +96,10 @@ const val GREENW = 0xFF22D84A.toInt()
 const val BLUEW = 0xFF2E7BFF.toInt()
 
 val L_BRAKE: (ClusterState, Rt) -> Boolean = { s, _ -> s.handbrake }
-val L_OIL: (ClusterState, Rt) -> Boolean = { s, _ -> s.oilWarn || (!s.running) }
-val L_BATT: (ClusterState, Rt) -> Boolean = { s, _ -> s.battWarn || (!s.running) }
+/** Pression d'huile : le voyant s'éteint une fraction de seconde après le démarrage (montée en pression). */
+val L_OIL: (ClusterState, Rt) -> Boolean = { s, _ -> s.oilWarn || !s.running || s.runTime < 0.45f }
+/** Charge : s'éteint dès que l'alternateur est excité (≈ 0,2 s). */
+val L_BATT: (ClusterState, Rt) -> Boolean = { s, _ -> s.battWarn || !s.running || s.runTime < 0.2f }
 val L_ENGINE: (ClusterState, Rt) -> Boolean = { s, r -> !s.running && r.ignT < 6f }
 val L_GLOW: (ClusterState, Rt) -> Boolean = { s, _ -> s.glow }
 val L_NONE: (ClusterState, Rt) -> Boolean = { _, _ -> false }
