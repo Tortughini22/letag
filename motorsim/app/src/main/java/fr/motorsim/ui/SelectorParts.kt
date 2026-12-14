@@ -795,23 +795,10 @@ object SelectorLayouts {
                 ButtonPart(frac(W, H, 0.10f, 0.26f, 0.90f, 0.35f), "R", "R", ButtonStyle.FERRARI) { it.selector == 'R' },
                 ButtonPart(frac(W, H, 0.10f, 0.36f, 0.90f, 0.45f), "AM", "AUTO", ButtonStyle.FERRARI) { !it.manual && it.selector == 'D' },
                 RotaryPart(frac(W, H, 0.02f, 0.54f, 0.98f, 1f), modes, RotaryStyle.MANETTINO))
-            "lambo_huracan_performante" -> listOf(
-                PullTogglePart(frac(W, H, 0.06f, 0.03f, 0.94f, 0.20f), "R", "R", { it.selector == 'R' }),
-                ButtonPart(frac(W, H, 0.10f, 0.23f, 0.48f, 0.35f), "P", "P", ButtonStyle.LAMBO) { it.selector == 'P' },
-                ButtonPart(frac(W, H, 0.52f, 0.23f, 0.90f, 0.35f), "AM", "M", ButtonStyle.LAMBO, manualOn),
-                RockerPart(frac(W, H, 0.04f, 0.42f, 0.96f, 0.98f), modes))
-            "lambo_aventador_ultimae" -> {
-                val parts = arrayListOf<SelPart>(
-                    PullTogglePart(frac(W, H, 0.06f, 0.03f, 0.94f, 0.20f), "R", "R", { it.selector == 'R' }),
-                    ButtonPart(frac(W, H, 0.10f, 0.23f, 0.48f, 0.35f), "P", "P", ButtonStyle.LAMBO) { it.selector == 'P' },
-                    ButtonPart(frac(W, H, 0.52f, 0.23f, 0.90f, 0.35f), "AM", "A/M", ButtonStyle.LAMBO, manualOn))
-                // touches de mode STRADA / SPORT / CORSA / EGO, sélection directe
-                modes.forEachIndexed { i, m ->
-                    val col = i % 2; val row = i / 2
-                    parts += ButtonPart(frac(W, H, 0.08f + col * 0.44f, 0.46f + row * 0.18f, 0.48f + col * 0.44f, 0.60f + row * 0.18f), "MODE=$i", m, ButtonStyle.LAMBO) { it.mode == i }
-                }
-                parts
-            }
+            // tunnel dessiné d'un seul tenant (LamboTunnel.kt) : palette R, P/M en quinconce, ANIMA (Huracán) ;
+            // bandeau STRADA/SPORT/EGO/CORSA à flèches, R, A/M, P (Aventador)
+            "lambo_huracan_performante" -> listOf(LamboTunnelPart(frac(W, H, 0f, 0f, 1f, 1f), true, modes))
+            "lambo_aventador_ultimae" -> listOf(LamboTunnelPart(frac(W, H, 0f, 0f, 1f, 1f), false, modes))
             "lexus_lfa" -> listOf(
                 // sélecteur de marche arrière à tirer (N : deux palettes) ; sélecteur de mode rotatif (forme hyp.)
                 PullTogglePart(frac(W, H, 0.06f, 0.02f, 0.94f, 0.19f), "R", "R", { it.selector == 'R' }, guard = false),

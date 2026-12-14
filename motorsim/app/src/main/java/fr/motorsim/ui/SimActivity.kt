@@ -128,9 +128,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         pedals = PedalView(this, spec, setOf(PedalView.CLUTCH, PedalView.BRAKE), leftW - pedX0, onPedal)
         throttlePedal = PedalView(this, spec, setOf(PedalView.THROTTLE), 0.20f, onPedal)
         val lamboFlap = spec.ui.ignition == "flap"
-        ignition = if (lamboFlap) LamboStartView(this, spec, this) { next ->
-            if (next) sim.send(Cmd.NextMode) else repeat(spec.trans.modes.size - 1) { sim.send(Cmd.NextMode) }
-        } else IgnitionView(this, spec, this)
+        ignition = if (lamboFlap) LamboStartView(this, spec, this) else IgnitionView(this, spec, this)
         handbrake = HandbrakeView(this, spec) { on ->
             sim.inputs.handbrake = on
             audio.core.sfx.play(if (spec.ui.handbrake == "epb") Sfx.Kind.EPB else if (on) Sfx.Kind.HANDBRAKE else Sfx.Kind.HANDBRAKE_OFF)
@@ -371,8 +369,8 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         mfd?.let { if (s.ignition != mfdOn) { mfdOn = s.ignition; it.invalidate() } }
         cabin.night = nightMode; speedKey?.night = nightMode; cabin.glow = if (nightMode && sim.snap.ignition) 1f else 0f
         console?.let { c ->
-            if (c.selector != s.selector || c.manual != s.manualMode || c.mode != s.modeIndex || c.modeLabel != s.modeName || c.launch != s.launch) {
-                c.selector = s.selector; c.manual = s.manualMode; c.mode = s.modeIndex; c.modeLabel = s.modeName; c.launch = s.launch; c.invalidate()
+            if (c.selector != s.selector || c.manual != s.manualMode || c.mode != s.modeIndex || c.modeLabel != s.modeName || c.launch != s.launch || c.ignition != s.ignition) {
+                c.selector = s.selector; c.manual = s.manualMode; c.mode = s.modeIndex; c.modeLabel = s.modeName; c.launch = s.launch; c.ignition = s.ignition; c.invalidate()
             }
         }
         diag.frame(dt)

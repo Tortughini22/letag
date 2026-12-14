@@ -52,6 +52,8 @@ class LamboStartView(ctx: Context, private val spec: VehicleSpec, private val li
                      private val onMode: ((Boolean) -> Unit)? = null) : View(ctx), IgnitionControl {
 
     private val aventador = spec.ui.cluster == "aventador"
+    /** Basculeur de modes dessiné ici seulement s'il est branché (0.11 : il est passé sur le tunnel, LamboTunnel.kt). */
+    private val hasRocker = aventador && onMode != null
     private val sc = Scene3D()
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
@@ -220,7 +222,7 @@ class LamboStartView(ctx: Context, private val spec: VehicleSpec, private val li
         texturedPlane(c, plateTop, 0.03f, Materials.Kind.PLASTIC_GRAIN, 0.15f, 0f, pp, 0xFF141416.toInt())
         glossOverlay(c, plateTop, 0.5f, 0.6f, pp)
         bezel(c, pp, satinBlack, Mat(0.06f, 0.06f, 0.065f, rough = 0.12f), false)
-        rockerBody(c, pp)
+        if (hasRocker) rockerBody(c, pp)
     }
 
     /** Entourage en relief (entonnoir) et puits, facette par facette pour que les reflets glissent. */
@@ -483,7 +485,7 @@ class LamboStartView(ctx: Context, private val spec: VehicleSpec, private val li
         step()
         val b = bg ?: return
         c.drawBitmap(b, 0f, 0f, null)
-        if (aventador) rockerLabels(c)
+        if (hasRocker) rockerLabels(c)
         // ombre de contact du cache fermé dans le puits
         flapShadow(c)
         if (flapAngle < 50f) { drawButton(c); drawFlap(c) } else { drawFlap(c); drawButton(c) }
@@ -563,7 +565,7 @@ class LamboStartView(ctx: Context, private val spec: VehicleSpec, private val li
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = e.x; downY = e.y; downAngle = flapAngle; moved = false
-                if (aventador && rockerRect.contains(e.x, e.y)) return true
+                if (hasRocker && rockerRect.contains(e.x, e.y)) return true
                 val onButton = flapAngle > 55f && buttonScreenRect().contains(e.x, e.y)
                 if (onButton) { pressing = true; listener.startStop(); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
                 else dragging = true
@@ -581,7 +583,7 @@ class LamboStartView(ctx: Context, private val spec: VehicleSpec, private val li
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (aventador && !dragging && !pressing && rockerRect.contains(downX, downY) && e.actionMasked == MotionEvent.ACTION_UP) {
+                if (hasRocker && !dragging && !pressing && rockerRect.contains(downX, downY) && e.actionMasked == MotionEvent.ACTION_UP) {
                     onMode?.invoke(downX > rockerRect.centerX()); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 }
                 if (dragging) {

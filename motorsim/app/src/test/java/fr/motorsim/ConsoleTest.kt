@@ -7,6 +7,7 @@ import fr.motorsim.model.VehicleLoader
 import fr.motorsim.ui.ButtonPart
 import fr.motorsim.ui.ConsoleView
 import fr.motorsim.ui.LeverPart
+import fr.motorsim.ui.LamboTunnelPart
 import fr.motorsim.ui.RotaryPart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -126,11 +127,23 @@ class ConsoleTest {
         assertTrue(cmds.isEmpty())
     }
 
-    @Test fun aventadorDirectModeButtons() {
+    @Test fun aventadorTunnelStripAndKeys() {
         val v = console("lambo_aventador_ultimae", 'P')
-        val corsa = v.selectorParts.filterIsInstance<ButtonPart>().first { it.label == "CORSA" }
-        tap(v, center(corsa.r))
-        assertEquals(listOf("MODE+", "MODE+"), cmds)
+        val t = v.selectorParts.filterIsInstance<LamboTunnelPart>().single()
+        settle(v)   // les zones de contact sont posées au premier dessin, comme sur l'appareil
+        fun at(id: String) = t.centerOf(id)!!.let { it.x to it.y }
+        tap(v, at("MODE+")); tap(v, at("MODE+")); tap(v, at("MODE-"))
+        tap(v, at("R")); tap(v, at("AM")); tap(v, at("P"))
+        assertEquals(listOf("MODE+", "MODE+", "MODE-", "R", "AM", "P"), cmds)
+    }
+
+    @Test fun huracanTunnelLeverKeysAndAnima() {
+        val v = console("lambo_huracan_performante", 'P')
+        val t = v.selectorParts.filterIsInstance<LamboTunnelPart>().single()
+        settle(v)   // les zones de contact sont posées au premier dessin, comme sur l'appareil
+        fun at(id: String) = t.centerOf(id)!!.let { it.x to it.y }
+        tap(v, at("R")); tap(v, at("P")); tap(v, at("AM")); tap(v, at("ANIMA+")); tap(v, at("ANIMA-"))
+        assertEquals(listOf("R", "P", "AM", "MODE+", "MODE-"), cmds)
     }
 
     @Test fun everyAutomatedGearboxHasItsOwnConsole() {

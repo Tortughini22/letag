@@ -155,6 +155,8 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
     private val btns = ArrayList<Btn>()
     private var down: Btn? = null
     var selector = 'N'; var manual = false; var mode = 0; var modeLabel = ""
+    /** Contact mis : rétroéclairage des commandes (bandeau de modes Aventador). */
+    var ignition = true
     /** Porsche Sport Response : secondes restantes, pour l'anneau de la touche centrale. */
     var sportResponse = 0f
     /** État du launch control (0 rien, 1 armé, 2 départ) : témoin de la touche LAUNCH. */
