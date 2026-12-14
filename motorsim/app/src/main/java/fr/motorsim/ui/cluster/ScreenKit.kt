@@ -52,8 +52,9 @@ object Scr {
      * Grand chiffre/lettre de rapport, italique, contour lumineux et intérieur sombre (style des écrans
      * Lamborghini). [fill] = 0 pour un intérieur transparent.
      */
-    fun gear(c: Canvas, s: String, cx: Float, cy: Float, h: Float, line: Int, fill: Int, glow: Float, alpha: Float = 1f, stroke: Float = 0.07f) {
-        tp.typeface = Kit.condensedBold; tp.textSkewX = -0.22f; tp.textSize = h * 1.32f; tp.textAlign = Paint.Align.CENTER
+    fun gear(c: Canvas, s: String, cx: Float, cy: Float, h: Float, line: Int, fill: Int, glow: Float, alpha: Float = 1f, stroke: Float = 0.07f,
+             tf: android.graphics.Typeface? = null, scaleX: Float = 1f) {
+        tp.typeface = tf ?: Kit.condensedBold; tp.textSkewX = -0.22f; tp.textSize = h * 1.32f; tp.textAlign = Paint.Align.CENTER; tp.textScaleX = scaleX
         val fm = tp.fontMetrics; val y = cy - (fm.ascent + fm.descent) / 2
         if (glow > 0f) {
             tp.style = Paint.Style.STROKE
@@ -62,16 +63,19 @@ object Scr {
         if (fill != 0) { tp.style = Paint.Style.FILL; tp.color = Kit.withAlpha(fill, alpha); c.drawText(s, cx, y, tp) }
         tp.style = Paint.Style.STROKE; tp.strokeWidth = h * stroke; tp.strokeJoin = Paint.Join.MITER; tp.color = Kit.withAlpha(line, alpha)
         c.drawText(s, cx, y, tp)
-        tp.style = Paint.Style.FILL; tp.textSkewX = 0f
+        tp.style = Paint.Style.FILL; tp.textSkewX = 0f; tp.textScaleX = 1f
     }
 
     /** Texte simple (alignement, police, italique éventuel). */
     fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int, align: Paint.Align = Paint.Align.CENTER,
-             bold: Boolean = false, italic: Boolean = false, spacing: Float = 0f, tf: android.graphics.Typeface? = null) {
+             bold: Boolean = false, italic: Boolean = false, spacing: Float = 0f, tf: android.graphics.Typeface? = null, weight: Float = 0f) {
         tp.typeface = tf ?: if (bold) Kit.condensedBold else Kit.condensed
         tp.textSize = size; tp.color = color; tp.textAlign = align; tp.textSkewX = if (italic) -0.18f else 0f; tp.letterSpacing = spacing
+        // [weight] > 0 : graisse ajoutée par un contour (polices libres à graisse unique, ex. Michroma)
+        if (weight > 0f) { tp.style = Paint.Style.FILL_AND_STROKE; tp.strokeWidth = size * weight; tp.strokeJoin = Paint.Join.MITER }
         val fm = tp.fontMetrics
         c.drawText(s, x, y - (fm.ascent + fm.descent) / 2, tp)
+        tp.style = Paint.Style.FILL
         tp.textSkewX = 0f; tp.letterSpacing = 0f; tp.textAlign = Paint.Align.CENTER
     }
 
