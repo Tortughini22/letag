@@ -27,7 +27,7 @@ prouve pas une animation. Aucune vidéo n'a été filmée pour cette version.
 | Aucun halo décoratif | **fait** pour les jauges colorées à côté des pédales, supprimées. **à faire** : relire tous les éclairages des boutons un par un. |
 | Pédales de forme et de texture propres | **hérité** : forme, matière, motif et articulation par modèle. Quand la référence manque, les motifs sont supposés. |
 | Capturer OFF, contact, jour/nuit, chaque mode, extinction | **fait** en rendus JVM (planches). **à faire** : vidéos des gestes complets. |
-| Fluidité à deux doigts | Vérifiée en V12 sur émulateur avec deux doigts sur un même pédalier. Avec deux vues séparées (frein et accélérateur), voir le README, section V14. |
+| Fluidité à deux doigts | Vérifiée en V12 sur émulateur avec deux doigts sur un même pédalier. Refait en V14 avec deux vues séparées : « doigts posés 2 », pédale 68 % et frein 95 % en même temps ([capture](captures/emulateur/v14_multitouch_frein_accel.jpg)). Émulateur sans accélération : la latence n'est pas jugée. |
 
 ## Par véhicule
 

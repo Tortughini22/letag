@@ -142,6 +142,29 @@ exacte, vidéo de démarrage). Ces références n'ont pas été obtenues. Les é
 
 Aucune vidéo des gestes n'a été filmée pour cette version.
 
+### Vérification réellement effectuée (V14)
+
+- **Tests JVM** : `./gradlew testDebugUnitTest` passe, 51 tests au total, dont les tests de consoles, de
+  modes, de boîtes et de captures. Ces tests vérifient la logique et le rendu sur la JVM, pas un appareil.
+- **Chevauchements** : `FrameCostTest` ne relève aucun chevauchement visible avec la nouvelle disposition
+  sur les 5 véhicules mesurés. Les 36 véhicules ont aussi été contrôlés à l'œil sur leurs captures JVM.
+- **Planches** : 36 planches (`docs/captures/v14/`) générées par `ScreenshotTest` avec
+  `-Dmotorsim.planche=all`, puis assemblées par `tools/planche.py`. Ce sont des images fixes : selon la
+  consigne elle-même, elles ne prouvent pas une animation.
+- **Émulateur** : sur l'émulateur Android 11 sans accélération déjà décrit plus bas, l'APK 0.10.0 s'installe.
+  La Carrera GT s'ouvre avec la nouvelle disposition et le pommeau en bois lamellé. Mesures : tas Java
+  6 à 9 Mo, natif 32 à 35 Mo, environ 10 images/s (processeur émulé saturé). Pendant l'essai, la
+  fenêtre « System UI isn't responding » de l'émulateur s'est affichée à plusieurs reprises.
+  **Multitouch avec pédales séparées** : frein (vue de gauche) et accélérateur (vue de droite) sont maintenant
+  deux vues distinctes. Deux doigts ont été injectés au niveau du noyau. Le système les a reçus aux bonnes
+  positions. Le panneau de diagnostic a ensuite affiché « doigts posés 2 », pédale 68 % et frein 95 %
+  **en même temps** :
+  [`docs/captures/emulateur/v14_multitouch_frein_accel.jpg`](docs/captures/emulateur/v14_multitouch_frein_accel.jpg).
+  Le premier essai a échoué : la fenêtre « ne répond pas » de l'émulateur captait les doigts. L'application
+  réagit aussi avec plusieurs secondes de retard, faute de processeur. Ces deux défauts tiennent à
+  l'émulateur ; ce relevé ne dit rien de la latence sur un téléphone.
+- **Non vérifié** : aucun téléphone réel, aucune vidéo, aucune mesure de fluidité représentative.
+
 ## Boîtes par véhicule, consoles réelles, vérification sur émulateur (V12, version 0.9.0)
 
 ### Erreur corrigée : la C 63 AMG W204 restylée a une boîte MCT
