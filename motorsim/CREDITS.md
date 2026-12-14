@@ -2,7 +2,7 @@
 
 ## Photos des véhicules
 
-Toutes les photos viennent de Wikimedia Commons, sous licence libre. Elles sont réduites à 640 px de large. Aucune autre modification.
+Toutes les photos viennent de Wikimedia Commons, sous licence libre. Elles sont réduites à 960 px de large. Seules modifications : recadrage des photos de la Dodge Viper GTS et du VéloSoleX 3800.
 Les licences CC BY et CC BY-SA demandent de citer l'auteur et la licence : c'est fait ci-dessous et dans le menu de l'application.
 
 | Véhicule | Fichier source | Auteur | Licence |
@@ -13,7 +13,7 @@ Les licences CC BY et CC BY-SA demandent de citer l'auteur et la licence : c'est
 | BMW M5 (E60) | [BMW M5 E60 (7000084582).jpg](https://commons.wikimedia.org/wiki/File:BMW_M5_E60_(7000084582).jpg) | nakhon100 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | Bugatti Chiron | [Bugatti Chiron, GIMS 2018, Le Grand-Saconnex (1X7A1765).jpg](https://commons.wikimedia.org/wiki/File:Bugatti_Chiron,_GIMS_2018,_Le_Grand-Saconnex_(1X7A1765).jpg) | Matti Blume | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Citroën 2CV 6 | [2025-05-01 Muensingen Citroen 2CV6.jpg](https://commons.wikimedia.org/wiki/File:2025-05-01_Muensingen_Citroen_2CV6.jpg) | Wikisympathisant | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| Dodge Viper GTS | aucune photo libre retenue (fiche texte dans le menu) | — | — |
+| Dodge Viper GTS | [Dodge Viper GTS (1997) (55679829919).jpg](https://commons.wikimedia.org/wiki/File:Dodge_Viper_GTS_(1997)_(55679829919).jpg) | Charles | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Ferrari 458 Speciale | [Ferrari 458 Speciale -.jpg](https://commons.wikimedia.org/wiki/File:Ferrari_458_Speciale_-.jpg) | MotorBlog | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | Ferrari 812 Superfast | [Ferrari 812 Superfast IMG 8829.jpg](https://commons.wikimedia.org/wiki/File:Ferrari_812_Superfast_IMG_8829.jpg) | Alexander-93 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Ferrari F40 | [F40 Ferrari 20090509.jpg](https://commons.wikimedia.org/wiki/File:F40_Ferrari_20090509.jpg) | Will ainsworth | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
@@ -33,14 +33,14 @@ Les licences CC BY et CC BY-SA demandent de citer l'auteur et la licence : c'est
 | Peugeot 208 | [Peugeot 208 GTi (front quarter).JPG](https://commons.wikimedia.org/wiki/File:Peugeot_208_GTi_(front_quarter).JPG) | Overlaet | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | Porsche 911 GT3 RS (992) | [Porsche 911 GT3 RS (2022) 1X7A7164.jpg](https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_(2022)_1X7A7164.jpg) | Alexander-93 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Porsche 911 Turbo S (992) | [Porsche 992 Turbo S 1X7A0413.jpg](https://commons.wikimedia.org/wiki/File:Porsche_992_Turbo_S_1X7A0413.jpg) | Alexander Migl | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| Porsche Carrera GT | aucune photo libre retenue (fiche texte dans le menu) | — | — |
+| Porsche Carrera GT | [2005 Porsche Carrera GT Silver.jpg](https://commons.wikimedia.org/wiki/File:2005_Porsche_Carrera_GT_Silver.jpg) | MrWalkr | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Renault Clio III | [2010 Renault Clio Dynamique - 1461cc 1.5 dCi (85PS) Diesel - Apple Green - 26-05-2024, Front Left.jpg](https://commons.wikimedia.org/wiki/File:2010_Renault_Clio_Dynamique_-_1461cc_1.5_dCi_(85PS)_Diesel_-_Apple_Green_-_26-05-2024,_Front_Left.jpg) | DieselFordMondeo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Renault Clio III RS | [Renault Clio RS 2.0 16V AME.jpg](https://commons.wikimedia.org/wiki/File:Renault_Clio_RS_2.0_16V_AME.jpg) | Thomas doerfer | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
-| Renault Mégane III RS | aucune photo libre retenue (fiche texte dans le menu) | — | — |
+| Renault Mégane III RS | [2014 Renault Megane RS Trophy.jpg](https://commons.wikimedia.org/wiki/File:2014_Renault_Megane_RS_Trophy.jpg) | Calreyn88 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Smart Fortwo (451) | [Smart Fortwo W 451 19.09.20 JM.jpg](https://commons.wikimedia.org/wiki/File:Smart_Fortwo_W_451_19.09.20_JM.jpg) | Johannes Maximilian | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Subaru Impreza WRX STI (GD) | [2006 Subaru Impreza WRX STi Type UK.jpg](https://commons.wikimedia.org/wiki/File:2006_Subaru_Impreza_WRX_STi_Type_UK.jpg) | Calreyn88 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Toyota Supra (A80) Turbo | [TOYOTA SUPRA (A80) China (2).jpg](https://commons.wikimedia.org/wiki/File:TOYOTA_SUPRA_(A80)_China_(2).jpg) | Dinkun Chen | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| VéloSoleX 3800 | aucune photo libre retenue (fiche texte dans le menu) | — | — |
+| VéloSoleX 3800 | [Solex 3800. Ano 1966-1.jpg](https://commons.wikimedia.org/wiki/File:Solex_3800._Ano_1966-1.jpg) | Luis Miguel Bugallo Sánchez (Lmbuga) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | Volkswagen Golf IV R32 | [Stanced MK4 R32 Golf (cropped).jpg](https://commons.wikimedia.org/wiki/File:Stanced_MK4_R32_Golf_(cropped).jpg) | Lynden Sanderson | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Volkswagen Golf IV | [Volkswagen Golf IV 1.9 TDI (2003) (54720523187).jpg](https://commons.wikimedia.org/wiki/File:Volkswagen_Golf_IV_1.9_TDI_(2003)_(54720523187).jpg) | Charles from Port Chester, New York | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
 

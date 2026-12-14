@@ -102,7 +102,16 @@ class ScreenshotTest {
 
     @Test fun menu() {
         val ctl = Robolectric.buildActivity(MenuActivity::class.java).setup()
-        frames(0.2f)
-        save(ctl.get().window.decorView, "menu")
+        val a = ctl.get()
+        frames(2.5f)
+        save(a.window.decorView, "menu_0")
+        val sel = MenuActivity::class.java.getDeclaredMethod("select", fr.motorsim.model.VehicleSpec::class.java, Boolean::class.java).apply { isAccessible = true }
+        val ids = (System.getProperty("motorsim.menu") ?: "ferrari_f40,citroen_2cv6,porsche_carrera_gt,velosolex_3800").split(',')
+        for ((i, id) in ids.withIndex()) {
+            val v = fr.motorsim.ui.VehicleRepository.all(a).first { it.id == id }
+            sel.invoke(a, v, true)
+            frames(0.25f); save(a.window.decorView, "menu_${i + 1}a_transition")
+            frames(2.5f); save(a.window.decorView, "menu_${i + 1}_$id")
+        }
     }
 }

@@ -140,5 +140,6 @@
     "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
     "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
   ],
-  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+  "notes": "Données indicatives : vérifier les rapports marqués « estimés ».",
+  "photoCredit": "Mégane III RS Trophy (phase 2) · Calreyn88 — CC BY-SA 4.0 — Wikimedia Commons"
 }
