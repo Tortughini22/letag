@@ -100,7 +100,9 @@
               "shiftMs": 160,
               "cutMs": 80,
               "aggr": 0.25,
-              "kick": 0.25
+              "kick": 0.25,
+              "coast": true,
+              "crackle": 0.3
             },
             {
               "name": "SPORT",

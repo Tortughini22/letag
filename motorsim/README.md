@@ -95,6 +95,45 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle (voir « Ce qui est vérifié, ce qui est supposé, véhicule par véhicule »).
 
+## Logique interne des boîtes et télémétrie (V11, version 0.8.0)
+
+La 0.7.0 décrivait les **modes** de chaque voiture. La 0.8.0 reprend **ce que fait la boîte entre deux rapports** et l'affiche. Sous le combiné, une ligne de télémétrie indique l'état réel de la transmission simulée, par exemple :
+- « DCT rapport 5 (K1) · présélection 4 prête · embrayé · antipatinage veille » ;
+- « Automatique 7 rapports · D4 · convertisseur ponté ».
+
+Touchez cette ligne pour la masquer ou l'afficher ; le choix est mémorisé.
+
+| Comportement | Où | Statut |
+|---|---|---|
+| **Double embrayage à deux demi-boîtes** : rapports impairs sur l'arbre de K1, pairs sur celui de K2. Le rapport « présélectionné » est déjà crabotté sur l'arbre libre : seul un passage vers lui est un simple transfert d'embrayages. Vers un autre rapport, il faut d'abord synchroniser l'arbre libre (≈ 180 ms, réglable par véhicule avec `preselectMs`). En accélération, la boîte prépare le rapport supérieur ; au freinage, l'inférieur. | 458, 812, Huracán, Turbo S, GT3 RS, RS 3, Chiron | Principe documenté ([Wikipedia, boîte à double embrayage](https://en.wikipedia.org/wiki/Dual-clutch_transmission)). La durée de synchronisation est **supposée**. Simulation : 3→4 en 0,165 s présélectionné, 0,325 s sinon (Turbo S, SPORT). |
+| **Rapports du même arbre** : 7→5 passe forcément par le 6 ; une DCT peut en revanche sauter vers l'autre arbre (6→3). | DCT | Conséquence mécanique du principe ci-dessus. La logique de choix des constructeurs n'est pas publiée. |
+| **File des palettes** : une impulsion donnée pendant un passage est mémorisée et exécutée juste après. Deux impulsions rapprochées enchaînent deux rapports. | toutes les boîtes à palettes | Double impulsion rapide sur Ferrari décrite par des propriétaires ([FerrariChat](https://www.ferrarichat.com/forum/posts/147377447)). Ailleurs, **supposé**. |
+| **Palette gauche maintenue** (≥ 0,6 s) : rétrogradage multiple jusqu'au rapport le plus bas que le régime autorise, refusé au-delà avec un message (« Rétrogradage refusé : 7 400 tr/min en 2e… »). | robotisées et DCT | Ferrari : décrit par des propriétaires ([FerrariChat](https://ferrarichat.com/forum/posts/141466376)), pas par un document constructeur. Autres marques : **supposé**. |
+| **Kickdown** : plein gaz, la boîte robotisée (M5 SMG, LFA, Aventador) descend cran par cran (4→3→2). La 7G-Tronic de la C 63 saute directement au rapport utile (6→3), en un seul passage un peu plus long. | M5, LFA, Aventador, C 63 | 7G-Tronic capable de sauter des rapports : [Wikipedia, 7G-Tronic](https://en.wikipedia.org/wiki/Mercedes-Benz_7G-Tronic_transmission). Choix du rapport (régime proche de la puissance maxi) : **supposé**. |
+| **Roue libre PDK** (« coasting ») : en NORMAL, pied levé au-dessus de 25 km/h pendant 0,6 s, les deux embrayages s'ouvrent et le moteur redescend au ralenti. À la reprise (accélérateur ou frein), la boîte choisit le rapport adapté et recale le régime par un coup de gaz avant de refermer. Désactivé en SPORT et SPORT+. | 911 Turbo S | Documenté pour la PDK 991 : [dossier de presse Porsche](https://press.porsche.com/presskits_until_2015/products/2016/991SouthAfrica/html/en_26946_0.html), extrait de notice cité sur [Rennlist](https://rennlist.com/forums/991/690422-coasting-sailing-function-and-auto-on-off.html). Appliqué à la 992 par **hypothèse**. Seuils (25 km/h, 0,6 s) **supposés**. Non activé sur la GT3 RS, faute de source. |
+| **C 63 : coup de gaz au rétrogradage** en S et M, pas en C ; pontage du convertisseur dès le 2e en S/M (dès le 3e en C) ; palette pendant un passage mémorisée ; en M, un rapport par impulsion. | C 63 AMG | Coup de gaz et un rapport à la fois en M : témoignages de propriétaires ([mbworld](https://mbworld.org/forums/c63-amg-w204/245970-downshift-blip.html), [mbworld](https://mbworld.org/forums/c63-amg-w204/243963-c63-owners-can-you-downshift-multiple-gears-time-s-mode-say-5-3-a.html)). Absence en C et rapports de pontage : **supposés**. |
+| **Son selon le mode** : valve d'échappement et pétarades (`exhaust`, `crackle` par position de mode). | Huracán, Aventador (STRADA discrète, SPORT la plus bruyante), RS 3 (Comfort / Dynamic), Turbo S NORMAL, C 63 en C | **Hypothèses** : je n'ai pas trouvé de description constructeur de la logique de valve de ces modèles, seulement des documents de préparateurs. Seule la Mustang (Quiet / Normal / Sport / Track, 0.7.0) suit une notice. |
+
+### Corrections de la simulation trouvées par ces tests
+
+- **Accélérateur en charge partielle.** Le couple suivait la pédale presque linéairement, si bien qu'à 25 % de pédale une M5 plafonnait à 10 km/h. Le remplissage dépend maintenant de l'ouverture du papillon *rapportée au régime* : une petite ouverture remplit presque les cylindres à bas régime, et il en faut bien plus à haut régime. C'est un modèle physique simplifié, pas une cartographie relevée. Pied au plancher, rien ne change. Les départs et les reprises à mi-pédale sont plus vigoureux, et les 0-100 du tableau gagnent 0,1 à 0,3 s.
+- **Pontage du convertisseur (C 63).** Une fois ponté, le convertisseur ne transmettait plus de couple : à charge partielle en 3e, le moteur s'emballait et la voiture ralentissait. Ce défaut existait depuis la première version. Il ne se voyait pas pied au plancher, car le pontage s'ouvre à pleine charge.
+- **Palette « + » à l'arrêt** (boîtes robotisées et DCT) : elle passait en manuel et engageait le 2e, embrayage fermé, ce qui calait le moteur. Désormais, elle fait seulement passer en manuel ; le départ se fait en 1re.
+
+### Vérification réellement effectuée (V11)
+
+- `GearboxLogicTest` (8 tests JVM) :
+  - présélection DCT (Turbo S) ;
+  - 7→6→5 par double impulsion (458) ;
+  - palette maintenue (812 : 6→5→2 sans surrégime, jamais deux rapports du même arbre à la suite) ;
+  - file d'impulsions (LFA : 2→3→4) ;
+  - kickdown séquentiel SMG (M5 : 4→3→2) et direct 7G-Tronic (C 63 : 6→3) ;
+  - coup de gaz C 63 en S et pas en C ;
+  - roue libre Turbo S : NORMAL ≈ 1 160 tr/min et 106,7 km/h après 2 s pied levé, contre 2 940 tr/min et 101,6 km/h en SPORT.
+- `DriveModesTest` (11), `SimScenarioTest` (8), `VisualTest`, `ScreenshotTest` : tous passent. Le tableau de performances a été régénéré.
+- Captures de la ligne de télémétrie en roulage, rendues sur la JVM : `docs/captures/boites/`.
+- **Non vérifié** : rien n'a été essayé sur un téléphone. Le maintien de palette (0,6 s) et la lisibilité de la ligne de télémétrie sur un petit écran restent à confirmer.
+
 ## Modes de conduite et de boîte (V10, version 0.7.0)
 
 Dans les versions précédentes, chaque véhicule avait une liste de modes réduite à un temps de passage et à une agressivité. En 0.7.0, un véhicule décrit ses **commandes de mode réelles**, chacune comme un axe indépendant (`transmission.driveModes` dans `vehicle.json`, voir `model/DriveModes.kt` et `sim/ModeState.kt`). Chaque position d'un axe peut régler :
@@ -414,13 +453,13 @@ Aucun véhicule n'est déclaré « terminé et validé » : chacun est fonctionn
 
 Tout est calculé à 1 kHz (pas de 1 ms) dans le fil audio, pour que le son suive la mécanique sans retard.
 
-- **Moteur** : courbe de couple à pleine charge (valeurs constructeur de couple et de puissance maxi ; la forme entre ces points est reconstituée), frottements internes et pertes par pompage dépendant du régime et de l'ouverture des gaz, inertie du vilebrequin et du volant moteur, régulation de ralenti, ralenti accéléré à froid, enrichissement au démarrage, montée en température du liquide de refroidissement, frein moteur pied levé, rupteur avec hystérésis.
+- **Moteur** : courbe de couple à pleine charge (valeurs constructeur de couple et de puissance maxi ; la forme entre ces points est reconstituée), frottements internes et pertes par pompage dépendant du régime et de l'ouverture des gaz, remplissage en charge partielle fonction de l'ouverture du papillon rapportée au régime, inertie du vilebrequin et du volant moteur, régulation de ralenti, ralenti accéléré à froid, enrichissement au démarrage, montée en température du liquide de refroidissement, frein moteur pied levé, rupteur avec hystérésis.
 - **Turbo** : pression de suralimentation avec temps de réponse et seuil de régime, part de couple disponible sans pression, sifflement et soupape de décharge.
 - **Démarrage** : démarreur avec couple résistant de compression (cylindre par cylindre), temps de lancement, préchauffage des diesels, calage.
 - **Embrayage** : couple transmissible progressif autour d'un point de patinage propre au modèle, résolu par impulsions bornées (le moteur et la voiture échangent réellement du couple : on peut faire caler, patiner, coller).
 - **Boîte manuelle** : grille réelle (rapports, emplacement de la marche arrière, verrouillage), synchroniseurs qui exigent l'embrayage, craquement, talon-pointe et double débrayage possibles.
-- **Boîtes robotisées et double embrayage** : phases réelles d'un passage (coupure de couple, ouverture, sélection, réengagement), durées propres à chaque mode, coup de gaz au rétrogradage, gestion du départ arrêté, rampage, lois de passage automatiques, kickdown.
-- **Automatique à convertisseur** (C63 AMG) : convertisseur de couple avec multiplication et pontage.
+- **Boîtes robotisées et double embrayage** : phases réelles d'un passage (coupure de couple, ouverture, sélection, réengagement), durées propres à chaque mode, coup de gaz au rétrogradage, gestion du départ arrêté, rampage, lois de passage automatiques, kickdown. En DCT, deux demi-boîtes avec présélection ; file des palettes, rétrogradage multiple palette maintenue, roue libre PDK (voir V11).
+- **Automatique à convertisseur** (C63 AMG) : convertisseur de couple avec multiplication et pontage, kickdown qui saute des rapports, coup de gaz au rétrogradage en S et M.
 - **Véhicule** : masse, rayon de roue calculé depuis la dimension des pneus, adhérence limitée avec report de charge, résistance au roulement, traînée aérodynamique, pertes de transmission (8 % en deux roues motrices, 11 % en intégrale), freins, limiteur de vitesse électronique des modèles bridés.
 
 ### Performances obtenues en simulation
@@ -429,41 +468,41 @@ Mesurées par le test `catalogPerformance` avec un pilote automatique simple : p
 
 | Modèle | 0-100 simulé | 0-100 constructeur | Vitesse après 90 s | Vmax constructeur |
 |---|---|---|---|---|
-| Alfa Romeo 156 GTA * | 8.6 s | 6.3 s | 253 km/h | 250 km/h |
-| Audi RS 3 (8V) | 4.0 s | 4.1 s | 249 km/h | 250 km/h (bridée) |
-| BMW 330d (E46) | 8.9 s | 6.9 s | 248 km/h | 250 km/h (bridée) |
-| BMW M5 (E60) | 5.1 s | 4.7 s | 250 km/h | 250 km/h (bridée) |
-| Bugatti Chiron | 2.7 s | 2.4 s | 379 km/h | 420 km/h (bridée) |
-| Citroën 2CV 6 | 41.4 s | 32 s | 109 km/h | 115 km/h |
-| Dodge Viper GTS | 5.9 s | 4.1 s | 297 km/h | 296 km/h |
+| Alfa Romeo 156 GTA * | 8.5 s | 6.3 s | 253 km/h | 250 km/h |
+| Audi RS 3 (8V) | 3.9 s | 4.1 s | 249 km/h | 250 km/h (bridée) |
+| BMW 330d (E46) | 8.6 s | 6.9 s | 248 km/h | 250 km/h (bridée) |
+| BMW M5 (E60) | 5.0 s | 4.7 s | 250 km/h | 250 km/h (bridée) |
+| Bugatti Chiron | 2.6 s | 2.4 s | 379 km/h | 420 km/h (bridée) |
+| Citroën 2CV 6 | 41.2 s | 32 s | 109 km/h | 115 km/h |
+| Dodge Viper GTS | 5.8 s | 4.1 s | 297 km/h | 296 km/h |
 | Ferrari 458 Speciale * | 3.2 s | 3.0 s | 324 km/h | 325 km/h |
 | Ferrari 812 Superfast * | 3.6 s | 2.9 s | 341 km/h | 340 km/h |
-| Ferrari F40 | 5.2 s | 4.1 s | 317 km/h | 324 km/h |
-| Ferrari Testarossa | 6.3 s | 5.8 s | 285 km/h | 290 km/h |
-| Fiat 500 * | 14.1 s | 12.9 s | 161 km/h | 160 km/h |
-| Ford Mustang GT (S550) | 6.5 s | 4.6 s | 249 km/h | 250 km/h (bridée) |
-| Honda Civic Type R (EP3) * | 9.2 s | 6.8 s | 235 km/h | 235 km/h |
-| Honda S2000 (AP1) * | 7.8 s | 6.2 s | 242 km/h | 240 km/h |
-| Lamborghini Aventador LP 780-4 Ultimae * | 3.5 s | 2.8 s | 355 km/h | 355 km/h |
-| Lamborghini Huracán Performante * | 3.6 s | 2.9 s | 327 km/h | 325 km/h |
-| Lancia Delta HF Integrale Evoluzione II * | 7.3 s | 5.7 s | 223 km/h | 220 km/h |
-| Lexus LFA * | 4.1 s | 3.7 s | 331 km/h | 325 km/h |
-| Mazda RX-8 * | 7.6 s | 6.4 s | 234 km/h | 235 km/h |
+| Ferrari F40 | 5.2 s | 4.1 s | 318 km/h | 324 km/h |
+| Ferrari Testarossa | 6.2 s | 5.8 s | 286 km/h | 290 km/h |
+| Fiat 500 * | 13.9 s | 12.9 s | 161 km/h | 160 km/h |
+| Ford Mustang GT (S550) | 6.2 s | 4.6 s | 249 km/h | 250 km/h (bridée) |
+| Honda Civic Type R (EP3) * | 8.9 s | 6.8 s | 235 km/h | 235 km/h |
+| Honda S2000 (AP1) * | 7.7 s | 6.2 s | 243 km/h | 240 km/h |
+| Lamborghini Aventador LP 780-4 Ultimae * | 3.4 s | 2.8 s | 355 km/h | 355 km/h |
+| Lamborghini Huracán Performante * | 3.5 s | 2.9 s | 327 km/h | 325 km/h |
+| Lancia Delta HF Integrale Evoluzione II * | 7.1 s | 5.7 s | 223 km/h | 220 km/h |
+| Lexus LFA * | 4.0 s | 3.7 s | 331 km/h | 325 km/h |
+| Mazda RX-8 * | 7.5 s | 6.4 s | 235 km/h | 235 km/h |
 | Mercedes-Benz C 63 AMG (W204) | 5.1 s | 4.5 s | 250 km/h | 250 km/h (bridée) |
-| Nissan 350Z | 7.4 s | 5.9 s | 249 km/h | 250 km/h (bridée) |
-| Nissan Skyline GT-R (R34) | 6.2 s | 4.9 s | 180 km/h | 180 km/h (bridée) |
-| Peugeot 208 * | 11.0 s | 9.6 s | 192 km/h | 190 km/h |
+| Nissan 350Z | 7.2 s | 5.9 s | 249 km/h | 250 km/h (bridée) |
+| Nissan Skyline GT-R (R34) | 6.1 s | 4.9 s | 180 km/h | 180 km/h (bridée) |
+| Peugeot 208 * | 10.9 s | 9.6 s | 192 km/h | 190 km/h |
 | Porsche 911 GT3 RS (992) * | 3.2 s | 3.2 s | 294 km/h | 296 km/h |
-| Porsche 911 Turbo S (992) * | 3.1 s | 2.7 s | 328 km/h | 330 km/h |
-| Porsche Carrera GT | 4.7 s | 3.9 s | 323 km/h | 330 km/h |
-| Renault Clio III * | 13.7 s | 12.6 s | 175 km/h | 174 km/h |
-| Renault Clio III RS * | 9.1 s | 6.9 s | 218 km/h | 215 km/h |
-| Renault Mégane III RS * | 8.9 s | 6.0 s | 256 km/h | 255 km/h |
+| Porsche 911 Turbo S (992) * | 3.0 s | 2.7 s | 328 km/h | 330 km/h |
+| Porsche Carrera GT | 4.7 s | 3.9 s | 321 km/h | 330 km/h |
+| Renault Clio III * | 13.4 s | 12.6 s | 175 km/h | 174 km/h |
+| Renault Clio III RS * | 8.9 s | 6.9 s | 219 km/h | 215 km/h |
+| Renault Mégane III RS * | 8.6 s | 6.0 s | 256 km/h | 255 km/h |
 | Smart Fortwo (451) | 13.3 s | 13.3 s | 144 km/h | 145 km/h (bridée) |
-| Subaru Impreza WRX STI (GD) * | 6.7 s | 5.2 s | 257 km/h | 255 km/h |
-| Toyota Supra (A80) Turbo | 7.6 s | 4.6 s | 249 km/h | 250 km/h (bridée) |
-| Volkswagen Golf IV | 11.4 s | 9.0 s | 200 km/h | 205 km/h |
-| Volkswagen Golf IV R32 | 7.5 s | 6.6 s | 241 km/h | 247 km/h |
+| Subaru Impreza WRX STI (GD) * | 6.5 s | 5.2 s | 257 km/h | 255 km/h |
+| Toyota Supra (A80) Turbo | 7.4 s | 4.6 s | 249 km/h | 250 km/h (bridée) |
+| Volkswagen Golf IV | 11.1 s | 9.0 s | 200 km/h | 205 km/h |
+| Volkswagen Golf IV R32 | 7.2 s | 6.6 s | 241 km/h | 247 km/h |
 | VéloSoleX 3800 | -1.0 s | 99 s | 25 km/h | 25 km/h (bridée) |
 
 Pour les modèles marqués d'un astérisque, le Cx du fichier a été recalé pour retrouver la vitesse maximale officielle (voir les `sources` du véhicule). La valeur ne doit pas être lue comme le Cx officiel.

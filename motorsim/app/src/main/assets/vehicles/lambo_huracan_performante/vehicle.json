@@ -124,7 +124,9 @@
               "throttleExp": 1.15,
               "manual": "auto",
               "cutMs": 110,
-              "autoUpAtLimiter": true
+              "autoUpAtLimiter": true,
+              "exhaust": 0.2,
+              "crackle": 0.25
             },
             {
               "name": "SPORT",
@@ -135,7 +137,9 @@
               "holdOnLift": true,
               "shiftMs": 120,
               "cutMs": 75,
-              "autoUpAtLimiter": true
+              "autoUpAtLimiter": true,
+              "exhaust": 1.0,
+              "crackle": 1.3
             },
             {
               "name": "CORSA",
@@ -148,7 +152,9 @@
               "holdOnLift": true,
               "launch": true,
               "shiftMs": 65,
-              "cutMs": 45
+              "cutMs": 45,
+              "exhaust": 1.0,
+              "crackle": 1.0
             }
           ]
         },

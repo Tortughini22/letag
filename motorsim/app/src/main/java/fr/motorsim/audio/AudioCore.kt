@@ -64,6 +64,7 @@ class AudioCore(val sim: SimCore, val sr: Int) {
             samples.render(out, frames, p1.rpm, p1.load, if (p1.running || p1.cranking || p1.rpm > 100f) 0.8f else 0f)
         }
         synth.valve = sim.box.profile.exhaust
+        synth.crackle = sim.box.profile.crackle
         synth.render(out, frames, p0, p1)
         sfx.render(out, frames)
         val g = masterGain

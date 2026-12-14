@@ -105,6 +105,17 @@ class Powertrain(val v: VehicleSpec) {
         return fr + pump + coldDrag
     }
 
+    /**
+     * Remplissage en charge partielle : le débit d'air dépend de la section ouverte du papillon rapportée au débit que le
+     * moteur aspire, proportionnel au régime. Une petite ouverture suffit à remplir presque les cylindres à bas régime ;
+     * il en faut beaucoup plus à haut régime. Courbe exponentielle normalisée (1 → 1) dont la pente dépend du régime.
+     */
+    private fun partLoad(p: Float, rpmv: Float): Float {
+        if (p <= 0f || p >= 1f) return p.coerceIn(0f, 1f)
+        val a = (2.5f * (3000f / max(rpmv, 600f)).pow(0.8f)).coerceIn(0.8f, 4.5f)
+        return (1f - exp(-a * p)) / (1f - exp(-a))
+    }
+
     private var spinNow = 0f
 
     /**
@@ -138,7 +149,7 @@ class Powertrain(val v: VehicleSpec) {
             val auth = e.idleAuthority * (if (sinceStart < 1.2f) 2.2f else 1f) * (1f + 0.4f * (1f - warm))
             idleI = (idleI + err * ki * dt * 60f).coerceIn(0f, auth)
             val idleCmd = (idleI + err * kp).coerceIn(0f, auth * 1.4f)
-            thr = max(throttleAct, idleCmd)
+            thr = max(partLoad(throttleAct, rpm0), idleCmd)
         }
         effThrottle = thr
 

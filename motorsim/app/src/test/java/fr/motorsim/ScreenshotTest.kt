@@ -79,7 +79,7 @@ class ScreenshotTest {
     }
 
     private fun shootRunning(idMode: String) {
-        // format : id[:nombre d'appuis MODE[:axe+axe…]] (ex. bmw_m5_e60:0:power+dsc)
+        // format : id[:nombre d'appuis MODE[:axe+axe…[:secondes de roulage en D]]] (ex. bmw_m5_e60:0:power+dsc:4)
         val parts = idMode.split(":")
         val id = parts[0]; val modeN = parts.getOrNull(1)?.toInt() ?: 0
         val extra = parts.getOrNull(2)?.split("+")?.filter { it.isNotBlank() } ?: emptyList()
@@ -97,10 +97,24 @@ class ScreenshotTest {
         repeat(100) { sim.advance(0.01f) }
         repeat(modeN) { sim.send(Cmd.NextMode) }
         for (ax in extra) sim.send(Cmd.Axis(sim.box.modes.axes.indexOfFirst { it.id == ax }, 1))
-        sim.inputs.throttle = 0.6f
-        repeat(40) { sim.advance(0.01f) }
-        frames(1.5f)
-        save(a.window.decorView, "cat_${id}_m$modeN" + if (extra.isEmpty()) "" else "_" + extra.joinToString("_"))
+        val drive = parts.getOrNull(3)?.toFloatOrNull() ?: 0f
+        if (drive > 0f) {
+            // roulage : D engagé, frein relâché, accélération modérée ; l'aide affichée au démarrage est masquée
+            sim.send(Cmd.Selector('D')); repeat(30) { sim.advance(0.01f) }
+            sim.inputs.handbrake = false; sim.inputs.brake = 0f; sim.inputs.clutch = 0f
+            sim.inputs.throttle = 0.45f
+            repeat((drive * 100).toInt()) { sim.advance(0.01f) }
+            sim.inputs.throttle = 0f
+            repeat(80) { sim.advance(0.01f) }
+            SimActivity::class.java.getDeclaredField("hintTimer").apply { isAccessible = true }.setFloat(a, 0.01f)
+            (SimActivity::class.java.getDeclaredField("handbrake").apply { isAccessible = true }.get(a) as fr.motorsim.ui.HandbrakeView).engaged = false
+        } else {
+            sim.inputs.throttle = 0.6f
+            repeat(40) { sim.advance(0.01f) }
+        }
+        frames(if (drive > 0f) 6f else 1.5f)
+        if (System.getProperty("motorsim.trace") != null) println("$id : ${sim.pt.rpm.toInt()} tr/min, ${sim.pt.speedKmh.toInt()} km/h, rapport ${sim.pt.gear}, ${sim.snap.telemetry}")
+        save(a.window.decorView, "cat_${id}_m$modeN" + (if (extra.isEmpty()) "" else "_" + extra.joinToString("_")) + if (drive > 0f) "_drive" else "")
         ctl.pause().stop().destroy()
     }
 

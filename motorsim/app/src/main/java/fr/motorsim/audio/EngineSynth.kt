@@ -111,7 +111,9 @@ class EngineSynth(private val v: VehicleSpec, private val sr: Int) {
     private val sSpeed = OnePole().setCutoff(sr, 5f)
 
     /** Pétarades déclenchées sur ordre (coupure d'allumage aux passages de rapports). */
-    fun crack(intensity: Float) { if (s.shiftCrack > 0f) bang(s.shiftCrack * intensity * (0.8f + 0.4f * noise.next())) }
+    /** Multiplicateur des pétarades et claquements selon le mode (valves, cartographie d'allumage). */
+    var crackle = 1f
+    fun crack(intensity: Float) { if (s.shiftCrack > 0f && crackle > 0f) bang(s.shiftCrack * crackle.coerceAtMost(1.5f) * intensity * (0.8f + 0.4f * noise.next())) }
 
     private val cylNorm = 1f / sqrt(max(1f, nEv / 4f))
 
@@ -168,7 +170,7 @@ class EngineSynth(private val v: VehicleSpec, private val sr: Int) {
             amp = if (p.cranking) 0.22f else 0.09f + 0.05f * (rpm / e.limiterRpm)
             nAmt = 0.35f
             if (p.running && s.pops > 0f && rpm > 2200f && popArm > 0f) {
-                val prob = s.pops * 0.16f * (rpm / e.limiterRpm) * popArm
+                val prob = s.pops * 0.16f * (rpm / e.limiterRpm) * popArm * crackle
                 if (abs(noise2.next()) < prob) bang(s.pops * (0.5f + 0.7f * abs(noise2.next())))
             }
         }

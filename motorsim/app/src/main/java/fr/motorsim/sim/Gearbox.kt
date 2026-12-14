@@ -21,6 +21,8 @@ abstract class GearboxController(val spec: VehicleSpec, val pt: Powertrain) {
     open val shifting: Boolean get() = false
     /** 0 = rien, 1 = launch control armé, 2 = départ en cours. */
     open val launchState: Int get() = 0
+    /** État interne lisible de la boîte (télémétrie affichée sous le combiné). */
+    open fun telemetry(): String = ""
     var emit: ((SimEvent, Float) -> Unit)? = null
     var message = ""; var messageSeq = 0
     private var wasRunning = false
@@ -72,7 +74,7 @@ abstract class GearboxController(val spec: VehicleSpec, val pt: Powertrain) {
         say(if (manual) "Passages manuels" else "Passages automatiques")
     }
 
-    protected fun rpmInGear(g: Int): Float = abs(spec.trans.ratio(g) * pt.wheelOmega) / RPM2RAD
+    fun rpmInGear(g: Int): Float = abs(spec.trans.ratio(g) * pt.wheelOmega) / RPM2RAD
 
     companion object {
         fun create(spec: VehicleSpec, pt: Powertrain): GearboxController = when (spec.trans.type) {
@@ -98,6 +100,7 @@ class ManualGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(spec,
 
     override fun update(dt: Float, inp: SimInputs) {
         common()
+        lastClutch = inp.clutch
         val e = engagement(inp.clutch)
         pt.clutchCap = spec.trans.clutchTorque * e.pow(1.5f) + if (inp.clutch < 0.98f) 0.6f else 0f
         // launch control des boîtes manuelles (Ford Mustang GT 2018) : régime de départ tenu pédale d'embrayage enfoncée
@@ -136,6 +139,13 @@ class ManualGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(spec,
     }
 
     override fun canStart(inp: SimInputs) = !requiresClutchToStart || inp.clutch > 0.85f
+
+    override fun telemetry(): String {
+        val e = (engagement(lastClutch) * 100).toInt()
+        val st = when { pt.gear == 0 -> "point mort"; e <= 2 -> "débrayé"; pt.locked -> "embrayé"; else -> "patinage embrayage (${abs(pt.slipRpm).toInt()} tr/min)" }
+        return "Manuelle ${spec.trans.gears} rapports  ·  ${gearLabel()}  ·  embrayage $e %  ·  $st"
+    }
+    private var lastClutch = 0f
 }
 
 /**
@@ -150,7 +160,7 @@ class AutomatedGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(sp
     private val e = spec.engine
     private val dct = t.type == TransType.DCT
 
-    private enum class Phase { NONE, CUT, OPEN, SELECT, ENGAGE }
+    private enum class Phase { NONE, PRESEL, CUT, OPEN, SELECT, ENGAGE }
     private var phase = Phase.NONE
     private var timer = 0f
     private var target = 0
@@ -160,6 +170,20 @@ class AutomatedGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(sp
     private var lc = 0
     private var lcT = 0f
     private val startManual = spec.ui.shifter.bool("startManual", false)
+
+    // ---------- double embrayage : deux demi-boîtes ----------
+    // Rapports impairs (+ R selon les boîtes) sur l'arbre de l'embrayage K1, pairs sur celui de K2. Le rapport
+    // « présélectionné » est déjà crabotté sur l'arbre libre : seul un passage vers lui est un simple transfert
+    // d'embrayage. Tout autre rapport de l'autre arbre doit d'abord être synchronisé (≈ preselectMs) ; un rapport
+    // du même arbre (7 → 5) impose de passer par un rapport intermédiaire de l'autre arbre.
+    var preselected = 0; private set
+    private var preselGoal = 0
+    private var preselTimer = 0f
+    private val preselectSec = spec.ui.shifter.f("preselectMs", 180f) / 1000f
+    /** Rapport final visé au-delà du passage en cours (rétrogradage multiple, palette tirée pendant un passage). */
+    var pending = 0; private set
+    private var coasting = false
+    private var resync = 0f
 
     override val shifting get() = phase != Phase.NONE
     override val launchState get() = lc
@@ -191,11 +215,26 @@ class AutomatedGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(sp
             is Cmd.PaddleUp -> {
                 emit?.invoke(SimEvent.PADDLE, 1f)
                 if (selector == 'N' || selector == 'P') { engageDrive(inp); return }
-                if (selector == 'D') { if (!manual) { manual = true; emit?.invoke(SimEvent.MODE, 0f) }; requestShift(pt.gear + 1) }
+                if (selector == 'D') {
+                    // à l'arrêt, embrayage ouvert, la première impulsion fait seulement passer en manuel (départ en 1re)
+                    val switching = !manual
+                    if (!manual) { manual = true; emit?.invoke(SimEvent.MODE, 0f) }
+                    if (abs(pt.speedKmh) < 4f && !launchLocked) { if (!switching) { emit?.invoke(SimEvent.BEEP, 0f); say("Départ arrêté en 1re") } }
+                    else paddle(+1)
+                }
             }
             is Cmd.PaddleDown -> {
                 emit?.invoke(SimEvent.PADDLE, -1f)
-                if (selector == 'D') { if (!manual) { manual = true; emit?.invoke(SimEvent.MODE, 0f) }; requestShift(pt.gear - 1) }
+                if (selector == 'D') { if (!manual) { manual = true; emit?.invoke(SimEvent.MODE, 0f) }; paddle(-1) }
+            }
+            is Cmd.PaddleDownHold -> if (selector == 'D' && pt.running) {
+                // palette gauche maintenue : rétrogradage jusqu'au rapport le plus bas que le régime autorise
+                var g = pt.gear
+                while (g > 1 && rpmInGear(g - 1) < e.limiterRpm - 500f) g--
+                if (g < (if (shifting) target else pt.gear)) {
+                    pending = g; if (!shifting) requestShift(nextStep(pt.gear, g))
+                    say("Rétrogradage multiple jusqu'en ${g}e")
+                }
             }
             is Cmd.PaddlesBoth -> { setNeutral(); }
             is Cmd.Selector -> when (c.pos) {
@@ -213,6 +252,7 @@ class AutomatedGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(sp
 
     private fun setNeutral() {
         selector = 'N'; pt.gear = 0; pt.parkLock = false; phase = Phase.NONE; pt.torqueCut = 0f; pt.throttleOverride = -1f; lc = 0
+        pending = 0; preselected = 0; preselGoal = 0; coasting = false
         emit?.invoke(SimEvent.SELECTOR, 0f)
     }
 
@@ -223,15 +263,47 @@ class AutomatedGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(sp
         // choisit le rapport adapté à la vitesse (roue libre en N puis D)
         var g = startGear()
         while (g < t.gears && rpmInGear(g) > e.redlineRpm * 0.7f) g++
-        pt.gear = g; launchLocked = false; phase = Phase.NONE
+        pt.gear = g; launchLocked = false; phase = Phase.NONE; pending = 0; coasting = false
+        // D engagé : la demi-boîte libre prépare le rapport supérieur
+        preselected = 0; preselGoal = 0
         emit?.invoke(SimEvent.SELECTOR, 0f)
     }
 
+    /** Palette : passage immédiat, ou mémorisé (un cran de plus) si un passage est en cours. */
+    private fun paddle(dir: Int) {
+        if (shifting || cooldown > 0f) {
+            val base = if (pending != 0) pending else target
+            val q = base + dir
+            if (q in 1..t.gears) pending = q else emit?.invoke(SimEvent.BEEP, 0f)
+            return
+        }
+        pending = 0
+        val g = pt.gear + dir
+        if (g > t.gears) { emit?.invoke(SimEvent.BEEP, 0f); return }
+        if (g < 1) return
+        if (dir < 0 && rpmInGear(g) > e.limiterRpm - 150f) {
+            emit?.invoke(SimEvent.BEEP, 0f)
+            say("Rétrogradage refusé : ${(rpmInGear(g) / 100f).toInt() * 100} tr/min en ${g}e dépasseraient le régime maxi")
+            return
+        }
+        requestShift(g)
+    }
+
+    /** Prochain rapport à engager pour aller de [from] à [to] : un cran à la fois (boîtes séquentielles) ; une DCT
+     *  saute directement vers l'autre demi-boîte, mais doit passer par un intermédiaire pour un rapport du même arbre. */
+    private fun nextStep(from: Int, to: Int): Int {
+        if (to == from) return to
+        val dir = if (to > from) 1 else -1
+        if (!dct) return from + dir
+        return if ((to - from) % 2 != 0) to else from + dir
+    }
+
     private fun requestShift(g: Int) {
-        if (selector != 'D' || g < 1 || g > t.gears || cooldown > 0f) { if (g > t.gears || g < 1) emit?.invoke(SimEvent.BEEP, 0f); return }
-        if (g < pt.gear && rpmInGear(g) > e.limiterRpm - 150f) { emit?.invoke(SimEvent.BEEP, 0f); return } // refus anti-surrégime
+        if (selector != 'D' || g < 1 || g > t.gears || cooldown > 0f || g == pt.gear) { if (g > t.gears || g < 1) emit?.invoke(SimEvent.BEEP, 0f); return }
+        if (g < pt.gear && rpmInGear(g) > e.limiterRpm - 150f) { emit?.invoke(SimEvent.BEEP, 0f); pending = 0; return } // refus anti-surrégime
+        coasting = false
         target = g; upshift = g > pt.gear; timer = 0f
-        phase = if (dct) Phase.CUT else Phase.OPEN
+        phase = if (dct) (if (preselected == g) Phase.CUT else Phase.PRESEL) else Phase.OPEN
         emit?.invoke(if (upshift) SimEvent.SHIFT_UP else SimEvent.SHIFT_DOWN, profile.kick)
         if (upshift) emit?.invoke(SimEvent.TORQUE_CUT, profile.kick)
     }
@@ -256,13 +328,22 @@ class AutomatedGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(sp
         timer += dt
         when (phase) {
             Phase.NONE -> {}
+            Phase.PRESEL -> {
+                // le rapport visé n'est pas prêt sur l'arbre libre : synchronisation et crabotage d'abord, couple maintenu
+                val need = if (preselGoal == target) preselTimer else preselectSec
+                pt.clutchCap = t.clutchTorque; pt.torqueCut = 0f; pt.throttleOverride = -1f
+                if (timer >= need) { preselected = target; preselGoal = target; phase = Phase.CUT; timer = 0f }
+            }
             Phase.CUT -> { // DCT : réduction de couple puis transfert d'un embrayage à l'autre
                 if (upshift) pt.torqueCut = 0.55f + 0.4f * kick else {
                     pt.torqueCut = 0f
                     pt.throttleOverride = blipFor(target)
                 }
                 if (timer >= cutMs * 0.5f) {
+                    // transfert : l'ancien rapport reste crabotté sur son arbre, il devient le rapport présélectionné
+                    val old = pt.gear
                     pt.gear = target; phase = Phase.ENGAGE; timer = 0f
+                    preselected = old; preselGoal = old; preselTimer = 0f
                 }
                 pt.clutchCap = t.clutchTorque
             }
@@ -288,13 +369,57 @@ class AutomatedGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(sp
                 pt.torqueCut = if (upshift) (if (dct) (0.5f + 0.4f * kick) * (1f - k) else (1f - k) * (0.95f - 0.4f * kick)) else 0f
                 if (!upshift) pt.throttleOverride = if (pt.slipRpm < -150f) blipFor(target) * (1f - k) else -1f
                 if (k >= 1f && abs(pt.slipRpm) < 250f) {
-                    phase = Phase.NONE; pt.torqueCut = 0f; pt.throttleOverride = -1f; launchLocked = true
-                    cooldown = 0.12f
+                    phase = Phase.NONE; pt.torqueCut = 0f; pt.throttleOverride = -1f
+                    launchLocked = launchLocked || pt.rpm > e.idleRpm * 1.1f
+                    cooldown = if (pending != 0) 0.02f else 0.12f
                     if (!dct && upshift && kick > 0.5f) emit?.invoke(SimEvent.CLUTCH_JOLT, kick)
                 } else if (timer > dur * 4f) { phase = Phase.NONE; pt.torqueCut = 0f; pt.throttleOverride = -1f }
             }
         }
         if (phase != Phase.NONE) return
+
+        // ---------- passage mémorisé / rétrogradage multiple ----------
+        if (pending != 0) {
+            if (pending == pt.gear || selector != 'D') pending = 0
+            else if (cooldown <= 0f) {
+                val nx = nextStep(pt.gear, pending)
+                if (nx < pt.gear && rpmInGear(nx) > e.limiterRpm - 150f) pending = 0 else { requestShift(nx); if (phase != Phase.NONE) return }
+            }
+        }
+
+        // ---------- présélection de la demi-boîte libre (DCT) ----------
+        if (dct && selector == 'D') {
+            val g0 = pt.gear
+            val decel = inp.brake > 0.08f || (inp.throttle < 0.05f && pt.accel < -0.4f)
+            var goal = if (decel) g0 - 1 else g0 + 1
+            if (goal < 1) goal = g0 + 1
+            if (goal > t.gears) goal = g0 - 1
+            if (goal != preselGoal) { preselGoal = goal; preselected = 0; preselTimer = preselectSec }
+            if (preselTimer > 0f) { preselTimer -= dt; if (preselTimer <= 0f) preselected = preselGoal }
+        }
+
+        // ---------- roue libre (Porsche PDK en Normal : embrayages ouverts au lever de pied) ----------
+        if (p.coast && !manual && selector == 'D' && launchLocked && lc == 0) {
+            val wantCoast = inp.throttle < 0.02f && inp.brake < 0.02f && pt.speedKmh > 25f
+            if (!coasting && wantCoast && coastArm > 0.6f) { coasting = true; emit?.invoke(SimEvent.GEAR_OUT, 0f) }
+            coastArm = if (inp.throttle < 0.02f && inp.brake < 0.02f) coastArm + dt else 0f
+            if (coasting && !wantCoast) {
+                coasting = false
+                // reprise : rapport adapté à la vitesse, régime moteur recalé par un coup de gaz avant de refermer
+                var g = t.gears
+                while (g > 1 && rpmInGear(g) < e.idleRpm * 1.5f) g--
+                pt.gear = g; resync = 0.7f; preselGoal = 0
+            }
+            if (coasting) { pt.clutchCap = 0f; pt.torqueCut = 0f; pt.throttleOverride = -1f; return }
+        } else if (coasting) { coasting = false; resync = 0.7f }
+        if (resync > 0f) {
+            resync -= dt
+            val need = rpmInGear(pt.gear)
+            pt.throttleOverride = blipFor(pt.gear)
+            pt.clutchCap = e.maxCurveTorque * 0.12f
+            if (abs(pt.rpm - need) < 150f || resync <= 0f) { resync = 0f; launchLocked = true; pt.throttleOverride = -1f; emit?.invoke(SimEvent.GEAR_IN, 0f) }
+            else return
+        }
 
         val engRpm = pt.rpm
         val inRpm = rpmInGear(pt.gear)
@@ -364,7 +489,12 @@ class AutomatedGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(sp
             val hold = p.holdOnLift && thr < 0.05f && engRpm < e.limiterRpm - 300f
             if (g < t.gears && engRpm > up && !hold && launchLocked && rpmInGear(g + 1) > downLo * 1.15f) requestShift(g + 1)
             else if (g > sg && engRpm < down && rpmInGear(g - 1) < up * 0.95f && rpmInGear(g - 1) < e.limiterRpm - 400f) requestShift(g - 1)
-            else if (g > 1 && thr > 0.92f && rpmInGear(g - 1) < e.limiterRpm * 0.86f && engRpm < e.limiterRpm * 0.7f) requestShift(g - 1) // kickdown
+            else if (g > 1 && thr > 0.92f && rpmInGear(g - 1) < e.limiterRpm * 0.86f && engRpm < e.limiterRpm * 0.7f) {
+                // kickdown : directement le rapport le plus court utilisable (enchaîné cran par cran sur une boîte séquentielle)
+                var kd = g - 1
+                while (kd > max(1, sg) && rpmInGear(kd - 1) < e.limiterRpm * 0.86f) kd--
+                pending = kd; requestShift(nextStep(g, kd))
+            }
         } else {
             // en manuel : selon le mode, passage automatique au rupteur… ou le moteur reste au rupteur
             if (p.autoUpAtLimiter && g < t.gears && launchLocked && engRpm > e.limiterRpm - 60f) requestShift(g + 1)
@@ -373,6 +503,32 @@ class AutomatedGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxController(sp
         }
     }
     private var lcHintT = 0f
+    private var coastArm = 0f
+
+    override fun telemetry(): String {
+        val sb = StringBuilder()
+        if (dct) {
+            val odd = pt.gear % 2 == 1
+            val active = if (pt.gear <= 0) "—" else if (odd) "K1" else "K2"
+            sb.append("DCT  rapport ${pt.gear.coerceAtLeast(0)} ($active)  ·  présélection ")
+            sb.append(if (preselected > 0) "${preselected} prête" else if (preselGoal > 0) "$preselGoal en cours" else "—")
+        } else sb.append(if (t.type == TransType.AMT) "Robotisée  rapport ${pt.gear.coerceAtLeast(0)}" else "Rapport ${pt.gear}")
+        sb.append("  ·  ").append(when {
+            coasting -> "roue libre (embrayages ouverts)"
+            resync > 0f -> "reprise : recalage du régime"
+            phase == Phase.PRESEL -> "synchronisation du ${target}e"
+            phase == Phase.CUT -> if (upshift) "coupure + transfert" else "coup de gaz + transfert"
+            phase == Phase.OPEN -> "ouverture embrayage"
+            phase == Phase.SELECT -> "crabotage du ${target}e"
+            phase == Phase.ENGAGE -> "réembrayage"
+            lc == 1 -> "launch control armé"
+            lc == 2 -> "départ launch control"
+            !launchLocked && selector == 'D' -> "embrayage piloté (patinage)"
+            else -> "embrayé"
+        })
+        if (pending != 0) sb.append("  ·  visé ${pending}e")
+        return sb.toString()
+    }
 
     private fun blipFor(g: Int): Float {
         val need = rpmInGear(g) + 150f
@@ -410,8 +566,8 @@ class TorqueConverterGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxControl
                 pt.gear = when (c.pos) { 'R' -> -1; 'D' -> startGear(); else -> 0 }
                 emit?.invoke(SimEvent.SELECTOR, 0f)
             }
-            is Cmd.PaddleUp -> if (selector == 'D') { paddleManual(); shift(pt.gear + 1) }
-            is Cmd.PaddleDown -> if (selector == 'D') { paddleManual(); shift(pt.gear - 1) }
+            is Cmd.PaddleUp -> if (selector == 'D') { paddleManual(); shift(pt.gear + 1, true) }
+            is Cmd.PaddleDown -> if (selector == 'D') { paddleManual(); shift(pt.gear - 1, true) }
             is Cmd.ToggleManual -> toggleManual()
             else -> {}
         }
@@ -424,13 +580,36 @@ class TorqueConverterGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxControl
         else manual = true
     }
 
-    private fun shift(g: Int) {
+    private fun shift(g: Int, fromPaddle: Boolean = false) {
+        // impulsion pendant un passage : mémorisée et exécutée à la fin de celui-ci
+        if (fromPaddle && shiftTimer > 0f) { if (g in 1..t.gears) queued = g; return }
         if (g < 1 || g > t.gears || shiftTimer > 0f) return
-        if (g < pt.gear && rpmInGear(g) > e.limiterRpm - 200f) { emit?.invoke(SimEvent.BEEP, 0f); return }
+        if (g < pt.gear && rpmInGear(g) > e.limiterRpm - 200f) {
+            emit?.invoke(SimEvent.BEEP, 0f)
+            if (fromPaddle) say("Rétrogradage refusé : ${(rpmInGear(g) / 100f).toInt() * 100} tr/min en ${g}e dépasseraient le régime maxi")
+            return
+        }
         shiftUp = g > pt.gear
+        // la 7G-Tronic peut sauter des rapports au rétrogradage (7→5, 6→2) : un seul passage, un peu plus long
+        val skip = abs(g - pt.gear)
+        from = pt.gear
         pt.gear = g
-        shiftTimer = profile.shiftMs / 1000f
+        shiftTimer = profile.shiftMs / 1000f * (1f + 0.25f * (skip - 1))
+        shiftTotal = shiftTimer
         emit?.invoke(if (shiftUp) SimEvent.SHIFT_UP else SimEvent.SHIFT_DOWN, profile.kick)
+    }
+    private var from = 0
+    private var shiftTotal = 0f
+    private var queued = 0
+
+    override fun telemetry(): String {
+        val state = when {
+            shiftTimer > 0f -> (if (shiftUp) "passage ${from}→${pt.gear} (embrayages en chevauchement)" else "rétrogradage ${from}→${pt.gear}" + if (profile.blip > 0f) " avec coup de gaz" else "")
+            selector != 'D' -> "convertisseur, sélecteur $selector"
+            pt.lockup -> "convertisseur ponté"
+            else -> "convertisseur ouvert, glissement ${abs(pt.slipRpm).toInt()} tr/min"
+        }
+        return "Automatique ${t.gears} rapports  ·  ${gearLabel()}  ·  $state" + if (tempManual > 0f) "  ·  manuel temporaire ${tempManual.toInt()} s" else ""
     }
 
     override fun update(dt: Float, inp: SimInputs) {
@@ -443,14 +622,29 @@ class TorqueConverterGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxControl
             if (inp.throttle < 0.9f) tempManual -= dt
             if (tempManual <= 0f && manual && p.manual != "force") { manual = false; tempManual = 0f; emit?.invoke(SimEvent.MODE, modeIndex.toFloat()) }
         }
-        if (shiftTimer > 0f) { shiftTimer -= dt; pt.torqueCut = if (shiftUp) 0.35f - 0.25f * p.kick else 0f; pt.lockup = false; return }
+        if (shiftTimer > 0f) {
+            shiftTimer -= dt
+            pt.torqueCut = if (shiftUp) 0.35f - 0.25f * p.kick else 0f
+            pt.lockup = false
+            // rétrogradage avec coup de gaz (programmes S et M des AMG) : le moteur rejoint le régime du rapport inférieur
+            if (!shiftUp && p.blip > 0f && shiftTimer > shiftTotal * 0.2f) {
+                val err = rpmInGear(pt.gear) + 100f - pt.rpm
+                pt.throttleOverride = if (err > 0f) ((0.3f + err / 1200f) * p.blip).coerceIn(0f, 1f) else -1f
+            } else pt.throttleOverride = -1f
+            return
+        }
+        pt.throttleOverride = -1f
         pt.torqueCut = 0f
+        if (queued != 0) { val q = queued; queued = 0; if (selector == 'D') { shift(q, true); if (shiftTimer > 0f) return } }
         if (selector != 'D') { pt.lockup = false; return }
         val g = pt.gear
         val thr = inp.throttle
         val sg = startGear()
         // pontage du convertisseur
-        pt.lockup = g >= 3 && pt.rpm > 1250f && thr < 0.85f
+        val lockMax = if (p.aggr > 0.5f) 0.97f else 0.85f
+        pt.lockup = g >= p.lockupGear && pt.rpm > 1250f && thr < lockMax
+        // embrayage de pontage : capacité supérieure au couple maxi (il ne glisse pas une fois fermé)
+        pt.clutchCap = if (pt.lockup) e.maxCurveTorque * 1.6f else 0f
         if (abs(pt.speedKmh) < 2f && g != sg) { pt.gear = sg; return }
         if (!manual) {
             val upLo = e.idleRpm * 2.4f * (1f + 0.5f * p.aggr)
@@ -459,9 +653,15 @@ class TorqueConverterGearbox(spec: VehicleSpec, pt: Powertrain) : GearboxControl
             if (p.aggr > 0.5f && inp.brake > 0.3f) down = max(down, e.limiterRpm * 0.35f)
             val outRpm = rpmInGear(g)
             val hold = p.holdOnLift && thr < 0.05f && outRpm < e.limiterRpm - 300f
+            val kickdown = g > 1 && thr > 0.95f && rpmInGear(g - 1) < e.limiterRpm * 0.85f && outRpm < e.limiterRpm * 0.65f
             if (g < t.gears && outRpm > up && !hold && rpmInGear(g + 1) > e.idleRpm * 1.4f) shift(g + 1)
-            else if (g > sg && outRpm < down) shift(g - 1)
-            else if (g > 1 && thr > 0.95f && rpmInGear(g - 1) < e.limiterRpm * 0.85f && outRpm < e.limiterRpm * 0.65f) shift(g - 1)
+            else if (g > sg && outRpm < down && !kickdown) shift(g - 1)
+            else if (kickdown) {
+                // kickdown : saut direct vers le rapport qui place le moteur près de sa puissance maxi (pas au rupteur)
+                var kd = g - 1
+                while (kd > max(1, sg) && rpmInGear(kd - 1) < e.limiterRpm * 0.78f) kd--
+                shift(kd)
+            }
         } else {
             val outRpm = rpmInGear(g)
             if (p.autoUpAtLimiter && g < t.gears && pt.rpm > e.limiterRpm - 80f) shift(g + 1)

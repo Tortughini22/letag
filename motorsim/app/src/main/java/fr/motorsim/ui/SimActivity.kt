@@ -98,7 +98,10 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
 
         if (paddles) {
             root.add(cluster, 0.085f, 0.015f, 0.695f, 0.6f)
-            paddleL = PaddleView(this, spec, false) { down -> if (down) paddle(false) }
+            paddleL = PaddleView(this, spec, false) { down ->
+                // palette gauche maintenue ≥ 0,6 s : rétrogradage multiple (Ferrari, Lamborghini, Porsche…)
+                if (down) { paddle(false); root.postDelayed(holdDown, 600) } else root.removeCallbacks(holdDown)
+            }
             paddleR = PaddleView(this, spec, true) { down -> if (down) paddle(true) }
             root.add(paddleL!!, 0.005f, 0.07f, 0.08f, 0.56f)
             root.add(paddleR!!, 0.70f, 0.07f, 0.775f, 0.56f)
@@ -151,6 +154,16 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
             alpha = 0f
         }
         root.add(hint, 0.04f, 0.60f, 0.56f, 0.66f)
+        // ligne de télémétrie de la boîte : ce que fait réellement la transmission (touchez pour masquer)
+        telemetry = TextView(this).apply {
+            setTextColor(0xFF8C9096.toInt()); textSize = 9.5f; gravity = Gravity.CENTER; maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+            setOnClickListener { showTelemetry = !showTelemetry; prefs.edit().putBoolean("telemetry", showTelemetry).apply(); if (!showTelemetry) showHint("Télémétrie masquée : touchez ici pour l'afficher", 2f) }
+        }
+        showTelemetry = prefs.getBoolean("telemetry", true)
+        root.add(telemetry, 0.04f, 0.60f, 0.56f, 0.645f)
+        hint.bringToFront()
         setContentView(root)
         immersive()
         showHint(firstHint(), 5f)
@@ -184,6 +197,10 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         val other = if (up) paddleL else paddleR
         if (other?.pressed == true) sim.send(Cmd.PaddlesBoth) else sim.send(if (up) Cmd.PaddleUp else Cmd.PaddleDown)
     }
+
+    private lateinit var telemetry: TextView
+    private var showTelemetry = true
+    private val holdDown = Runnable { if (paddleL?.pressed == true) sim.send(Cmd.PaddleDownHold) }
 
     private fun showHint(t: String, sec: Float = 2.5f) { hint.text = t; hint.alpha = 1f; hintTimer = sec }
 
@@ -260,6 +277,9 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
                 c.selector = s.selector; c.manual = s.manualMode; c.mode = s.modeIndex; c.modeLabel = s.modeName; c.invalidate()
             }
         }
+        val tText = if (showTelemetry) s.telemetry else "· · ·"
+        if (telemetry.text != tText) telemetry.text = tText
+        telemetry.alpha = if (hintTimer > 0f) 0f else if (showTelemetry) 1f else 0.35f
         if (hintTimer > 0f) { hintTimer -= dt; if (hintTimer < 0.5f) hint.alpha = (hintTimer / 0.5f).coerceAtLeast(0f) }
         Choreographer.getInstance().postFrameCallback(this)
     }

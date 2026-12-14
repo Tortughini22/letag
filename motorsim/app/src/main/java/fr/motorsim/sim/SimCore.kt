@@ -22,6 +22,7 @@ class SimCore(val spec: VehicleSpec) {
     var audioListener: ((SimEvent, Float) -> Unit)? = null
 
     private var limiterFlash = 0f
+    private var telemetryT = 0
     /** Le véhicule a-t-il un antipatinage débrayable (au moins une position avec, une sans) ? */
     private val hasTc = spec.trans.driveModes.let { dm -> dm.base.tcSlip > 0f || dm.axes.any { a -> a.options.any { it.over.has("tc") && it.over.f("tc") > 0f } } }
     private var prevStarter = false
@@ -107,6 +108,14 @@ class SimCore(val spec: VehicleSpec) {
         snap.tcActive = pt.tcIntervening
         snap.escOff = box.profile.escOff || (hasTc && box.profile.tcSlip == 0f)
         snap.launch = box.launchState
+        telemetryT -= 1
+        if (telemetryT <= 0) {
+            telemetryT = 10
+            val tc = if (pt.mode.tcSlip > 0f || pt.tcCut > 0f) "  ·  antipatinage ${if (pt.tcCut > 0.04f) "coupe ${(pt.tcCut * 100).toInt()} %" else "veille"}" else ""
+            val slip = if (pt.wheelSlip > 0.02f) "  ·  patinage roues ${(pt.wheelSlip * 100).toInt()} %" else ""
+            val cut = if (pt.torqueCut > 0.02f) "  ·  coupure ${(pt.torqueCut * 100).toInt()} %" else ""
+            snap.telemetry = box.telemetry() + cut + tc + slip
+        }
         snap.message = box.message
         snap.messageSeq = box.messageSeq
         snap.running = pt.running

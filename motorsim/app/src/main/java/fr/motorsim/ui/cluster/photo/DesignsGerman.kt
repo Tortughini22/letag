@@ -185,7 +185,7 @@ fun mercedesC63(spec: VehicleSpec): Design = Design(2.9f).apply {
             }
             val prog = s.modeName.ifEmpty { "C" }
             text(prog, 1.55f, 0.6f, 0.042f, withA(if (rt.modeAge < 2f && blink(3f)) col(0xFFFFFFFF) else col(0xFFE6E6E6), a), Fonts.dinCondBold)
-            if (s.selector == 'D') text(if (s.manual) s.gear else "D" + s.gear, 1.45f, 0.42f, 0.045f, wc, Fonts.dinCondBold)
+            if (s.selector == 'D') text(if (s.manual || s.gear.firstOrNull()?.isLetter() == true) s.gear else "D" + s.gear, 1.45f, 0.42f, 0.045f, wc, Fonts.dinCondBold)
             text("${s.clock}   ${s.outsideTemp}.0°C", 1.45f, 0.67f, 0.03f, wc, Fonts.din)
         }
     }
@@ -588,7 +588,7 @@ fun audiRs3(spec: VehicleSpec): Design = Design(2.9f).apply {
             val a = rt.b
             text("${s.speed.toInt()}", d.cx, d.cy - d.R * 0.05f, d.R * 0.32f, withA(white, a), Fonts.dinLight)
             text("km/h", d.cx, d.cy + d.R * 0.22f, d.R * 0.07f, withA(col(0xFFA0A4AA), a), Fonts.din)
-            val g = if (s.selector == 'D') (if (s.manual) "M${s.gear}" else "D${s.gear}") else "${s.selector}"
+            val g = if (s.selector == 'D') (if (s.gear.firstOrNull()?.isLetter() == true) s.gear else if (s.manual) "M${s.gear}" else "D${s.gear}") else "${s.selector}"
             text(g, d.cx, d.cy + d.R * 0.45f, d.R * 0.13f, withA(white, a), Fonts.din)
         } }
     }

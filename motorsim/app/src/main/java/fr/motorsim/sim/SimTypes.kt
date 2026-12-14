@@ -24,6 +24,8 @@ sealed class Cmd {
     object PaddleUp : Cmd()
     object PaddleDown : Cmd()
     object PaddlesBoth : Cmd()
+    /** Palette gauche maintenue : rétrogradage multiple jusqu'au rapport le plus bas autorisé. */
+    object PaddleDownHold : Cmd()
     data class Selector(val pos: Char) : Cmd()             // P R N D
     object ToggleManual : Cmd()
     object NextMode : Cmd()
@@ -50,6 +52,8 @@ class SimSnapshot {
     @Volatile var escOff = false
     /** 0 = rien, 1 = launch control armé, 2 = départ en cours. */
     @Volatile var launch = 0
+    /** État interne de la boîte, lisible (télémétrie). */
+    @Volatile var telemetry = ""
     @Volatile var message = ""
     @Volatile var messageSeq = 0
     @Volatile var running = false

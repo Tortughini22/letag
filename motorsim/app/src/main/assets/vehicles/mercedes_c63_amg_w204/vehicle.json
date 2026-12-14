@@ -90,7 +90,10 @@
               "kick": 0.1,
               "startGear": 2,
               "manual": "auto",
-              "throttleExp": 1.1
+              "throttleExp": 1.1,
+              "blip": 0.0,
+              "lockupGear": 3,
+              "crackle": 0.4
             },
             {
               "name": "S",
@@ -99,7 +102,9 @@
               "aggr": 0.6,
               "kick": 0.35,
               "manual": "auto",
-              "holdOnLift": true
+              "holdOnLift": true,
+              "blip": 1.0,
+              "lockupGear": 2
             },
             {
               "name": "M",
@@ -108,7 +113,9 @@
               "aggr": 1.0,
               "kick": 0.6,
               "manual": "force",
-              "autoUpAtLimiter": false
+              "autoUpAtLimiter": false,
+              "blip": 1.0,
+              "lockupGear": 2
             }
           ]
         },

@@ -49,9 +49,15 @@ class DriveProfile(
     var vmaxKmh: Float = 0f,
     /** Couple de rampage (fraction du rampage nominal). */
     var creep: Float = 1f,
+    /** Roue libre au lever de pied (embrayages ouverts, moteur au ralenti) : Porsche PDK en Normal. */
+    var coast: Boolean = false,
+    /** Pétarades à la décélération et claquement au passage (multiplicateur du réglage sonore du véhicule). */
+    var crackle: Float = 1f,
+    /** Pontage du convertisseur dès ce rapport (boîte automatique). */
+    var lockupGear: Int = 3,
 ) {
     fun copy() = DriveProfile(shiftMs, cutMs, aggr, kick, manual, autoUpAtLimiter, throttleExp, powerCapHp, tcSlip, escOff,
-        launch, launchBlock, launchManual, launchRpm, startGear, holdOnLift, blip, exhaust, vmaxKmh, creep)
+        launch, launchBlock, launchManual, launchRpm, startGear, holdOnLift, blip, exhaust, vmaxKmh, creep, coast, crackle, lockupGear)
 
     fun apply(o: JObj) {
         if (o.has("shiftMs")) shiftMs = o.f("shiftMs")
@@ -74,6 +80,9 @@ class DriveProfile(
         if (o.has("exhaust")) exhaust = o.f("exhaust")
         if (o.has("vmax")) vmaxKmh = o.f("vmax")
         if (o.has("creep")) creep = o.f("creep")
+        if (o.has("coast")) coast = o.bool("coast")
+        if (o.has("crackle")) crackle = o.f("crackle")
+        if (o.has("lockupGear")) lockupGear = o.int("lockupGear")
     }
 }
 

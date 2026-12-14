@@ -97,7 +97,9 @@
               "cutMs": 110,
               "aggr": 0.1,
               "kick": 0.2,
-              "throttleExp": 1.15
+              "throttleExp": 1.15,
+              "exhaust": 0.1,
+              "crackle": 0.3
             },
             {
               "name": "AUTO",
@@ -105,7 +107,8 @@
               "shiftMs": 150,
               "cutMs": 80,
               "aggr": 0.35,
-              "kick": 0.35
+              "kick": 0.35,
+              "crackle": 0.7
             },
             {
               "name": "DYNAMIC",
@@ -116,7 +119,9 @@
               "kick": 0.55,
               "throttleExp": 0.9,
               "holdOnLift": true,
-              "launch": true
+              "launch": true,
+              "exhaust": 1.0,
+              "crackle": 1.2
             }
           ]
         },
