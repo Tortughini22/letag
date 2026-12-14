@@ -117,4 +117,47 @@ class VisualTest {
         val only = System.getProperty("motorsim.shots")
         for (id in listOf("lambo_huracan_performante", "lambo_aventador_ultimae", "lexus_lfa")) if (only.isNullOrBlank() || only.contains(id)) clusterSeq(id, w)
     }
+
+    /**
+     * Planche de contrôle d'un combiné photographique : coupé, contact (test des témoins), ralenti,
+     * régime élevé de jour, puis les mêmes de nuit. Optionnellement les images de la séquence de démarrage.
+     */
+    private fun photoSheet(id: String, w: Int) {
+        fr.motorsim.ui.cluster.Fonts.init(ctx.assets)
+        val spec = VehicleRepository.byId(ctx, id)
+        val rnd = ClusterRenderer.create(spec)
+        val h = (w / rnd.aspect).toInt()
+        val st = ClusterState().apply { odometer = 48213.6; trip = 137.6; fuel = 0.64f; coolant = 22f; clock = "21:47"; outsideTemp = 9; selector = 'N'; gear = "N" }
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val rect = RectF(0f, 0f, w.toFloat(), h.toFloat())
+        val rec = (System.getProperty("motorsim.flapframes") ?: "").isNotBlank()
+        var fi = 0; var frameNo = 0
+        fun run(sec: Float, f: (Float) -> Unit = {}) { var t = 0f; while (t < sec) { f(t); if (st.ignition) st.ignitionTime += 1f / 60f; if (st.running) st.runTime += 1f / 60f
+            val cv = Canvas(b); cv.drawColor(0xFF050506.toInt()); rnd.draw(cv, rect, st, 1f / 60f); t += 1f / 60f
+            if (rec && frameNo++ % 2 == 0) { val sm = Bitmap.createScaledBitmap(b, w / 2 * 2 / 2, h / 2, true); FileOutputStream(File(out, "anim_ph_${id}_%03d.png".format(fi++))).use { sm.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
+        val shots = ArrayList<Bitmap>()
+        fun shot() { shots += b.copy(Bitmap.Config.ARGB_8888, false) }
+        run(0.1f); shot()
+        st.ignition = true; run(1.0f); shot()
+        st.cranking = true; st.rpm = 220f; run(0.6f); st.cranking = false; st.running = true
+        run(1.0f) { t -> st.rpm = spec.engine.idleRpm + 900f * kotlin.math.exp(-((t - 0.3f) * (t - 0.3f)) / 0.04f) }
+        st.rpm = spec.engine.idleRpm.toFloat(); st.coolant = 88f; run(3f); shot()
+        st.gear = "3"; st.selector = 'D'; st.manual = true; st.mode = 1.coerceAtMost(spec.trans.modes.size - 1).coerceAtLeast(0); st.modeName = spec.trans.modes.getOrElse(st.mode) { "" }
+        st.rpm = spec.engine.redlineRpm * 0.82f; st.speed = 142f; st.throttle = 0.8f; st.boost = 0.85f; run(1.2f); shot()
+        st.night = true; run(0.4f); shot()
+        st.rpm = spec.engine.idleRpm.toFloat(); st.speed = 0f; st.gear = "N"; st.throttle = 0f; st.boost = 0f; run(1.5f); shot()
+        val sheet = Bitmap.createBitmap(w * 2, h * 3, Bitmap.Config.ARGB_8888)
+        val sc = Canvas(sheet)
+        val order = intArrayOf(0, 1, 2, 3, 5, 4)
+        for ((k, i) in order.withIndex()) sc.drawBitmap(shots[i], (k % 2) * w.toFloat(), (k / 2) * h.toFloat(), null)
+        FileOutputStream(File(out, "ph_$id.png")).use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        FileOutputStream(File(out, "ph_${id}_day.png")).use { shots[3].compress(Bitmap.CompressFormat.PNG, 100, it) }
+        FileOutputStream(File(out, "ph_${id}_night.png")).use { shots[4].compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun photoClusters() {
+        val w = (System.getProperty("motorsim.vw") ?: "1200").toInt()
+        val only = System.getProperty("motorsim.shots")
+        for (id in fr.motorsim.ui.cluster.photo.Designs.ids.sorted() + "velosolex_3800") if (only.isNullOrBlank() || only.split(",").contains(id)) photoSheet(id, w)
+    }
 }

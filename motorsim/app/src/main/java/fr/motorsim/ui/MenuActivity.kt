@@ -28,6 +28,7 @@ class MenuActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        fr.motorsim.ui.cluster.Fonts.init(assets)
         val list = VehicleRepository.all(this)
         val scroll = ScrollView(this).apply { setBackgroundColor(0xFF070708.toInt()); isVerticalScrollBarEnabled = false }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((24 * dp).toInt(), (18 * dp).toInt(), 0, (24 * dp).toInt()) }
@@ -93,11 +94,10 @@ class MenuActivity : Activity() {
             setTextColor(0xFFD0D2D8.toInt()); textSize = 11f; setPadding(0, (6 * dp).toInt(), 0, 0)
         })
         body.addView(TextView(this).apply { text = v.trans.name; setTextColor(0xFFD0D2D8.toInt()); textSize = 11f; maxLines = 2 })
-        val bespoke = ClusterRenderer.create(v).bespoke
         body.addView(TextView(this).apply {
-            text = (if (v.ui.cluster == "none") "Sans instruments (comme l'original)" else if (bespoke) "Compteur dédié" else "Compteur provisoire") + " · son de synthèse" +
+            text = (if (v.ui.cluster == "none") "Sans instruments (comme l'original)" else "Combiné dédié") + " · son de synthèse" +
                     (if (v.trans.type == TransType.MANUAL) " · levier en H" else " · palettes / sélecteur")
-            setTextColor(if (bespoke) 0xFF7FD48A.toInt() else 0xFF8A8C92.toInt()); textSize = 10f; setPadding(0, (6 * dp).toInt(), 0, 0)
+            setTextColor(0xFF7FD48A.toInt()); textSize = 10f; setPadding(0, (6 * dp).toInt(), 0, 0)
         })
         if (v.photoCredit.isNotEmpty()) body.addView(TextView(this).apply {
             text = "Photo : ${v.photoCredit}"; setTextColor(0xFF4C4E54.toInt()); textSize = 8f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END

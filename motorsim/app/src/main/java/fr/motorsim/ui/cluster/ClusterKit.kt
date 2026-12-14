@@ -62,6 +62,8 @@ class ClusterState {
     var clock = "12:00"
     var outsideTemp = 14
     var interiorView = false
+    /** Feux allumés / conduite de nuit : rétroéclairage dominant, matières dans l'ombre. */
+    var night = false
 }
 
 /** Outils de dessin communs aux combinés. */
