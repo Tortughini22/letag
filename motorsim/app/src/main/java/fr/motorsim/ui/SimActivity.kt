@@ -38,6 +38,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
     private lateinit var haptics: Haptics
     private lateinit var cluster: ClusterView
     private lateinit var pedals: PedalView
+    private lateinit var throttlePedal: PedalView
     private var shifter: ShifterView? = null
     private var console: ConsoleView? = null
     private var modeStrip: ModeStripView? = null
@@ -59,6 +60,9 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         /** Bandeau supérieur (retour, modes, réglages) et haut du combiné, juste en dessous : aucun chevauchement. */
         const val BAR = 0.062f
         const val TOP = 0.07f
+        /** bas de la rangée haute (combiné, transmission) et haut de la rangée des pédales */
+        const val ROW = 0.565f
+        const val LOW = 0.63f
     }
     private val clockFmt = SimpleDateFormat("HH:mm", Locale.FRANCE)
     private var clockText = ""; private var clockMin = -1L
@@ -91,13 +95,19 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         val manual = spec.trans.type == TransType.MANUAL
 
         cluster = ClusterView(this, ClusterRenderer.create(spec))
-        pedals = PedalView(this, spec) { role, v ->
+        // Disposition V14 (paysage) : combiné centré en haut ; embrayage puis frein en bas à gauche ;
+        // accélérateur seul en bas à droite, la commande de transmission juste au-dessus ; palettes isolées
+        // de part et d'autre du combiné ; contact dans la colonne gauche ; frein de parking en bas au centre.
+        val onPedal: (Int, Float) -> Unit = { role, v ->
             when (role) {
                 PedalView.CLUTCH -> sim.inputs.clutch = v
                 PedalView.BRAKE -> sim.inputs.brake = v
                 PedalView.THROTTLE -> sim.inputs.throttle = v
             }
         }
+        val leftW = if (manual) 0.42f else 0.40f
+        pedals = PedalView(this, spec, setOf(PedalView.CLUTCH, PedalView.BRAKE), leftW, onPedal)
+        throttlePedal = PedalView(this, spec, setOf(PedalView.THROTTLE), 0.20f, onPedal)
         val lamboFlap = spec.ui.ignition == "flap"
         ignition = if (lamboFlap) LamboStartView(this, spec, this) { next ->
             if (next) sim.send(Cmd.NextMode) else repeat(spec.trans.modes.size - 1) { sim.send(Cmd.NextMode) }
@@ -108,28 +118,30 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         }
         handbrake.engaged = sim.inputs.handbrake
 
+        root.add(cluster, 0.20f, TOP, 0.80f, ROW)
         if (paddles) {
-            root.add(cluster, 0.085f, TOP, 0.695f, 0.6f)
             paddleL = PaddleView(this, spec, false) { down ->
                 // palette gauche maintenue ≥ 0,6 s : rétrogradage multiple (Ferrari, Lamborghini, Porsche…)
                 if (down) { paddle(false); root.postDelayed(holdDown, 600) } else root.removeCallbacks(holdDown)
             }
             paddleR = PaddleView(this, spec, true) { down -> if (down) paddle(true) }
-            root.add(paddleL!!, 0.005f, 0.07f, 0.08f, 0.56f)
-            root.add(paddleR!!, 0.70f, 0.07f, 0.775f, 0.56f)
-        } else root.add(cluster, 0.03f, TOP, 0.70f, 0.6f)
+            root.add(paddleL!!, 0.142f, TOP + 0.01f, 0.198f, ROW - 0.04f)
+            root.add(paddleR!!, 0.802f, TOP + 0.01f, 0.858f, ROW - 0.04f)
+        }
+        val colR = if (paddles) 0.862f else 0.80f
+        root.add(pedals, 0f, LOW, leftW, 1f)
+        root.add(throttlePedal, 0.80f, LOW, 1f, 1f)
         if (lamboFlap) {
-            // cache START en 3D : zone élargie, les deux pédales tiennent dans moins de largeur
-            root.add(pedals, 0.02f, 0.6f, 0.46f, 1f)
-            root.add(ignition as View, 0.465f, 0.605f, 0.795f, 0.995f)
+            // cache START en 3D (console centrale) : bas, au centre ; frein de parking électrique à côté
+            root.add(ignition as View, leftW + 0.005f, LOW, 0.655f, 0.995f)
+            root.add(handbrake, 0.66f, LOW + 0.03f, 0.795f, 0.98f)
         } else {
-            root.add(pedals, 0.02f, 0.6f, 0.56f, 1f)
-            root.add(ignition as View, 0.575f, 0.64f, 0.71f, 0.98f)
+            root.add(ignition as View, 0.01f, TOP + 0.07f, if (paddles) 0.138f else 0.19f, ROW - 0.04f)
+            root.add(handbrake, 0.47f, LOW + 0.04f, 0.74f, 0.985f)
         }
         if (manual) {
             shifter = ShifterView(this, spec) { g -> sim.locked { (sim.box as ManualGearbox).tryGear(g, sim.inputs) } }
-            root.add(shifter!!, 0.72f, 0.09f, 1f, 0.74f)
-            root.add(handbrake, 0.74f, 0.75f, 0.99f, 0.99f)
+            root.add(shifter!!, colR, TOP, 1f, ROW)
         } else {
             console = ConsoleView(this, spec) { id ->
                 when (id) {
@@ -139,12 +151,12 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
                     "MODE+", "MODE-" -> sim.send(Cmd.Axis(sim.box.modes.mainAxis, if (id == "MODE+") 1 else -1))
                     // touche LAUNCH du pont Ferrari : le départ s'arme dans le programme qui l'autorise, frein + accélérateur
                     "LAUNCH" -> showHint(if (sim.snap.launch > 0) "Launch control armé : relâchez le frein" else "Launch : programme qui l'autorise, pied sur le frein, accélérateur à fond, puis relâchez le frein", 3f)
+                    "MENU" -> (cluster.renderer as? fr.motorsim.ui.cluster.LfaCluster)?.toggleMenu()
                     "UP" -> sim.send(Cmd.PaddleUp)
                     "DOWN" -> sim.send(Cmd.PaddleDown)
                 }
             }
-            root.add(console!!, 0.80f, 0.09f, 0.99f, 0.74f)
-            root.add(handbrake, 0.80f, 0.76f, 0.99f, 0.99f)
+            root.add(console!!, colR, TOP, 0.995f, ROW)
         }
 
         // barre discrète : retour au catalogue, point d'écoute, vibrations
@@ -171,13 +183,13 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
             background = GradientDrawable().apply { cornerRadius = 60f; setColor(0xD80A0A0C.toInt()) }
             tag = "overlay"
         }
-        root.add(hint, 0.04f, 0.60f, 0.56f, 0.66f)
+        root.add(hint, 0.24f, ROW + 0.006f, 0.76f, LOW - 0.004f)
         // mode diagnostic : masqué par défaut ; appui long sur « ◀ Marque » pour l'afficher ou le masquer
         diag = DiagnosticView(this).apply { tag = "overlay" }
         diagOn = intent.getBooleanExtra("diag", prefs.getBoolean("diagnostic", false))
         diag.visibility = if (diagOn) View.VISIBLE else View.GONE
         sim.telemetryOn = diagOn
-        root.add(diag, 0.13f, 0.085f, 0.70f, 0.33f)
+        root.add(diag, 0.21f, 0.085f, 0.79f, 0.33f)
         back.setOnLongClickListener {
             diagOn = !diagOn; prefs.edit().putBoolean("diagnostic", diagOn).apply()
             diag.visibility = if (diagOn) View.VISIBLE else View.GONE

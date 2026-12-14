@@ -788,10 +788,66 @@ object SelectorLayouts {
             }
             "lexus_lfa" -> listOf(
                 // sélecteur de marche arrière à tirer (N : deux palettes) ; sélecteur de mode rotatif (forme hyp.)
-                PullTogglePart(frac(W, H, 0.06f, 0.03f, 0.94f, 0.22f), "R", "R", { it.selector == 'R' }, guard = false),
-                ButtonPart(frac(W, H, 0.22f, 0.27f, 0.78f, 0.40f), "AM", "AUTO", ButtonStyle.ROUND) { !it.manual },
-                RotaryPart(frac(W, H, 0.02f, 0.46f, 0.98f, 1f), modes, RotaryStyle.LFA))
+                PullTogglePart(frac(W, H, 0.06f, 0.02f, 0.94f, 0.19f), "R", "R", { it.selector == 'R' }, guard = false),
+                ButtonPart(frac(W, H, 0.22f, 0.22f, 0.78f, 0.33f), "AM", "AUTO", ButtonStyle.ROUND) { !it.manual },
+                // pavé de commande du volant, isolé : il commute l'affichage du combiné ; menu affiché, la bague
+                // se déplace vers la droite (notice LFA, § combiné). Forme du pavé : hyp.
+                ControlPadPart(frac(W, H, 0.16f, 0.36f, 0.84f, 0.60f), "MENU"),
+                RotaryPart(frac(W, H, 0.06f, 0.62f, 0.94f, 1f), modes, RotaryStyle.LFA))
             else -> null
         }
+    }
+}
+
+
+/**
+ * Pavé de commande au volant (LFA), isolé du volant : quatre flèches en croix autour d'une touche centrale, dans
+ * un entourage satiné. Chaque appui enfonce le secteur touché (course courte, retour par ressort) ; l'appui
+ * transmet la commande d'affichage [id]. La forme exacte du pavé n'est pas vérifiée sur photo (hyp.).
+ */
+class ControlPadPart(r: RectF, val id: String) : SelPart(r) {
+    private val depth = Spring(2600f, 0.5f)
+    private var pressed = false; private var sector = 0   // 0 centre, 1 haut, 2 droite, 3 bas, 4 gauche
+    override val animating get() = !depth.settled(if (pressed) 1f else 0f)
+    private fun sectorAt(x: Float, y: Float): Int {
+        val dx = x - r.centerX(); val dy = y - r.centerY(); val rad = minOf(r.width(), r.height()) / 2
+        if (kotlin.math.hypot(dx, dy) < rad * 0.38f) return 0
+        return if (abs(dx) > abs(dy)) (if (dx > 0) 2 else 4) else (if (dy > 0) 3 else 1)
+    }
+    override fun down(x: Float, y: Float) { pressed = true; sector = sectorAt(x, y); host.invalidate() }
+    override fun up(x: Float, y: Float, inside: Boolean) { pressed = false; if (inside) cmd(id); host.invalidate() }
+    override fun cancel() { pressed = false }
+    override fun step(dt: Float) { depth.step(if (pressed) 1f else 0f, dt) }
+    override fun draw(c: Canvas, p: Paint, tp: Paint) {
+        val cx = r.centerX(); val cy = r.centerY(); val R = minOf(r.width(), r.height()) * 0.46f
+        val d = depth.x.coerceIn(-0.2f, 1.2f)
+        p.style = Paint.Style.FILL; p.shader = null
+        // logement et entourage satiné
+        p.color = 0xFF030304.toInt(); c.drawCircle(cx, cy + R * 0.04f, R * 1.04f, p)
+        p.shader = android.graphics.SweepGradient(cx, cy, intArrayOf(0xFF8A8C92.toInt(), 0xFF3A3B40.toInt(), 0xFFB4B6BB.toInt(), 0xFF3A3B40.toInt(), 0xFF8A8C92.toInt()), null)
+        c.drawCircle(cx, cy, R, p); p.shader = null
+        // coussin noir
+        p.shader = android.graphics.RadialGradient(cx - R * 0.2f, cy - R * 0.3f, R * 1.1f, 0xFF2A2B30.toInt(), 0xFF0A0A0C.toInt(), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, R * 0.88f, p); p.shader = null
+        // secteur enfoncé : ombre interne
+        if (d > 0.02f) {
+            p.color = Kit.withAlpha(0xFF000000.toInt(), 0.55f * d.coerceIn(0f, 1f))
+            if (sector == 0) c.drawCircle(cx, cy, R * 0.34f, p)
+            else { val a0 = when (sector) { 1 -> 225f; 2 -> 315f; 3 -> 45f; else -> 135f }
+                c.drawArc(RectF(cx - R * 0.88f, cy - R * 0.88f, cx + R * 0.88f, cy + R * 0.88f), a0, 90f, true, p) }
+        }
+        // flèches gravées et touche centrale
+        p.color = 0xFFB8BAC0.toInt()
+        for (k in 0 until 4) {
+            val a = Math.toRadians(-90.0 + 90.0 * k); val ax = cx + R * 0.62f * kotlin.math.cos(a).toFloat(); val ay = cy + R * 0.62f * kotlin.math.sin(a).toFloat()
+            val path = android.graphics.Path(); val s1 = R * 0.12f
+            val ca = kotlin.math.cos(a).toFloat(); val sa = kotlin.math.sin(a).toFloat()
+            path.moveTo(ax + ca * s1, ay + sa * s1); path.lineTo(ax - sa * s1 - ca * s1 * 0.6f, ay + ca * s1 - sa * s1 * 0.6f); path.lineTo(ax + sa * s1 - ca * s1 * 0.6f, ay - ca * s1 - sa * s1 * 0.6f); path.close()
+            c.drawPath(path, p)
+        }
+        p.shader = android.graphics.RadialGradient(cx - R * 0.1f, cy - R * 0.12f, R * 0.4f, 0xFF3C3D42.toInt(), 0xFF121214.toInt(), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy + (if (sector == 0) d * R * 0.03f else 0f), R * 0.3f, p); p.shader = null
+        p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.03f; p.color = 0x40FFFFFF
+        c.drawArc(RectF(cx - R * 0.3f, cy - R * 0.3f, cx + R * 0.3f, cy + R * 0.3f), 200f, 140f, false, p); p.style = Paint.Style.FILL
     }
 }

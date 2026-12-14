@@ -19,7 +19,9 @@ import fr.motorsim.ui.cluster.Kit
  * qu'il a touchée ; la position verticale du doigt sur le patin donne l'enfoncement.
  * L'apparence (forme, matière, motif antidérapant, articulation, espacement) dépend du véhicule.
  */
-class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChange: (Int, Float) -> Unit) : View(ctx) {
+class PedalView(ctx: Context, private val spec: VehicleSpec, private val only: Set<Int>? = null, private val viewFrac: Float = 0.54f,
+                private val onChange: (Int, Float) -> Unit) : View(ctx) {
+    constructor(ctx: Context, spec: VehicleSpec, onChange: (Int, Float) -> Unit) : this(ctx, spec, null, 0.54f, onChange)
 
     enum class Mat { RUBBER, ALU, ALU_DRILLED }
     enum class Pattern { RIBS_H, RIBS_V, STUDS, HOLES, STRIPS, NONE }
@@ -38,6 +40,25 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private fun buildPedals(): List<Pedal> {
+        val all = fullSet()
+        if (only == null) return all
+        // pédalier scindé (V14) : embrayage et frein en bas à gauche, accélérateur seul en bas à droite.
+        // Les patins gardent leur taille à l'écran (le dessin d'origine occupait 54 % de la largeur) ;
+        // ils sont répartis dans la vue, le frein seul légèrement vers l'accélérateur comme dans l'auto.
+        val sub = all.filter { it.role in only }
+        val k = 0.54f / viewFrac
+        return sub.mapIndexed { i, pd ->
+            val w = (pd.w * k).coerceAtMost(0.8f)
+            val c = when {
+                sub.size == 1 && pd.role == THROTTLE -> 0.5f
+                sub.size == 1 -> 0.6f
+                else -> (i + 0.5f) / sub.size + (if (i == sub.size - 1) 0.04f else 0f)
+            }
+            Pedal(pd.role, c - w / 2, pd.y, w, pd.h, pd.mat, pd.pattern, pd.hinge, pd.taper, pd.corner, pd.label)
+        }
+    }
+
+    private fun fullSet(): List<Pedal> {
         val base = basePedals()
         if (!cs.floorThrottle) return base
         // accélérateur « orgue » articulé au plancher (Porsche, BMW, Mercedes)
@@ -261,11 +282,6 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
         p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.006f
         p.color = if (pd.mat == Mat.RUBBER) 0x50FFFFFF else 0x90FFFFFF.toInt()
         val ep = Path(); sc.addPoly(front, ep); c.drawPath(ep, p); p.style = Paint.Style.FILL
-        // indicateur d'enfoncement (fonctionnel, discret)
-        val gx = (pd.x + pd.w) * W + pd.w * W * 0.1f; val gy0 = y0 * H; val gh = h * H
-        p.color = 0xFF1C1C20.toInt(); c.drawRoundRect(RectF(gx, gy0, gx + pd.w * W * 0.04f, gy0 + gh), 4f, 4f, p)
-        p.color = when (pd.role) { THROTTLE -> 0xFF39D353.toInt(); BRAKE -> 0xFFFF453A.toInt(); else -> 0xFF64A8FF.toInt() }
-        c.drawRoundRect(RectF(gx, gy0 + gh * (1 - v), gx + pd.w * W * 0.04f, gy0 + gh), 4f, 4f, p)
     }
 
     /** Motif en relief dessiné en coordonnées locales du patin (lumière venant du haut). */

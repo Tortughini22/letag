@@ -140,7 +140,9 @@ class ShifterView(ctx: Context, private val spec: VehicleSpec, private val tryGe
         }
         if (abs(gx - sx) + abs(gy - sy) > 0.002f || abs(vx) + abs(vy) > 0.02f) postInvalidateOnAnimation()
         val kx = colX(sx); val ky = rowY(sy)
-        val r = W * 0.15f * cs.knobSize
+        // levier « parapluie » (2CV) : la tige sort de la planche de bord vers le conducteur ; tiré, le pommeau
+        // se rapproche (plus gros, plus bas à l'écran) ; poussé, il s'éloigne vers la planche (plus petit)
+        val r = W * 0.15f * cs.knobSize * (if (umbrella) 1f + 0.2f * sy else 1f)
         when {
             cs.gate -> drawGateStem(c, kx, ky, r)
             cs.boot == CtlStyle.Boot.BELLOWS -> drawBellows(c, kx, ky, r, W, H)
@@ -149,7 +151,8 @@ class ShifterView(ctx: Context, private val spec: VehicleSpec, private val tryGe
         drawKnob(c, kx, ky, r)
         // repères discrets des rapports (aide de jeu, gravés dans la console)
         tp.typeface = fr.motorsim.ui.cluster.Fonts.dinCondBold; tp.textSize = colSpacing() * 0.26f
-        for (g in gates) {
+        // 2CV : pas de repères sur la planche ; le schéma AR/1/2/3/4 est imprimé sur le compteur Jaeger
+        if (!umbrella) for (g in gates) {
             val x = colX(g.x.toFloat()); val y = rowY(g.y * 1.36f) + tp.textSize * 0.35f
             val on = g.gear == engaged && engaged != 0
             tp.color = 0x50FFFFFF; c.drawText(if (g.gear < 0) "R" else "${g.gear}", x, y + 1.5f, tp)
@@ -187,7 +190,7 @@ class ShifterView(ctx: Context, private val spec: VehicleSpec, private val tryGe
         p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.01f
         p.shader = LinearGradient(0f, box.top, 0f, box.bottom, 0x50FFFFFF, 0x30000000, Shader.TileMode.CLAMP); c.drawRoundRect(box, rr, rr, p)
         p.shader = null; p.style = Paint.Style.FILL
-        val bx = W / 2; val by = H / 2; val br = bootR() * (if (cs.boot == CtlStyle.Boot.BELLOWS) 0.74f else 1f)
+        val bx = W / 2; val by = if (umbrella) holeY() else H / 2; val br = bootR() * (if (umbrella) 0.3f else if (cs.boot == CtlStyle.Boot.BELLOWS) 0.74f else 1f)
         if (cs.gate) { drawGatePlate(c, W, H); return }
         // ombre de contact du soufflet et garniture de l'ouverture
         p.color = 0; p.setShadowLayer(W * 0.03f, 0f, W * 0.015f, 0xC0000000.toInt()); c.drawCircle(bx, by, br * 1.02f, p); p.clearShadowLayer(); p.color = 0xFFFFFFFF.toInt()
@@ -203,6 +206,9 @@ class ShifterView(ctx: Context, private val spec: VehicleSpec, private val tryGe
     }
 
     private fun bootR() = minOf(width, height) * 0.37f
+    private val umbrella get() = cs.boot == CtlStyle.Boot.BELLOWS && cs.paintedDash != 0
+    /** sortie de la tige dans la planche de bord (2CV) */
+    private fun holeY() = height * 0.12f
 
     private fun stitchRect(c: Canvas, r: RectF, rr: Float, W: Float) {
         p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.006f
@@ -321,6 +327,7 @@ class ShifterView(ctx: Context, private val spec: VehicleSpec, private val tryGe
 
     // ---------- soufflet en accordéon (2CV) : anneaux de caoutchouc
     private fun drawBellows(c: Canvas, kx: Float, ky: Float, r: Float, W: Float, H: Float) {
+        if (umbrella) { drawUmbrella(c, kx, ky, r, W, H); return }
         val bx = W / 2; val by = H / 2; val br = bootR() * 0.7f
         val n = 7
         for (i in 0 until n) {
@@ -337,6 +344,36 @@ class ShifterView(ctx: Context, private val spec: VehicleSpec, private val tryGe
         p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.18f; p.strokeCap = Paint.Cap.ROUND
         p.shader = LinearGradient(kx - r * 0.1f, 0f, kx + r * 0.1f, 0f, 0xFFE8E8EA.toInt(), 0xFF505256.toInt(), Shader.TileMode.CLAMP)
         c.drawLine(kx, ky + r * 0.6f, kx, ky, p); p.shader = null; p.style = Paint.Style.FILL
+    }
+
+    /** 2CV : soufflet accordéon court à la sortie de la planche, puis tige chromée qui vient vers l'œil
+     *  (épaisseur croissante = perspective) ; latéralement la tige pivote autour de son axe dans la planche. */
+    private fun drawUmbrella(c: Canvas, kx: Float, ky: Float, r: Float, W: Float, H: Float) {
+        val bx = W / 2; val by = holeY(); val br = bootR() * 0.3f
+        val n = 5
+        for (i in 0 until n) {
+            val t = i / (n - 1f) * 0.22f
+            val cx = bx + (kx - bx) * t; val cy = by + (ky - by) * t; val rr = br * (1f - 0.5f * t / 0.22f)
+            p.style = Paint.Style.FILL
+            p.shader = RadialGradient(cx - rr * 0.3f, cy - rr * 0.4f, rr * 1.2f, intArrayOf(0xFF3A3A3C.toInt(), 0xFF161617.toInt(), 0xFF050505.toInt()), floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(cx, cy, rr, p); p.shader = null
+            p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.004f; p.color = 0x38FFFFFF
+            c.drawArc(RectF(cx - rr * 0.94f, cy - rr * 0.94f, cx + rr * 0.94f, cy + rr * 0.94f), 200f, 120f, false, p)
+        }
+        val sx = bx + (kx - bx) * 0.22f; val sy = by + (ky - by) * 0.22f
+        // ombre de la tige sur la planche peinte
+        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
+        p.strokeWidth = r * 0.2f; p.color = 0x50000000; c.drawLine(sx + r * 0.1f, sy + r * 0.12f, kx + r * 0.3f, ky + r * 0.45f, p)
+        // tige à section croissante (trois tronçons)
+        for (k in 0 until 3) {
+            val t0 = k / 3f; val t1 = (k + 1) / 3f
+            val x0 = sx + (kx - sx) * t0; val y0 = sy + (ky - sy) * t0; val x1 = sx + (kx - sx) * t1; val y1 = sy + (ky - sy) * t1
+            val w = r * (0.10f + 0.06f * t1)
+            p.strokeWidth = w
+            p.shader = LinearGradient(x0 - w, 0f, x0 + w, 0f, intArrayOf(0xFF5A5C60.toInt(), 0xFFF2F3F5.toInt(), 0xFF8A8C90.toInt(), 0xFF2A2C30.toInt()), floatArrayOf(0f, 0.35f, 0.6f, 1f), Shader.TileMode.CLAMP)
+            c.drawLine(x0, y0, x1, y1, p)
+        }
+        p.shader = null; p.style = Paint.Style.FILL
     }
 
     // ---------- pommeaux
@@ -392,15 +429,33 @@ class ShifterView(ctx: Context, private val spec: VehicleSpec, private val tryGe
                     else { p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.05f; p.color = 0x50FFFFFF; c.drawCircle(x, y, r * 0.7f, p); p.style = Paint.Style.FILL }
                 }
                 CtlStyle.KnobMat.WOOD -> {
-                    p.shader = RadialGradient(x - r * 0.3f, y - r * 0.3f, r * 1.3f, intArrayOf(0xFFE6C690.toInt(), 0xFFBF9056.toInt(), 0xFF6A4520.toInt()), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP); c.drawOval(oval, p)
+                    // Bois lamellé-collé (Carrera GT, consigne V14) : vu d'en haut, les strates horizontales d'un dôme
+                    // apparaissent comme des anneaux de hauteur alternativement clairs et foncés, séparés par de fins
+                    // joints de colle ; le sommet est décalé vers l'arrière (on voit le pommeau un peu de face).
+                    // Fil du bois orienté dans une seule direction, vernis satiné. Essence et nombre de plis : hyp.
                     c.save(); c.clipPath(path)
-                    p.style = Paint.Style.STROKE
-                    for (k in 0 until 14) { // veinage du frêne
-                        val t = k / 13f; p.strokeWidth = r * (0.012f + 0.02f * ((k * 7) % 3) / 2f); p.color = Kit.withAlpha(0xFF4A2C10.toInt(), 0.18f + 0.15f * ((k * 5) % 4) / 3f)
-                        c.drawArc(RectF(x - r * (0.3f + 1.6f * t), y - r * (1.3f + 0.4f * t), x + r * (0.3f + 1.6f * t) - r * 0.4f, y + r * (1.3f + 0.4f * t)), 0f, 360f, false, p)
+                    val n = 11
+                    var acc = 0f; val th = FloatArray(n) { 0.6f + 0.8f * (((it * 53 + 11) % 17) / 17f) }; val tot = th.sum()
+                    for (k in 0 until n) {
+                        val t = acc / tot; acc += th[k]; val rr = r * (1.02f - t * 0.98f)
+                        val cy = y - r * 0.48f * t * t
+                        val tone = if (k % 2 == 0) 0xFFD4AA74.toInt() else (if (k % 4 == 1) 0xFFB07E48.toInt() else 0xFFA87240.toInt())
+                        val ring = RectF(x - rr, cy - rr * (oval.height() / oval.width()), x + rr, cy + rr * (oval.height() / oval.width()))
+                        p.color = tone; c.drawOval(ring, p)
+                        p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.008f; p.color = 0x70381E0A; c.drawOval(ring, p); p.style = Paint.Style.FILL
                     }
-                    p.style = Paint.Style.FILL; c.restore()
-                    p.shader = RadialGradient(x - r * 0.38f, y - r * 0.45f, r * 0.45f, 0xA0FFF4E0.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP); c.drawOval(oval, p); p.shader = null
+                    // fil du bois : stries fines orientées (même direction dans tous les plis)
+                    p.style = Paint.Style.STROKE
+                    for (k in 0 until 26) {
+                        val yy = y - r + r * 2f * ((k * 37) % 26) / 26f
+                        p.strokeWidth = r * (0.006f + 0.006f * ((k * 7) % 3)); p.color = Kit.withAlpha(0xFF3A2008.toInt(), 0.10f + 0.06f * ((k * 5) % 3))
+                        c.drawLine(x - r, yy, x + r, yy + r * 0.06f * (((k * 3) % 5) - 2), p)
+                    }
+                    p.style = Paint.Style.FILL
+                    // volume : bords assombris, vernis satiné
+                    p.shader = RadialGradient(x - r * 0.2f, y - r * 0.3f, r * 1.25f, intArrayOf(0x00000000, 0x00000000, 0xA0180C02.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP); c.drawOval(oval, p)
+                    p.shader = null; c.restore()
+                    p.shader = RadialGradient(x - r * 0.36f, y - r * 0.46f, r * 0.42f, 0x90FFF4E0.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP); c.drawOval(oval, p); p.shader = null
                 }
             }
         }

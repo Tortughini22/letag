@@ -118,6 +118,51 @@ class ScreenshotTest {
         ctl.pause().stop().destroy()
     }
 
+    /**
+     * Planche de contrôle V14 : pour chaque véhicule demandé (-Dmotorsim.planche=id,id… ou « all »), états
+     * OFF, contact, moteur tournant de jour, de nuit, chaque position réelle du mode principal, puis extinction.
+     * Les images sont assemblées ensuite (script docs) ; ce sont des rendus JVM, pas des captures d'appareil.
+     */
+    @Test fun planche() {
+        val arg = System.getProperty("motorsim.planche") ?: return
+        val ids = if (arg == "all") File("src/main/assets/vehicles").list()!!.sorted() else arg.split(',').filter { it.isNotBlank() }
+        val dir = File(out, "planche").apply { mkdirs() }
+        for (id in ids) {
+            org.robolectric.shadows.ShadowChoreographer.setPaused(true)
+            org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+            val ctl = Robolectric.buildActivity(SimActivity::class.java, Intent().putExtra("vehicle", id)).setup()
+            val a = ctl.get()
+            val sim = SimActivity::class.java.getDeclaredField("sim").apply { isAccessible = true }.get(a) as fr.motorsim.sim.SimCore
+            val nightF = SimActivity::class.java.getDeclaredField("nightMode").apply { isAccessible = true }
+            val hintF = SimActivity::class.java.getDeclaredField("hintTimer").apply { isAccessible = true }
+            val chips = SimActivity::class.java.getDeclaredMethod("refreshChips").apply { isAccessible = true }
+            fun shot(tag: String) { chips.invoke(a); hintF.setFloat(a, 0.01f); frames(0.4f); savePlanche(a.window.decorView, File(dir, "${id}__$tag.png")) }
+            nightF.setBoolean(a, false)
+            frames(0.3f); shot("1_off")
+            sim.inputs.brake = 1f; sim.inputs.clutch = 1f
+            sim.send(Cmd.Ignition(true)); repeat(150) { sim.advance(0.02f) }; frames(3f); shot("2_contact")
+            sim.inputs.starter = true; repeat(200) { sim.advance(0.01f) }; sim.inputs.starter = false
+            repeat(150) { sim.advance(0.01f) }; frames(1.5f); shot("3_jour")
+            nightF.setBoolean(a, true); frames(0.5f); shot("4_nuit"); nightF.setBoolean(a, false)
+            val ax = sim.box.modes.mainAxis
+            if (ax >= 0) {
+                val n = sim.box.modes.axes[ax].options.size.coerceAtMost(6)
+                for (i in 0 until n) {
+                    if (i > 0) { sim.send(Cmd.Axis(ax, 1)); repeat(30) { sim.advance(0.02f) } }
+                    frames(1.2f); shot("5_mode${i}_" + sim.box.modes.axes[ax].options[sim.box.modes.cur(ax)].name.replace(Regex("[^A-Za-z0-9+]"), ""))
+                }
+            }
+            sim.send(Cmd.Ignition(false)); repeat(100) { sim.advance(0.02f) }; frames(2f); shot("6_extinction")
+            ctl.pause().stop().destroy()
+        }
+    }
+
+    private fun savePlanche(v: android.view.View, f: File) {
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        repeat(30) { v.draw(Canvas(b)) }
+        FileOutputStream(f).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun menu() {
         val ctl = Robolectric.buildActivity(MenuActivity::class.java).setup()
         val a = ctl.get()

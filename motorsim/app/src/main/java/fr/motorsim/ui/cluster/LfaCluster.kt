@@ -42,7 +42,9 @@ class LfaCluster(spec: VehicleSpec) : ClusterRenderer(spec) {
     private val redFrom = spec.ui.clusterParams.f("redFrom", 9f)
     private val range = spec.ui.clusterParams.f("rangeKm", 480f)
 
-    override fun onTap(x: Float, y: Float, r: RectF): Boolean { shiftTarget = if (shiftTarget > 0.5f) 0f else 1f; return true }
+    /** Pavé de commande du volant : menu affiché, la bague se déplace vers la droite ; second appui, retour.
+     *  (Le toucher du cadran ne fait plus rien : la bague ne bouge que par sa commande d'origine.) */
+    fun toggleMenu() { shiftTarget = if (shiftTarget > 0.5f) 0f else 1f }
 
     private fun ang(v: Float) = 90f + 302f * v / tachMax
 

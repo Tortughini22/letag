@@ -15,7 +15,7 @@ MotorSim est une application Android hors ligne qui simule **le moteur, l'embray
 
 ## Installer
 
-- **APK prêt à installer** : `dist/MotorSim-0.9.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
+- **APK prêt à installer** : `dist/MotorSim-0.10.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
 - **Compilé par GitHub Actions** : le workflow `.github/workflows/motorsim-apk.yml` lance les tests puis produit l'APK à chaque push qui touche `motorsim/`. L'APK est dans l'onglet *Actions* → l'exécution → *Artifacts* → `motorsim-apk`.
 
 ## Compiler soi-même
@@ -38,7 +38,8 @@ Les tests écrivent :
 
 | Élément | Geste |
 |---|---|
-| Pédales | Glisser le doigt verticalement sur la pédale : course progressive de 0 à 100 %. Chaque pédale suit son propre doigt (multitouch). |
+| Disposition (V14) | Combiné centré en haut ; embrayage puis frein en bas à gauche ; accélérateur seul en bas à droite ; levier, grille ou console de boîte au-dessus de l'accélérateur ; palettes de part et d'autre du combiné ; clé ou bouton de démarrage en haut à gauche (cache START des Lamborghini en bas au centre) ; frein de stationnement en bas au centre. |
+| Pédales | Glisser le doigt verticalement sur la pédale : course progressive de 0 à 100 %. Chaque pédale suit son propre doigt (multitouch), y compris un doigt sur le frein à gauche et un sur l'accélérateur à droite. |
 | Levier en H | Faire glisser le pommeau dans la grille. Le levier ne passe que par les couloirs réels ; sans débrayer, la vitesse craque et le levier est repoussé. La marche arrière demande la manœuvre du modèle (bague à soulever, levier à enfoncer). |
 | Palettes (boîtes robotisées / double embrayage) | Palette droite : monter ; gauche : descendre ; les deux ensemble : point mort. |
 | Console (boîtes automatisées) | Commande propre au modèle, voir « Consoles de sélection par véhicule ». Levier : faire glisser le pommeau dans la grille ; il ne suit que les couloirs, s'arrête dans les crans, et les positions à impulsion (+, −, R et D des sélecteurs monostables) reviennent au centre sous leur ressort. Commande rotative : la tourner du doigt, ou toucher son côté gauche ou droit pour un cran. Elle a des butées et ne fait pas le tour. Interrupteur R des Lamborghini et du LFA : le tirer vers le haut. Tous ces gestes fonctionnent en même temps que les pédales. |
@@ -48,7 +49,8 @@ Les tests écrivent :
 | Clé | Un appui : contact (autotest des témoins, montée de l'éclairage). Appui maintenu : démarreur. Appui moteur tournant : coupure. Sur les diesels, attendre l'extinction du témoin de préchauffage. |
 | Bouton START | Selon le modèle : pied sur le frein et/ou embrayage enfoncé, puis appui. Sur la Huracán, le bouton est sous un clapet rouge à relever. |
 | Frein de stationnement | Levier, tirette, pédale au pied ou bouton électrique selon le modèle (béquille pour le Solex). |
-| VéloSoleX | Maintenir le pédalier pour lancer le moteur, glisser le levier de galet vers le haut pour l'abaisser sur le pneu ; leviers de frein et de gaz au guidon ; l'embrayage centrifuge est automatique. |
+| VéloSoleX | Maintenir le pédalier pour lancer le moteur, glisser le levier de galet vers le haut pour l'abaisser sur le pneu ; leviers de frein et de gaz au guidon ; l'embrayage centrifuge est automatique. Au centre, aucun instrument : la roue avant, le bloc moteur qui pivote et le galet. |
+| LFA : menus du combiné | Pavé de commande (copie de celui du volant) dans la console : il ouvre le menu et fait glisser la bague vers la droite ; second appui, retour. Toucher le cadran ne fait rien. |
 | Haut de l'écran | Retour au menu, feux (éclairage de nuit du combiné), son intérieur/échappement, vibrations activées ou non. |
 
 Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas), démarrer « à la poussette » avec une boîte manuelle, freiner sur le frein moteur, rebondir sur le rupteur, etc.
@@ -95,6 +97,50 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 | Quotidien / architecture particulière | VéloSoleX 3800 | Monocylindre 49 cm³ deux-temps, refroidi par air (3800) | 1 ch / 1.9 N·m | Galet sur pneu avant, levier de débrayage (galet relevé) | Aucun (comme l'original) |
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle (voir « Ce qui est vérifié, ce qui est supposé, véhicule par véhicule »).
+
+## Disposition commune et graphismes par véhicule (V14, version 0.10.0)
+
+Cette version suit la consigne « V14 — graphismes, matériaux et animations ». Elle ne change ni la mécanique,
+ni le son, ni la télémétrie. L'état détaillé, véhicule par véhicule (fait, hérité, supposé, à faire), est dans
+[`docs/V14_conformite.md`](docs/V14_conformite.md). Les planches de contrôle sont dans `docs/captures/v14/` : pour
+chaque véhicule, OFF, contact, moteur tournant de jour et de nuit, chaque position du mode principal et
+l'extinction. Ce sont des rendus JVM, pas des captures de téléphone.
+
+### Disposition commune aux 36 véhicules
+
+- **Combiné centré** en haut de l'écran.
+- **Pédalier scindé** : embrayage puis frein en bas à gauche, accélérateur seul en bas à droite. Chaque patin
+  garde sa taille à l'écran ; les automatiques n'ont aucun embrayage.
+- **Commande de transmission au-dessus de l'accélérateur** : levier en H, grille ouverte ou console de boîte
+  automatisée, dans la colonne de droite.
+- **Palettes isolées** de part et d'autre du combiné, sans volant.
+- **Démarrage** : clé ou bouton dans la colonne de gauche. Le cache START des Lamborghini reste en bas au
+  centre, sur la console.
+- **Messages passagers** : ils ont leur propre bande entre le combiné et les pédales et ne couvrent plus le bas
+  du combiné.
+- **Jauges colorées supprimées** à côté des pédales : c'était une information artificielle.
+
+### Corrections propres à certains véhicules
+
+| Véhicule | Avant | Maintenant |
+|---|---|---|
+| Lexus LFA | Toucher le cadran faisait glisser la bague. | La bague ne se déplace que par un pavé de commande isolé du volant. Avec le menu affiché, le compteur principal se décale à droite, comme le décrit la [notice LFA](https://www.manualslib.com/manual/1291566/Lexus-Lfa.html?page=118) ; le [magazine Lexus](https://mag.lexus.co.uk/reinventing-the-speedo) décrit le même principe. Forme du pavé : **supposée**. |
+| Porsche Carrera GT | Boule brune unie. | Bois lamellé : plis d'épaisseur variable, joints de colle, fil orienté, vernis satiné. La consigne parle de bois lamellé ; seule une [fiche de pièce](https://www.suncoastparts.com/product/SKUCGTKNOB.html) cite du hêtre. Nombre de plis **supposé**. |
+| Citroën 2CV6 | Levier vu d'en haut, comme un levier en H. | Levier « parapluie » : la tige sort de la planche de bord vers le conducteur. Tirer approche le pommeau, pousser l'éloigne vers la planche, le côté fait pivoter la tige. Plus de repères sur la planche : le schéma de grille est sur le compteur. |
+| VéloSoleX 3800 | Guidon et phare vus de face, avec une ligne de texte. | Aucun texte ni afficheur. Vue de côté : roue avant (rayons qui tournent avec la vitesse), fourche, bloc moteur au-dessus de la roue (carter, cylindre à ailettes, réservoir, levier de relevage), phare à l'avant, galet strié qui tourne avec le moteur. Le bloc pivote : relevé, le galet décolle ; abaissé, il appuie sur le pneu. Proportions **supposées**. |
+
+### Ce qui reste non conforme
+
+La consigne demande, pour presque chaque véhicule, de **documenter avant de dessiner** (photo de la variante
+exacte, vidéo de démarrage). Ces références n'ont pas été obtenues. Les écarts connus sont listés dans
+[`docs/V14_conformite.md`](docs/V14_conformite.md), par exemple :
+- **Huracán** : l'écran STRADA reprend la composition SPORT, faute de source sur l'écran STRADA ;
+- **Skyline R34** : écran MFD absent ;
+- **Chiron** : modes Lift et Autobahn et Speed Key absents ;
+- **911 Turbo S** : mode Wet absent ;
+- **2CV** : tirette de starter absente.
+
+Aucune vidéo des gestes n'a été filmée pour cette version.
 
 ## Boîtes par véhicule, consoles réelles, vérification sur émulateur (V12, version 0.9.0)
 
