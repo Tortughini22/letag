@@ -9,13 +9,13 @@ MotorSim est une application Android hors ligne qui simule **le moteur, l'embray
 > **À lire avant tout : ce qui est réel et ce qui ne l'est pas**
 >
 > - **Les sons sont tous synthétisés.** Aucun enregistrement de voiture réelle n'est livré : je n'ai pas trouvé d'enregistrements dont la licence autorise la redistribution dans une application. Le moteur audio *calcule* le son (impulsions d'échappement aux angles d'allumage réels, résonances de lignes, admission, turbo, cliquetis diesel…). Il peut aussi lire de vrais enregistrements si vous en ajoutez (voir « Ajouter des enregistrements »).
-> - **Les combinés ne sont pas des copies exactes.** Quatre sont dessinés spécifiquement d'après les modèles réels (Golf IV, 208, Huracán Performante, Aventador Ultimae), de mémoire et à partir de descriptions publiques, sans relevé photo cote par cote. Les autres utilisent un **combiné générique paramétré** (couleurs, disposition, graduations, zone rouge du modèle), marqué « compteur générique provisoire » à l'écran.
+> - **Les combinés ne sont pas des copies exactes.** Chaque véhicule a un combiné dédié, dessiné d'après une photo de référence quand il y en avait une, sinon d'après la description courante du modèle, sans relevé cote par cote. Le tableau « véhicule par véhicule » indique la source et les hypothèses de chacun. Aucun logo de marque n'est reproduit.
 > - **Les rapports de boîte et de pont sont souvent estimés** quand je n'ai pas trouvé de source primaire. C'est indiqué dans le champ `sources` de chaque fichier `vehicle.json`.
 > - **L'application n'a jamais été lancée sur un téléphone réel ni sur un émulateur** (pas d'accélération matérielle disponible dans l'environnement de développement). Ce qui a été vérifié : la compilation de l'APK, des tests JVM de la physique et de l'audio, et des captures d'écran rendues sur la JVM (Robolectric). La latence audio, la fluidité à 60 i/s, le multitouch et les vibrations n'ont **pas** été testés sur appareil.
 
 ## Installer
 
-- **APK prêt à installer** : `MotorSim-0.1.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
+- **APK prêt à installer** : `dist/MotorSim-0.5.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
 - **Compilé par GitHub Actions** : le workflow `.github/workflows/motorsim-apk.yml` lance les tests puis produit l'APK à chaque push qui touche `motorsim/`. L'APK est dans l'onglet *Actions* → l'exécution → *Artifacts* → `motorsim-apk`.
 
 ## Compiler soi-même
@@ -42,10 +42,11 @@ Les tests écrivent :
 | Levier en H | Faire glisser le pommeau dans la grille. Le levier ne passe que par les couloirs réels ; sans débrayer, la vitesse craque et le levier est repoussé. La marche arrière demande la manœuvre du modèle (bague à soulever, levier à enfoncer). |
 | Palettes (boîtes robotisées / double embrayage) | Palette droite : monter ; gauche : descendre ; les deux ensemble : point mort. |
 | Console | P / R / N / A-M (mode manuel) / MODE (modes de conduite réels du modèle) ; « + / − » pour les boîtes automatiques sans palettes. |
-| Clé | Un appui : contact (balayage des aiguilles et autotest des témoins si le modèle le fait). Appui maintenu : démarreur. Sur les diesels, attendre l'extinction du témoin de préchauffage. |
+| Clé | Un appui : contact (autotest des témoins, montée de l'éclairage). Appui maintenu : démarreur. Appui moteur tournant : coupure. Sur les diesels, attendre l'extinction du témoin de préchauffage. |
 | Bouton START | Selon le modèle : pied sur le frein et/ou embrayage enfoncé, puis appui. Sur la Huracán, le bouton est sous un clapet rouge à relever. |
-| Frein de stationnement | Levier ou bouton électrique selon le modèle. |
-| Haut de l'écran | Retour au menu, son intérieur/échappement, vibrations activées ou non. |
+| Frein de stationnement | Levier, tirette, pédale au pied ou bouton électrique selon le modèle (béquille pour le Solex). |
+| VéloSoleX | Maintenir le pédalier pour lancer le moteur, glisser le levier de galet vers le haut pour l'abaisser sur le pneu ; leviers de frein et de gaz au guidon ; l'embrayage centrifuge est automatique. |
+| Haut de l'écran | Retour au menu, feux (éclairage de nuit du combiné), son intérieur/échappement, vibrations activées ou non. |
 
 Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas), démarrer « à la poussette » avec une boîte manuelle, freiner sur le frein moteur, rebondir sur le rupteur, etc.
 
@@ -53,46 +54,123 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 
 | Catégorie | Modèle | Moteur | Puissance / couple | Transmission | Combiné |
 |---|---|---|---|---|---|
-| Atmosphérique | Alfa Romeo 156 GTA | V6 3.2 24 soupapes « Busso » (932A000) | 250 ch / 300 N·m | Manuelle 6 rapports | Générique |
-| Atmosphérique | BMW M5 (E60) | V10 5.0 atmosphérique 90° (S85B50) | 507 ch / 520 N·m | SMG III robotisée 7 rapports (Drivelogic) | Générique |
-| Atmosphérique | Dodge Viper GTS | V10 8.0 atmosphérique à soupapes en tête (Viper V10 Gen II) | 456 ch / 664 N·m | Manuelle 6 rapports (T56) | Générique |
-| Atmosphérique | Ferrari 458 Speciale | V8 4.5 atmosphérique, vilebrequin plat (F136 FL) | 605 ch / 540 N·m | Double embrayage Getrag 7 rapports | Générique |
-| Atmosphérique | Ferrari 812 Superfast | V12 6.5 atmosphérique 65° (F140 GA) | 800 ch / 718 N·m | Double embrayage 7 rapports | Générique |
-| Atmosphérique | Ferrari Testarossa | Douze cylindres à plat 4.9 (V12 à 180°) (F113A) | 390 ch / 490 N·m | Manuelle 5 rapports à grille (dogleg) | Générique |
-| Atmosphérique | Ford Mustang GT (S550) | V8 5.0 atmosphérique « Coyote » (Coyote Gen 3) | 460 ch / 569 N·m | Manuelle 6 rapports (Getrag MT82) | Générique |
-| Atmosphérique | Honda Civic Type R (EP3) | Quatre cylindres 2.0 i-VTEC (K20A2) | 200 ch / 196 N·m | Manuelle 6 rapports | Générique |
-| Atmosphérique | Honda S2000 (AP1) | Quatre cylindres 2.0 VTEC (F20C) | 240 ch / 208 N·m | Manuelle 6 rapports | Générique |
+| Atmosphérique | Alfa Romeo 156 GTA | V6 3.2 24 soupapes « Busso » (932A000) | 250 ch / 300 N·m | Manuelle 6 rapports | Dédié |
+| Atmosphérique | BMW M5 (E60) | V10 5.0 atmosphérique 90° (S85B50) | 507 ch / 520 N·m | SMG III robotisée 7 rapports (Drivelogic) | Dédié |
+| Atmosphérique | Dodge Viper GTS | V10 8.0 atmosphérique à soupapes en tête (Viper V10 Gen II) | 456 ch / 664 N·m | Manuelle 6 rapports (T56) | Dédié |
+| Atmosphérique | Ferrari 458 Speciale | V8 4.5 atmosphérique, vilebrequin plat (F136 FL) | 605 ch / 540 N·m | Double embrayage Getrag 7 rapports | Dédié |
+| Atmosphérique | Ferrari 812 Superfast | V12 6.5 atmosphérique 65° (F140 GA) | 800 ch / 718 N·m | Double embrayage 7 rapports | Dédié |
+| Atmosphérique | Ferrari Testarossa | Douze cylindres à plat 4.9 (V12 à 180°) (F113A) | 390 ch / 490 N·m | Manuelle 5 rapports à grille (dogleg) | Dédié |
+| Atmosphérique | Ford Mustang GT (S550) | V8 5.0 atmosphérique « Coyote » (Coyote Gen 3) | 460 ch / 569 N·m | Manuelle 6 rapports (Getrag MT82) | Dédié |
+| Atmosphérique | Honda Civic Type R (EP3) | Quatre cylindres 2.0 i-VTEC (K20A2) | 200 ch / 196 N·m | Manuelle 6 rapports | Dédié |
+| Atmosphérique | Honda S2000 (AP1) | Quatre cylindres 2.0 VTEC (F20C) | 240 ch / 208 N·m | Manuelle 6 rapports | Dédié |
 | Atmosphérique | Lamborghini Aventador LP 780-4 Ultimae | V12 6.5 atmosphérique (L539) | 780 ch / 720 N·m | ISR (Independent Shifting Rods) robotisée 7 rapports | Dédié |
 | Atmosphérique | Lamborghini Huracán Performante | V10 5.2 atmosphérique (DGF/CSJ (V10 FSI+MPI)) | 640 ch / 600 N·m | LDF (Lamborghini Doppia Frizione) 7 rapports | Dédié |
-| Atmosphérique | Lexus LFA | V10 4.8 atmosphérique 72° (1LR-GUE) | 560 ch / 480 N·m | ASG robotisée 6 rapports (simple embrayage) | Générique |
-| Atmosphérique | Mercedes-Benz C 63 AMG (W204) | V8 6.2 atmosphérique, vilebrequin croisé (M156) | 457 ch / 600 N·m | Automatique 7 rapports à convertisseur (7G-TRONIC) | Générique |
-| Atmosphérique | Nissan 350Z | V6 3.5 atmosphérique 60° (VQ35DE) | 280 ch / 363 N·m | Manuelle 6 rapports (FS6R31A) | Générique |
-| Atmosphérique | Porsche 911 GT3 RS (992) | Six cylindres à plat 4.0 atmosphérique (MA2.75) | 525 ch / 465 N·m | PDK 7 rapports | Générique |
-| Atmosphérique | Porsche Carrera GT | V10 5.7 atmosphérique 68° (M80/01) | 612 ch / 590 N·m | Manuelle 6 rapports (G96/96) | Générique |
-| Atmosphérique | Renault Clio III RS | Quatre cylindres 2.0 16V atmosphérique (F4R 830) | 197 ch / 215 N·m | Manuelle 6 rapports (TL4) | Générique |
-| Turbo | Audi RS 3 (8V) | Cinq cylindres 2.5 TFSI (DAZA) | 400 ch / 480 N·m | S tronic 7 rapports (DQ500) | Générique |
-| Turbo | Bugatti Chiron | W16 8.0 quadri-turbo séquentiel (W16) | 1500 ch / 1600 N·m | DSG 7 rapports (Ricardo) | Générique |
-| Turbo | Ferrari F40 | V8 2.9 biturbo, vilebrequin plat (F120A) | 478 ch / 577 N·m | Manuelle 5 rapports à grille (dogleg) | Générique |
-| Turbo | Lancia Delta HF Integrale Evoluzione II | Quatre cylindres 2.0 16V turbo (831E5.000) | 215 ch / 314 N·m | Manuelle 5 rapports | Générique |
-| Turbo | Nissan Skyline GT-R (R34) | Six cylindres en ligne 2.6 biturbo (RB26DETT) | 280 ch / 392 N·m | Manuelle 6 rapports (Getrag 233) | Générique |
-| Turbo | Porsche 911 Turbo S (992) | Six cylindres à plat 3.8 biturbo VTG (MDH.NA) | 650 ch / 800 N·m | PDK 8 rapports | Générique |
-| Turbo | Renault Mégane III RS | Quatre cylindres 2.0 turbo (F4Rt 874) | 265 ch / 360 N·m | Manuelle 6 rapports (PK4) | Générique |
-| Turbo | Subaru Impreza WRX STI (GD) | Quatre cylindres à plat 2.5 turbo (EJ257) | 280 ch / 392 N·m | Manuelle 6 rapports (TY856) | Générique |
-| Turbo | Toyota Supra (A80) Turbo | Six cylindres en ligne 3.0 biturbo séquentiel (2JZ-GTE) | 330 ch / 451 N·m | Manuelle 6 rapports (Getrag V160) | Générique |
-| Quotidien / architecture particulière | BMW 330d (E46) | Six cylindres en ligne 3.0 diesel (M57D30 (306D2)) | 204 ch / 410 N·m | Manuelle 6 rapports (GS6-37DZ) | Générique |
-| Quotidien / architecture particulière | Citroën 2CV 6 | Bicylindre à plat refroidi par air (M28) | 29 ch / 39 N·m | Manuelle 4 rapports, levier au tableau de bord | Générique |
-| Quotidien / architecture particulière | Fiat 500 | Quatre cylindres 1.2 8 soupapes FIRE (169A4000) | 69 ch / 102 N·m | Manuelle 5 rapports (C514) | Générique |
-| Quotidien / architecture particulière | Mazda RX-8 | Moteur rotatif Wankel bi-rotor 1.3 (13B-MSP Renesis) | 231 ch / 211 N·m | Manuelle 6 rapports | Générique |
+| Atmosphérique | Lexus LFA | V10 4.8 atmosphérique 72° (1LR-GUE) | 560 ch / 480 N·m | ASG robotisée 6 rapports (simple embrayage) | Dédié |
+| Atmosphérique | Mercedes-Benz C 63 AMG (W204) | V8 6.2 atmosphérique, vilebrequin croisé (M156) | 457 ch / 600 N·m | Automatique 7 rapports à convertisseur (7G-TRONIC) | Dédié |
+| Atmosphérique | Nissan 350Z | V6 3.5 atmosphérique 60° (VQ35DE) | 280 ch / 363 N·m | Manuelle 6 rapports (FS6R31A) | Dédié |
+| Atmosphérique | Porsche 911 GT3 RS (992) | Six cylindres à plat 4.0 atmosphérique (MA2.75) | 525 ch / 465 N·m | PDK 7 rapports | Dédié |
+| Atmosphérique | Porsche Carrera GT | V10 5.7 atmosphérique 68° (M80/01) | 612 ch / 590 N·m | Manuelle 6 rapports (G96/96) | Dédié |
+| Atmosphérique | Renault Clio III RS | Quatre cylindres 2.0 16V atmosphérique (F4R 830) | 197 ch / 215 N·m | Manuelle 6 rapports (TL4) | Dédié |
+| Turbo | Audi RS 3 (8V) | Cinq cylindres 2.5 TFSI (DAZA) | 400 ch / 480 N·m | S tronic 7 rapports (DQ500) | Dédié |
+| Turbo | Bugatti Chiron | W16 8.0 quadri-turbo séquentiel (W16) | 1500 ch / 1600 N·m | DSG 7 rapports (Ricardo) | Dédié |
+| Turbo | Ferrari F40 | V8 2.9 biturbo, vilebrequin plat (F120A) | 478 ch / 577 N·m | Manuelle 5 rapports à grille (dogleg) | Dédié |
+| Turbo | Lancia Delta HF Integrale Evoluzione II | Quatre cylindres 2.0 16V turbo (831E5.000) | 215 ch / 314 N·m | Manuelle 5 rapports | Dédié |
+| Turbo | Nissan Skyline GT-R (R34) | Six cylindres en ligne 2.6 biturbo (RB26DETT) | 280 ch / 392 N·m | Manuelle 6 rapports (Getrag 233) | Dédié |
+| Turbo | Porsche 911 Turbo S (992) | Six cylindres à plat 3.8 biturbo VTG (MDH.NA) | 650 ch / 800 N·m | PDK 8 rapports | Dédié |
+| Turbo | Renault Mégane III RS | Quatre cylindres 2.0 turbo (F4Rt 874) | 265 ch / 360 N·m | Manuelle 6 rapports (PK4) | Dédié |
+| Turbo | Subaru Impreza WRX STI (GD) | Quatre cylindres à plat 2.5 turbo (EJ257) | 280 ch / 392 N·m | Manuelle 6 rapports (TY856) | Dédié |
+| Turbo | Toyota Supra (A80) Turbo | Six cylindres en ligne 3.0 biturbo séquentiel (2JZ-GTE) | 330 ch / 451 N·m | Manuelle 6 rapports (Getrag V160) | Dédié |
+| Quotidien / architecture particulière | BMW 330d (E46) | Six cylindres en ligne 3.0 diesel (M57D30 (306D2)) | 204 ch / 410 N·m | Manuelle 6 rapports (GS6-37DZ) | Dédié |
+| Quotidien / architecture particulière | Citroën 2CV 6 | Bicylindre à plat refroidi par air (M28) | 29 ch / 39 N·m | Manuelle 4 rapports, levier au tableau de bord | Dédié |
+| Quotidien / architecture particulière | Fiat 500 | Quatre cylindres 1.2 8 soupapes FIRE (169A4000) | 69 ch / 102 N·m | Manuelle 5 rapports (C514) | Dédié |
+| Quotidien / architecture particulière | Mazda RX-8 | Moteur rotatif Wankel bi-rotor 1.3 (13B-MSP Renesis) | 231 ch / 211 N·m | Manuelle 6 rapports | Dédié |
 | Quotidien / architecture particulière | Peugeot 208 | 1.2 PureTech 110 trois cylindres turbo (EB2DTS (HN05)) | 110 ch / 205 N·m | Manuelle 6 rapports | Dédié |
-| Quotidien / architecture particulière | Renault Clio III | Quatre cylindres 1.5 dCi common rail (K9K 766) | 86 ch / 200 N·m | Manuelle 5 rapports (JR5) | Générique |
-| Quotidien / architecture particulière | Smart Fortwo (451) | Trois cylindres 1.0 12V (3B21) | 71 ch / 92 N·m | Robotisée 5 rapports (Softouch), simple embrayage | Générique |
+| Quotidien / architecture particulière | Renault Clio III | Quatre cylindres 1.5 dCi common rail (K9K 766) | 86 ch / 200 N·m | Manuelle 5 rapports (JR5) | Dédié |
+| Quotidien / architecture particulière | Smart Fortwo (451) | Trois cylindres 1.0 12V (3B21) | 71 ch / 92 N·m | Robotisée 5 rapports (Softouch), simple embrayage | Dédié |
 | Quotidien / architecture particulière | Volkswagen Golf IV | 1.9 TDI Pumpe-Düse (ASZ) | 130 ch / 310 N·m | Manuelle 6 rapports (02M) | Dédié |
-| Quotidien / architecture particulière | Volkswagen Golf IV R32 | VR6 3.2 24 soupapes (BFH) | 241 ch / 320 N·m | Manuelle 6 rapports (02M) | Générique (réutilise Golf IV) |
-| Quotidien / architecture particulière | VéloSoleX 3800 | Monocylindre 49 cm³ deux-temps, refroidi par air (3800) | 1 ch / 1.9 N·m | Galet sur pneu avant, levier de débrayage (galet relevé) | Générique |
+| Quotidien / architecture particulière | Volkswagen Golf IV R32 | VR6 3.2 24 soupapes (BFH) | 241 ch / 320 N·m | Manuelle 6 rapports (02M) | Dédié |
+| Quotidien / architecture particulière | VéloSoleX 3800 | Monocylindre 49 cm³ deux-temps, refroidi par air (3800) | 1 ch / 1.9 N·m | Galet sur pneu avant, levier de débrayage (galet relevé) | Aucun (comme l'original) |
 
-« Dédié » : combiné dessiné spécifiquement pour ce modèle. « Générique » : combiné paramétré provisoire.
+« Dédié » : combiné dessiné spécifiquement pour ce modèle (voir « Ce qui est vérifié, ce qui est supposé, véhicule par véhicule »).
+
+## Refonte V8 : tout le catalogue — combinés, commandes, catalogue
+
+Ce qui a changé dans la version 0.5.0 :
+
+- **Plus aucun combiné générique ni provisoire.** Les 31 véhicules qui en avaient un ont reçu un combiné dédié, dessiné par un nouveau moteur de rendu déclaratif (`ui/cluster/photo/`). Le VéloSoleX, qui n'a aucun instrument d'origine, montre la vue du guidon (phare, levier de décompresseur) au lieu d'un compteur inventé.
+- **Rendu « photographique » des combinés** :
+  - verre (reflet de fenêtre, croissant de lunette, bande de Fresnel), ombre de visière ;
+  - fûts profonds vus en perspective plongeante, lunettes en tore (chrome, satiné, noir, peint) ;
+  - aiguilles en relief avec ombre portée décalée selon leur hauteur, arête éclairée, contrepoids, moyeux bombés ou chromés ;
+  - polices libres (OFL) choisies par style : DIN condensé, Michroma, Oswald, Saira…, totaliseurs à tambours, afficheurs LCD positifs/négatifs, matrices de points, TFT ;
+  - matières de la visière (cuir surpiqué, feutre, aluminium brossé, plastique grainé), ombres de contact ;
+  - **mode nuit** (bouton « Feux » dans le simulateur) : rétroéclairage transmissif ou éclairage par ampoules (F40, Testarossa, 2CV, Delta : seulement feux allumés), halo des chiffres.
+- **Animations au contact.** Je n'ai trouvé de description fiable de la séquence d'allumage que pour quelques modèles. Par défaut, **aucun balayage d'aiguilles n'est inventé** : le contact déclenche l'autotest des témoins puis la montée progressive du rétroéclairage ; les jauges lentes (eau, essence, huile) montent avec leur inertie. Comportements documentés reproduits : zone rouge variable de la M5 E60 selon la température d'huile, compte-tours à 85 barres de la S2000 qui clignote au régime maxi, segments de passage de rapport de l'Audi RS 3, compteur 500 km/h de la Chiron dont les écrans s'épurent avec la vitesse, écran droit de la 458 Speciale réservé à la vitesse. La LFA garde son animation dédiée.
+- **Commandes propres à chaque véhicule** (`ui/ControlStyles.kt`) :
+  - levier : pommeau (sphère aluminium tourné, cuir surpiqué, cuir et calotte aluminium, bakélite noire, bois), bague de marche arrière, schéma de grille gravé (rétroéclairé la nuit sur la BMW) ;
+  - soufflet en cuir dont les plis se tassent du côté où penche le levier et se tendent de l'autre, coutures des quatre panneaux ; grille ouverte chromée des Ferrari F40 et Testarossa ; levier « parapluie » et soufflet en accordéon de la 2CV ; levier haut placé de la Civic EP3 ;
+  - contact : clé dans le Neiman de colonne ou de planche, tête de clé du modèle (caoutchouc, repliable VW, maillechort ancien, télécommande), positions imprimées du constructeur (« STOP / MAR / AVV », « St / A / M / D », « 0 R 1 2 », « LOCK / ACC / ON / START »…), porte-clés qui oscille avec la rotation et les vibrations du moteur ;
+  - démarrage : bouton chromé ou rouge (S2000), ENGINE START rouge sur la branche de volant carbone (Ferrari récentes), commande rotative de la 992, bouton aluminium de la Chiron, carte Renault Sport, télécommande en fente (M5) ;
+  - pédales : aluminium percé (F40), petites pédales au plancher (2CV, Fiat 500), accélérateur « orgue » articulé au plancher (Porsche, BMW, Mercedes) ;
+  - palettes : aluminium, carbone, noir ou magnésium, courtes au volant ou longues fixées à la colonne ;
+  - frein de stationnement : levier à cliquet en cuir, tirette sous la planche (2CV), pédale au pied (C 63), électrique, béquille (Solex) ;
+  - **VéloSoleX** : levier de galet sur le bloc moteur, frein et manette des gaz au guidon, démarrage en pédalant (appui maintenu), **embrayage centrifuge** automatique.
+- **Catalogue façon configurateur** : grande photo en fondu enchaîné avec lent travelling, fiche typographiée (chiffres clés, transmission), **aperçu animé du combiné réel** qui « met le contact » à chaque sélection, bandeau de vignettes par famille. Les 36 véhicules ont maintenant une photo libre (Wikimedia Commons, crédits dans l'application et `CREDITS.md`).
+
+### Ce qui est vérifié, ce qui est supposé, véhicule par véhicule
+
+« Photo V6 » : combiné dessiné d'après la photo correspondante du dossier V6 (non incluse dans l'APK). « Connaissance générale » : aucune photo de référence n'était disponible, la disposition est celle couramment décrite pour le modèle et peut différer dans le détail. Aucun combiné n'est une reproduction cote par cote.
+
+| Véhicule | Combiné : source et hypothèses | Commandes : source et hypothèses |
+|---|---|---|
+| Alfa Romeo 156 GTA | Dédié (photo V6 img021) | Pommeau sphérique aluminium, soufflet cuir, contact STOP/MAR/AVV ; tête de clé (hyp.) |
+| Audi RS 3 (8V) | Dédié (connaissance générale, sans photo) | Bouton ENGINE START STOP sur console, palettes effet aluminium, pédalier inox à pastilles caoutchouc (hyp. de forme) |
+| BMW 330d (E46) | Dédié (connaissance générale, sans photo) | Pommeau cuir à grille rétroéclairée, contact au tableau à droite de la colonne (0-R-1-2), accélérateur au plancher |
+| BMW M5 (E60) | Dédié (photo V6 img014) — Hypothèse : pas de balayage d'aiguilles au contact (non trouvé dans les sources). | Clé-télécommande insérée dans la fente, bouton START/STOP, palettes SMG, accélérateur au plancher |
+| Bugatti Chiron | Dédié (photo V6 img024) — Le macaron Bugatti n'est pas reproduit. | Bouton de démarrage aluminium sur la console centrale, grandes palettes aluminium (forme hyp.) |
+| Citroën 2CV 6 | Dédié (photo V6 img033) | Levier « parapluie » sortant de la planche de bord peinte, soufflet caoutchouc, frein à main à tirette sous la planche ; pédales articulées au plancher (hyp.) |
+| Dodge Viper GTS | Dédié (photo V6 img020) | Grand levier T56, soufflet cuir, contact LOCK/ACC/ON/START (pommeau hyp.) |
+| Ferrari 458 Speciale | Dédié (connaissance générale, sans photo) | Bouton ENGINE START rouge au volant, longues palettes carbone fixées à la colonne |
+| Ferrari 812 Superfast | Dédié (connaissance générale, sans photo) | Bouton ENGINE START rouge au volant, longues palettes carbone fixées à la colonne |
+| Ferrari F40 | Dédié (photo V6 img027) — Le cheval cabré imprimé sur le cadran n'est pas reproduit (marque déposée). | Grille ouverte chromée, console feutrée, clé puis bouton de démarrage séparé, pédales aluminium percées (pommeau hyp.) |
+| Ferrari Testarossa | Dédié (photo V6 img022) — Le cheval cabré n'est pas reproduit. | Grille ouverte chromée sur console cuir, pommeau boule noire (hyp.) |
+| Fiat 500 | Dédié (photo V6 img031) | Fin levier au tunnel, boule noire, petit soufflet caoutchouc, tapis caoutchouc ; pédales au plancher (hyp.) |
+| Ford Mustang GT (S550) | Dédié (connaissance générale, sans photo) | Bouton ENGINE START STOP sur la console centrale, pommeau cuir/alu (forme hyp.) |
+| Honda Civic Type R (EP3) | Dédié (photo V6 img017) — Éclairage de nuit supposé par fond translucide. | Levier haut placé dans la planche de bord, pommeau sphérique aluminium |
+| Honda S2000 (AP1) | Dédié (photo V6 img019) | Clé de contact puis bouton ENGINE START rouge à gauche de la colonne, pommeau sphérique |
+| Lamborghini Aventador LP 780-4 Ultimae | Dédié (AventadorCluster, img005/008/010) — voir section V7 | Dédiées (V7) : cache rouge et bouton START en 3D, basculeur STRADA/SPORT/EGO/CORSA, palettes aluminium, pédales articulées au plancher (img006/img011) |
+| Lamborghini Huracán Performante | Dédié (HuracanCluster, photos V6 img002/img003) — voir section V7 | Dédiées (V7) : cache rouge hexagonal et bouton START en 3D, palettes aluminium, pédales aluminium à bandes caoutchouc (img004) |
+| Lancia Delta HF Integrale Evoluzione II | Dédié (photo V6 img028-029) — Les photos sont prises de loin : teintes et graduations exactes à confirmer. | Contact STOP/MAR/AVV ; pommeau cuir, console Alcantara (hyp.) |
+| Lexus LFA | Dédié (LfaCluster, img012) — voir section V7 | Longues palettes fixées à la colonne (teinte hyp.), bouton rouge (emplacement hyp.) |
+| Mazda RX-8 | Dédié (connaissance générale, sans photo) | Pommeau cuir à bague aluminium (hyp.), contact LOCK/ACC/ON/START |
+| Mercedes-Benz C 63 AMG (W204) | Dédié (photo V6 img016) — Le logo AMG n'est pas reproduit. | Clé-télécommande tournée dans le tableau (0-1-2-3), frein de stationnement au pied, accélérateur au plancher |
+| Nissan 350Z | Dédié (photo V6 img015) | Pommeau cuir à calotte aluminium (hyp.), contact LOCK/ACC/ON/START |
+| Nissan Skyline GT-R (R34) | Dédié (connaissance générale, sans photo) — Disposition de la jauge de suralimentation à confirmer. | Pommeau cuir (hyp.), contact LOCK/ACC/ON/START |
+| Peugeot 208 | Dédié (Peugeot208Cluster, i-Cockpit, de mémoire) | Dédiées, de mémoire : pommeau noir à jonc chromé, pédales caoutchouc, démarrage embrayage enfoncé |
+| Porsche 911 GT3 RS (992) | Dédié (photo V6 img026) | Commande rotative de démarrage à gauche du volant, accélérateur articulé au plancher |
+| Porsche 911 Turbo S (992) | Dédié (photo V6 img026) | Commande rotative de démarrage à gauche du volant, accélérateur articulé au plancher |
+| Porsche Carrera GT | Dédié (connaissance générale, sans photo) — Disposition et graduations à confirmer. | Pommeau bois, console magnésium/aluminium, clé à gauche du volant, accélérateur au plancher |
+| Renault Clio III | Dédié (photo V6 img018) | Contact St/A/M/D, pommeau noir, bague de marche arrière à soulever |
+| Renault Clio III RS | Dédié (photo V6 img018) | Carte mains libres et bouton START, bague de marche arrière ; couleur des surpiqûres (hyp.) |
+| Renault Mégane III RS | Dédié (photo V6 img025) | Carte mains libres et bouton START, bague de marche arrière ; couleur des surpiqûres (hyp.) |
+| Smart Fortwo (451) | Dédié (photo V6 img034) | Contact dans la console centrale entre les sièges |
+| Subaru Impreza WRX STI (GD) | Dédié (connaissance générale, sans photo) | Pédalier aluminium, contact LOCK/ACC/ON/START, pommeau (hyp.) |
+| Toyota Supra (A80) Turbo | Dédié (photo V6 img023 trop lointaine : détails de mémoire) | Pommeau cuir (hyp.), contact LOCK/ACC/ON/START |
+| VéloSoleX 3800 | Aucun instrument (comme l'original) : vue du guidon, phare, levier de décompresseur | Pas de clé ni de pédales automobiles : démarrage au pédalage, levier de galet, leviers au guidon, béquille |
+| Volkswagen Golf IV R32 | Dédié (photo V6 img032) | Clé à lame repliable, pommeau cuir/aluminium, pédalier aluminium |
+| Volkswagen Golf IV | Dédié (dérivé de la photo V6 img032 de la R32 ; fonds noirs et éclairage bleu du TDI de mémoire) | Clé à lame repliable, pommeau à grille gravée |
+
+### Vérification réellement effectuée (V8)
+
+- **Compilation** de l'APK et des tests à chaque étape.
+- **Rendus Robolectric (Skia natif)** de chaque combiné : coupé, contact, lancement, ralenti, régime, nuit (`VisualTest.photoClusters`, planches `ph_<id>.png`) ; planche des commandes de chaque véhicule (`VisualTest.controlSheets`, `ctl_<id>.png`) ; écran complet du simulateur moteur tournant pour les 36 véhicules (`ScreenshotTest.catalog`) ; catalogue et transitions (`ScreenshotTest.menu`). Les captures sont regroupées dans `docs/captures/`.
+- **Vidéos de mise en route** de chaque combiné, image par image à partir de ces rendus : `docs/demarrages/`.
+- Ces rendus ont révélé et fait corriger : un plantage à l'ouverture du pédalier (ordre d'initialisation), un mode de fusion qui rendait les textures semi-transparentes dans les caches, des chevauchements de libellés.
+- **Non vérifié** : aucun téléphone ni émulateur Android n'est disponible ici (pas d'accélération matérielle). La fluidité réelle, le rendu GPU, le multitouch et les vibrations n'ont pas été testés sur appareil. `BlurMaskFilter` (plis du soufflet) n'est pas accéléré avant Android 9 : les plis y seront plus nets.
 
 ## Refonte visuelle (V7) : ce qui est fait, ce qui ne l'est pas
+
+> Section historique, conservée telle qu'écrite à l'époque. Les combinés génériques, le Solex et les commandes ont depuis été refaits : voir « Refonte V8 ».
 
 Priorité donnée au photoréalisme des trois véhicules de tête : **Huracán Performante, Aventador Ultimae, Lexus LFA**. Les 33 autres véhicules gardent pour l'instant leur combiné (dédié ou provisoire) ; ils bénéficient seulement des nouvelles pédales, palettes et touches de console en relief.
 
@@ -181,6 +259,8 @@ Tout est dessiné par le code : aucune photo du dossier V6 n'est incluse dans l'
 
 ## Dossier V6 (photos intégrées) : état réel
 
+> Section historique, conservée telle qu'écrite à l'époque. Les combinés génériques, le Solex et les commandes ont depuis été refaits : voir « Refonte V8 ».
+
 Le document `MotorSim_V6_photos_integrees` contient 36 photos (24 véhicules illustrés, 12 sans photo). Il précise que **les droits ne sont pas établis** : ces images servent de référence de dessin, **elles ne sont pas incluses dans l'APK**. Aucun son authentique, aucune vidéo, aucune cartographie ECU n'y figure.
 
 | Demande | État |
@@ -191,6 +271,8 @@ Le document `MotorSim_V6_photos_integrees` contient 36 photos (24 véhicules ill
 | Commandes, pédales, matériaux, animations, alertes sonores d'origine | **Non refaits.** |
 
 ## Complément V2 (dossier de références) : état réel
+
+> Section historique, conservée telle qu'écrite à l'époque. Les combinés génériques, le Solex et les commandes ont depuis été refaits : voir « Refonte V8 ».
 
 Le dossier `MotorSim_references_V2.html` reçu ne contient **que des liens de recherche** Google Images et YouTube (251 + 108) et deux liens lamborghini.com. Aucune image, aucun son, aucune source technique n'y est incorporé, et il annonce lui-même que les photos ne sont pas vérifiées. Je ne l'ai donc pas utilisé comme preuve. Ce qui a été fait, ce qui ne l'a pas été :
 
