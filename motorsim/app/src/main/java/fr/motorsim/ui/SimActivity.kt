@@ -132,6 +132,9 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         root.add(back, 0.0f, 0.0f, 0.12f, 0.07f)
         soundBtn = chip("") { audio.core.interior = !audio.core.interior; prefs.edit().putBoolean("interior", audio.core.interior).apply(); refreshChips() }
         vibBtn = chip("") { haptics.enabled = !haptics.enabled; prefs.edit().putBoolean("vibration", haptics.enabled).apply(); refreshChips() }
+        lightBtn = chip("") { nightMode = !nightMode; prefs.edit().putBoolean("night", nightMode).apply(); refreshChips() }
+        nightMode = prefs.getBoolean("night", false)
+        root.add(lightBtn, 0.575f, 0.0f, 0.715f, 0.075f)
         root.add(soundBtn, 0.72f, 0.0f, 0.86f, 0.075f)
         root.add(vibBtn, 0.865f, 0.0f, 1f, 0.075f)
         refreshChips()
@@ -154,6 +157,9 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         else -> "Pied sur le frein, puis START"
     }
 
+    private lateinit var lightBtn: TextView
+    private var nightMode = false
+
     private fun chip(text: String, onClick: () -> Unit) = TextView(this).apply {
         this.text = text; setTextColor(0xFF9EA0A6.toInt()); textSize = 11f; gravity = Gravity.CENTER
         background = GradientDrawable().apply { cornerRadius = 40f; setColor(0xFF111113.toInt()); setStroke(2, 0xFF222226.toInt()) }
@@ -162,6 +168,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
 
     private fun refreshChips() {
         soundBtn.text = if (audio.core.interior) "Son : habitacle" else "Son : échappement"
+        lightBtn.text = if (nightMode) "Feux : allumés (nuit)" else "Feux : éteints (jour)"
         vibBtn.text = if (haptics.enabled) "Vibrations : oui" else "Vibrations : non"
     }
 
@@ -224,7 +231,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         cs.boost = s.boost; cs.odometer = s.odometer; cs.trip = s.trip; cs.glow = s.glow; cs.oilWarn = s.oilWarn; cs.battWarn = s.battWarn
         cs.handbrake = sim.inputs.handbrake; cs.parkLock = s.parkLock; cs.upHint = s.upHint; cs.downHint = s.downHint
         cs.limiter = s.limiter; cs.shifting = s.shifting; cs.throttle = s.throttle
-        cs.ignitionTime = ignitionTime; cs.runTime = runTime; cs.clock = clockFmt.format(Date()); cs.interiorView = audio.core.interior
+        cs.ignitionTime = ignitionTime; cs.runTime = runTime; cs.clock = clockFmt.format(Date()); cs.interiorView = audio.core.interior; cs.night = nightMode
         cluster.dt = dt
         cluster.invalidate()
         ignition.refresh(s.ignition, s.cranking)
