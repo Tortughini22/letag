@@ -92,6 +92,7 @@ class SimCore(val spec: VehicleSpec) {
         publish()
     }
 
+    private var labelKey = -1L
     private fun publish() {
         val e = spec.engine
         snap.rpm = pt.rpm
@@ -102,8 +103,13 @@ class SimCore(val spec: VehicleSpec) {
         snap.manualMode = box.manual
         snap.modeIndex = box.modeIndex
         val m = box.modes
-        snap.modeName = if (m.mainAxis >= 0) m.label(m.mainAxis, abs(pt.speedKmh)) else ""
-        snap.modeSummary = m.summary(abs(pt.speedKmh))
+        // libellés recalculés seulement quand les modes ou la tranche de vitesse changent (pas de chaîne par pas)
+        val lk = m.version * 100000L + (abs(pt.speedKmh) / 2f).toLong()
+        if (lk != labelKey) {
+            labelKey = lk
+            snap.modeName = if (m.mainAxis >= 0) m.label(m.mainAxis, abs(pt.speedKmh)) else ""
+            snap.modeSummary = m.summary(abs(pt.speedKmh))
+        }
         snap.modeVersion = m.version
         snap.tcActive = pt.tcIntervening
         snap.escOff = box.profile.escOff || (hasTc && box.profile.tcSlip == 0f)

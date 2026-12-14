@@ -26,6 +26,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -635,7 +636,8 @@ class PhotoCluster(spec: VehicleSpec, private val d: Design) : ClusterRenderer(s
         val c = ctx.c; val H = ctx.H; val p = ctx.p; val n = dl.needle
         val cx = dl.cx * H; val cy = dl.cy * H; val R = dl.R * H
         val L = n.len * R; val T = n.tail * R
-        val body = Path().apply {
+        val body = nBody.apply {
+            reset()
             moveTo(-T, -n.tailW * R / 2)
             lineTo(0f, -n.w0 * R / 2)
             lineTo(L, -n.w1 * R / 2)
@@ -646,7 +648,7 @@ class PhotoCluster(spec: VehicleSpec, private val d: Design) : ClusterRenderer(s
             if (n.weight > 0f) addCircle(-T * 0.85f, 0f, n.weight * R, Path.Direction.CW)
         }
         nm.reset(); nm.setRotate(deg); nm.postTranslate(cx, cy)
-        val path = Path(body).apply { transform(nm) }
+        val path = nPath.apply { set(body); transform(nm) }
         if (dl.light == Light.EMISSIVE) {   // aiguille virtuelle : pixels de l'écran, sans relief ni ombre
             if (rt.b <= 0f) return
             p.shader = null; p.style = Paint.Style.FILL; p.color = 0
@@ -664,29 +666,62 @@ class PhotoCluster(spec: VehicleSpec, private val d: Design) : ClusterRenderer(s
                    else Ctx.shade(n.color, max(rt.amb, if (dl.light == Light.FLOOD) rt.b * 0.5f else 0f))
         if (lit) { p.color = 0; p.setShadowLayer(R * 0.05f, 0f, 0f, Kit.withAlpha(n.color, rt.b * (if (rt.night) 0.85f else 0.3f))); c.drawPath(path, p); p.clearShadowLayer(); p.color = 0xFFFFFFFF.toInt() }
         // corps : arête centrale claire (aiguille en V), flancs plus sombres
-        val g = LinearGradient(0f, -n.w0 * R / 2, 0f, n.w0 * R / 2,
-            intArrayOf(Ctx.shade(base, 0.62f), Ctx.lighten(base, 0.28f), base, Ctx.shade(base, 0.5f)), floatArrayOf(0f, 0.42f, 0.58f, 1f), Shader.TileMode.CLAMP)
+        // dégradé recréé seulement quand la teinte ou la taille changent (allumage, nuit), sinon simplement réorienté
+        val nc = needleCache.getOrPut(dl) { NeedleShade() }
+        if (nc.g == null || nc.base != base || nc.r != R) {
+            nc.base = base; nc.r = R
+            nc.g = LinearGradient(0f, -n.w0 * R / 2, 0f, n.w0 * R / 2,
+                intArrayOf(Ctx.shade(base, 0.62f), Ctx.lighten(base, 0.28f), base, Ctx.shade(base, 0.5f)), floatArrayOf(0f, 0.42f, 0.58f, 1f), Shader.TileMode.CLAMP)
+        }
+        val g = nc.g!!
         g.setLocalMatrix(nm); p.shader = g
         c.drawPath(path, p); p.shader = null
         n.tipColor?.let { tc ->
             val tb = if (lit) Kit.mix(Ctx.shade(tc, rt.amb), tc, rt.b) else Ctx.shade(tc, rt.amb)
             val wa = n.w0 + (n.w1 - n.w0) * n.tipFrom
-            val tip = Path().apply { moveTo(L * n.tipFrom, -wa * R / 2); lineTo(L, -n.w1 * R / 2); lineTo(L, n.w1 * R / 2); lineTo(L * n.tipFrom, wa * R / 2); close(); transform(nm) }
+            val tip = nTip.apply { reset(); moveTo(L * n.tipFrom, -wa * R / 2); lineTo(L, -n.w1 * R / 2); lineTo(L, n.w1 * R / 2); lineTo(L * n.tipFrom, wa * R / 2); close(); transform(nm) }
             p.color = tb; c.drawPath(tip, p)
         }
         if (lit) {   // conduit de lumière : filet lumineux au centre
             p.style = Paint.Style.STROKE; p.strokeWidth = n.w1 * R * 0.6f; p.strokeCap = Paint.Cap.ROUND
             p.color = Kit.withAlpha(Ctx.lighten(n.color, 0.6f), rt.b * (if (rt.night) 0.9f else 0.45f))
             val x0 = L * 0.2f; val x1 = L * 0.97f
-            val pts = floatArrayOf(x0, 0f, x1, 0f); nm.mapPoints(pts)
+            val pts = nPts; pts[0] = x0; pts[1] = 0f; pts[2] = x1; pts[3] = 0f; nm.mapPoints(pts)
             c.drawLine(pts[0], pts[1], pts[2], pts[3], p)
             p.style = Paint.Style.FILL; p.strokeCap = Paint.Cap.BUTT
         }
     }
 
+    private class NeedleShade { var base = 0; var r = 0f; var g: LinearGradient? = null }
+    private class HubSprite { var key = -1; var bmp: Bitmap? = null; var half = 0f }
+    private val needleCache = java.util.IdentityHashMap<Dial, NeedleShade>()
+    private val hubCache = java.util.IdentityHashMap<Dial, HubSprite>()
+    private val nBody = Path(); private val nPath = Path(); private val nTip = Path(); private val nPts = FloatArray(4)
+
+    /** Moyeu : statique sauf l'éclairage ; rendu une fois dans une petite image puis recopié à chaque image. */
     private fun drawHub(dl: Dial) {
         val h = dl.hub
         if (h.kind == HubKind.NONE) return
+        val H = ctx.H
+        val cx = dl.cx * H; val cy = dl.cy * H; val r = h.r * dl.R * H
+        val key = (max(rt.amb, 0.18f) * 200f).roundToInt() * 100000 + H.roundToInt()
+        val sp = hubCache.getOrPut(dl) { HubSprite() }
+        if (sp.key != key || sp.bmp == null) {
+            sp.key = key; sp.half = ceil(r * 1.9f)
+            val sz = (sp.half * 2).toInt().coerceAtLeast(2)
+            val b = sp.bmp?.takeIf { it.width == sz } ?: Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888)
+            b.eraseColor(0); sp.bmp = b
+            val keep = ctx.c
+            ctx.c = Canvas(b).apply { translate(sp.half - cx, sp.half - cy) }
+            drawHubRaw(dl)
+            ctx.c = keep
+        }
+        ctx.p.shader = null; ctx.p.color = 0xFFFFFFFF.toInt()
+        ctx.c.drawBitmap(sp.bmp!!, cx - sp.half, cy - sp.half, ctx.p)
+    }
+
+    private fun drawHubRaw(dl: Dial) {
+        val h = dl.hub
         val c = ctx.c; val H = ctx.H; val p = ctx.p
         val cx = dl.cx * H; val cy = dl.cy * H; val r = h.r * dl.R * H
         p.style = Paint.Style.FILL; p.color = 0

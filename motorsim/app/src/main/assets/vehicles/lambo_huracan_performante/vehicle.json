@@ -176,6 +176,17 @@
           ]
         }
       ]
+    },
+    "logic": {
+      "family": "ldf",
+      "label": "LDF 7 rapports",
+      "creep": 1,
+      "sameShaft": "auto",
+      "kickdownSkip": 3,
+      "jolt": 0.15,
+      "preselectMs": 160,
+      "shiftMapExp": 1.35,
+      "brakeDownRpm": 0.5
     }
   },
   "chassis": {

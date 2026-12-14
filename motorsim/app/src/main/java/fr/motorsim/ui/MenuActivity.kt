@@ -162,7 +162,7 @@ class MenuActivity : Activity() {
     private fun rapportLabel(v: VehicleSpec) = when {
         v.id == "velosolex_3800" -> "galet, rapport fixe"
         v.trans.type == TransType.MANUAL -> "rapports manuels"
-        v.trans.type == TransType.AUTO -> "rapports auto."
+        v.trans.type == TransType.AUTO || v.trans.type == TransType.MCT -> "rapports auto."
         else -> "rapports robotisés"
     }
 

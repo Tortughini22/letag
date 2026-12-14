@@ -169,6 +169,16 @@
           ]
         }
       ]
+    },
+    "logic": {
+      "family": "stronic",
+      "label": "S tronic DQ500",
+      "creep": 1,
+      "sameShaft": "auto",
+      "kickdownSkip": 3,
+      "jolt": 0.08,
+      "preselectMs": 200,
+      "shiftMapExp": 1.6
     }
   },
   "chassis": {

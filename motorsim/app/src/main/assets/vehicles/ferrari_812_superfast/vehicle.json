@@ -148,6 +148,17 @@
           ]
         }
       ]
+    },
+    "logic": {
+      "family": "getrag",
+      "label": "Getrag 7DCL750",
+      "creep": 0.5,
+      "sameShaft": "auto",
+      "kickdownSkip": 3,
+      "jolt": 0.12,
+      "preselectMs": 150,
+      "shiftMapExp": 1.3,
+      "brakeDownRpm": 0.5
     }
   },
   "chassis": {

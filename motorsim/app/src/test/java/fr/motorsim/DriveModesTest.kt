@@ -37,7 +37,7 @@ class DriveModesTest {
     }
     private fun SimCore.drive() {
         inputs.brake = 1f
-        if (spec.trans.type == TransType.AUTO) send(Cmd.Selector('D')) else send(Cmd.PaddleUp)
+        if ((spec.trans.type == TransType.AUTO || spec.trans.type == TransType.MCT)) send(Cmd.Selector('D')) else send(Cmd.PaddleUp)
         run(0.3f)
         inputs.handbrake = false
     }
@@ -103,6 +103,8 @@ class DriveModesTest {
         s.drive(); assertEquals("C : départ en 2e", 2, s.pt.gear)
         s.inputs.brake = 1f; s.send(Cmd.NextMode); s.run(0.3f)
         assertEquals("S", s.snap.modeName); assertEquals("S : départ en 1re", 1, s.pt.gear)
+        s.send(Cmd.NextMode); s.run(0.1f)
+        assertEquals("S+", s.snap.modeName)
         s.send(Cmd.NextMode); s.run(0.1f)
         assertEquals("M", s.snap.modeName); assertTrue("M = manuel", s.box.manual)
         // en M, la boîte ne passe pas seule au rupteur

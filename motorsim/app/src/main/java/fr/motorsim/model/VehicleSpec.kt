@@ -3,7 +3,8 @@ package fr.motorsim.model
 import kotlin.math.PI
 
 enum class Fuel { PETROL, DIESEL, ROTARY }
-enum class TransType { MANUAL, DCT, AMT, AUTO }
+/** MCT : automatique épicycloïdale à embrayage de démarrage humide (AMG SPEEDSHIFT MCT), sans convertisseur. */
+enum class TransType { MANUAL, DCT, AMT, AUTO, MCT }
 enum class Drive { FWD, RWD, AWD }
 
 /** Caractéristiques moteur. Les couples sont en N·m, les régimes en tr/min. */
@@ -83,6 +84,8 @@ class TransmissionSpec(
     val tcStallRatio: Float,
     /** Modes de conduite / de boîte réels du véhicule (axes indépendants). */
     val driveModes: DriveModes,
+    /** Caractère de la boîte pilotée (rampage, coupures, kickdown, froid…). */
+    val logic: GearLogic,
 ) {
     val gears: Int get() = ratios.size
     fun final(gear: Int): Float = if (finalDrive.size == 1 || gear <= 0) finalDrive[0] else finalDrive[(gear - 1).coerceAtMost(finalDrive.size - 1)]

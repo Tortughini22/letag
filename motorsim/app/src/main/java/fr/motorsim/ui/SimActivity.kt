@@ -55,7 +55,19 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
     private var runTime = 0f
     private var autoCrank = 0f
     private var hintTimer = 0f
+    private companion object {
+        /** Bandeau supérieur (retour, modes, réglages) et haut du combiné, juste en dessous : aucun chevauchement. */
+        const val BAR = 0.062f
+        const val TOP = 0.07f
+    }
     private val clockFmt = SimpleDateFormat("HH:mm", Locale.FRANCE)
+    private var clockText = ""; private var clockMin = -1L
+    /** Heure du combiné, formatée une fois par minute (et non à chaque image). */
+    private fun clock(): String {
+        val m = System.currentTimeMillis() / 60000L
+        if (m != clockMin) { clockMin = m; clockText = clockFmt.format(Date()) }
+        return clockText
+    }
     private val prefs by lazy { getSharedPreferences("motorsim", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,7 +109,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         handbrake.engaged = sim.inputs.handbrake
 
         if (paddles) {
-            root.add(cluster, 0.085f, 0.015f, 0.695f, 0.6f)
+            root.add(cluster, 0.085f, TOP, 0.695f, 0.6f)
             paddleL = PaddleView(this, spec, false) { down ->
                 // palette gauche maintenue ≥ 0,6 s : rétrogradage multiple (Ferrari, Lamborghini, Porsche…)
                 if (down) { paddle(false); root.postDelayed(holdDown, 600) } else root.removeCallbacks(holdDown)
@@ -105,7 +117,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
             paddleR = PaddleView(this, spec, true) { down -> if (down) paddle(true) }
             root.add(paddleL!!, 0.005f, 0.07f, 0.08f, 0.56f)
             root.add(paddleR!!, 0.70f, 0.07f, 0.775f, 0.56f)
-        } else root.add(cluster, 0.03f, 0.015f, 0.70f, 0.6f)
+        } else root.add(cluster, 0.03f, TOP, 0.70f, 0.6f)
         if (lamboFlap) {
             // cache START en 3D : zone élargie, les deux pédales tiennent dans moins de largeur
             root.add(pedals, 0.02f, 0.6f, 0.46f, 1f)
@@ -124,6 +136,9 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
                     "P", "R", "N", "D" -> sim.send(Cmd.Selector(id[0]))
                     "AM" -> sim.send(Cmd.ToggleManual)
                     "MODE" -> sim.send(Cmd.NextMode)
+                    "MODE+", "MODE-" -> sim.send(Cmd.Axis(sim.box.modes.mainAxis, if (id == "MODE+") 1 else -1))
+                    // touche LAUNCH du pont Ferrari : le départ s'arme dans le programme qui l'autorise, frein + accélérateur
+                    "LAUNCH" -> showHint(if (sim.snap.launch > 0) "Launch control armé : relâchez le frein" else "Launch : programme qui l'autorise, pied sur le frein, accélérateur à fond, puis relâchez le frein", 3f)
                     "UP" -> sim.send(Cmd.PaddleUp)
                     "DOWN" -> sim.send(Cmd.PaddleDown)
                 }
@@ -134,35 +149,39 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
 
         // barre discrète : retour au catalogue, point d'écoute, vibrations
         val back = chip("◀  ${spec.brand}") { finish() }
-        root.add(back, 0.0f, 0.0f, 0.12f, 0.07f)
+        root.add(back, 0.0f, 0.0f, 0.12f, BAR)
         soundBtn = chip("") { audio.core.interior = !audio.core.interior; prefs.edit().putBoolean("interior", audio.core.interior).apply(); refreshChips() }
         vibBtn = chip("") { haptics.enabled = !haptics.enabled; prefs.edit().putBoolean("vibration", haptics.enabled).apply(); refreshChips() }
         lightBtn = chip("") { nightMode = !nightMode; prefs.edit().putBoolean("night", nightMode).apply(); refreshChips() }
         nightMode = prefs.getBoolean("night", false)
-        root.add(lightBtn, 0.575f, 0.0f, 0.715f, 0.075f)
-        root.add(soundBtn, 0.72f, 0.0f, 0.86f, 0.075f)
-        root.add(vibBtn, 0.865f, 0.0f, 1f, 0.075f)
+        root.add(lightBtn, 0.575f, 0.0f, 0.715f, BAR)
+        root.add(soundBtn, 0.72f, 0.0f, 0.86f, BAR)
+        root.add(vibBtn, 0.865f, 0.0f, 1f, BAR)
         // commandes de mode secondaires (POWER, DSC, ESP, vitesse de passage…) ; l'axe principal a sa commande
         // sur la console ou le clapet, sauf sur les boîtes manuelles (Mustang, Mégane RS)
         ModeStripView(this, sim.box.modes, includeMain = manual, speed = { sim.snap.speedKmh }) { axis, long ->
             sim.send(Cmd.Axis(axis, 1, long))
-        }.takeIf { !it.isEmpty }?.let { modeStrip = it; root.add(it, 0.125f, 0.0f, 0.57f, 0.075f) }
+        }.takeIf { !it.isEmpty }?.let { modeStrip = it; root.add(it, 0.125f, 0.0f, 0.57f, BAR) }
         refreshChips()
 
         hint = TextView(this).apply {
             setTextColor(0xFFE8E8E8.toInt()); textSize = 11f; gravity = Gravity.CENTER; maxLines = 1; typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
             alpha = 0f
+            // message passager (2 à 5 s) : bandeau sombre posé au-dessus du pédalier, identifié comme superposition
+            background = GradientDrawable().apply { cornerRadius = 60f; setColor(0xD80A0A0C.toInt()) }
+            tag = "overlay"
         }
         root.add(hint, 0.04f, 0.60f, 0.56f, 0.66f)
-        // ligne de télémétrie de la boîte : ce que fait réellement la transmission (touchez pour masquer)
-        telemetry = TextView(this).apply {
-            setTextColor(0xFF8C9096.toInt()); textSize = 9.5f; gravity = Gravity.CENTER; maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-            setOnClickListener { showTelemetry = !showTelemetry; prefs.edit().putBoolean("telemetry", showTelemetry).apply(); if (!showTelemetry) showHint("Télémétrie masquée : touchez ici pour l'afficher", 2f) }
+        // mode diagnostic : masqué par défaut ; appui long sur « ◀ Marque » pour l'afficher ou le masquer
+        diag = DiagnosticView(this).apply { tag = "overlay" }
+        diagOn = intent.getBooleanExtra("diag", prefs.getBoolean("diagnostic", false))
+        diag.visibility = if (diagOn) View.VISIBLE else View.GONE
+        root.add(diag, 0.13f, 0.085f, 0.70f, 0.33f)
+        back.setOnLongClickListener {
+            diagOn = !diagOn; prefs.edit().putBoolean("diagnostic", diagOn).apply()
+            diag.visibility = if (diagOn) View.VISIBLE else View.GONE
+            showHint(if (diagOn) "Mode diagnostic affiché" else "Mode diagnostic masqué", 1.5f); true
         }
-        showTelemetry = prefs.getBoolean("telemetry", true)
-        root.add(telemetry, 0.04f, 0.60f, 0.56f, 0.645f)
         hint.bringToFront()
         setContentView(root)
         immersive()
@@ -198,9 +217,34 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         if (other?.pressed == true) sim.send(Cmd.PaddlesBoth) else sim.send(if (up) Cmd.PaddleUp else Cmd.PaddleDown)
     }
 
-    private lateinit var telemetry: TextView
-    private var showTelemetry = true
+    private lateinit var diag: DiagnosticView
+    private var diagOn = false
+    private var diagLog = 0f
     private val holdDown = Runnable { if (paddleL?.pressed == true) sim.send(Cmd.PaddleDownHold) }
+
+    private fun diagnostic(s: fr.motorsim.sim.SimSnapshot, dt: Float) {
+        val rt = Runtime.getRuntime()
+        val heap = (rt.totalMemory() - rt.freeMemory()) / 1048576f
+        val native = android.os.Debug.getNativeHeapAllocatedSize() / 1048576f
+        val a = audio
+        diag.lines = listOf(
+            s.telemetry.ifEmpty { "—" },
+            "moteur ${s.rpm.toInt()} tr/min  ·  pédale ${(sim.inputs.throttle * 100).toInt()} %  ·  frein ${(sim.inputs.brake * 100).toInt()} %  ·  liquide ${s.coolant.toInt()} °C",
+            "affichage ${"%.0f".format(diag.fps)} i/s  ·  95e centile ${"%.1f".format(diag.p95)} ms  ·  pire ${"%.0f".format(diag.worst)} ms  ·  images > 25 ms : ${diag.late}/${diag.frames}",
+            "audio : tampon ${"%.1f".format(a.bufferMs)} ms, calcul ${"%.2f".format(a.renderMsAvg)} ms (maxi ${"%.1f".format(a.renderMsMax)})  ·  sous-alimentations ${a.underruns}",
+            "mémoire : tas Java ${"%.0f".format(heap)} Mo  ·  natif ${"%.0f".format(native)} Mo  ·  doigts posés ${touches}",
+        )
+        diag.invalidate()
+        diagLog += dt
+        if (diagLog > 2f) { diagLog = 0f; android.util.Log.i("MotorSimDiag", diag.lines.drop(2).joinToString("  |  ")) }
+    }
+    /** Nombre de doigts posés sur l'écran (vérification du multitouch). */
+    private var touches = 0
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        touches = if (ev.actionMasked == android.view.MotionEvent.ACTION_UP || ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) 0
+            else if (ev.actionMasked == android.view.MotionEvent.ACTION_POINTER_UP) ev.pointerCount - 1 else ev.pointerCount
+        return super.dispatchTouchEvent(ev)
+    }
 
     private fun showHint(t: String, sec: Float = 2.5f) { hint.text = t; hint.alpha = 1f; hintTimer = sec }
 
@@ -265,7 +309,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         cs.boost = s.boost; cs.odometer = s.odometer; cs.trip = s.trip; cs.glow = s.glow; cs.oilWarn = s.oilWarn; cs.battWarn = s.battWarn
         cs.handbrake = sim.inputs.handbrake; cs.parkLock = s.parkLock; cs.upHint = s.upHint; cs.downHint = s.downHint
         cs.limiter = s.limiter; cs.shifting = s.shifting; cs.throttle = s.throttle
-        cs.ignitionTime = ignitionTime; cs.runTime = runTime; cs.clock = clockFmt.format(Date()); cs.interiorView = audio.core.interior; cs.night = nightMode
+        cs.ignitionTime = ignitionTime; cs.runTime = runTime; cs.clock = clock(); cs.interiorView = audio.core.interior; cs.night = nightMode
         cluster.dt = dt
         cluster.invalidate()
         ignition.refresh(s.ignition, s.cranking)
@@ -273,13 +317,12 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         shifter?.syncGear(s.gear)
         shifter?.night = nightMode
         console?.let { c ->
-            if (c.selector != s.selector || c.manual != s.manualMode || c.mode != s.modeIndex || c.modeLabel != s.modeName) {
-                c.selector = s.selector; c.manual = s.manualMode; c.mode = s.modeIndex; c.modeLabel = s.modeName; c.invalidate()
+            if (c.selector != s.selector || c.manual != s.manualMode || c.mode != s.modeIndex || c.modeLabel != s.modeName || c.launch != s.launch) {
+                c.selector = s.selector; c.manual = s.manualMode; c.mode = s.modeIndex; c.modeLabel = s.modeName; c.launch = s.launch; c.invalidate()
             }
         }
-        val tText = if (showTelemetry) s.telemetry else "· · ·"
-        if (telemetry.text != tText) telemetry.text = tText
-        telemetry.alpha = if (hintTimer > 0f) 0f else if (showTelemetry) 1f else 0.35f
+        diag.frame(dt)
+        if (diagOn) diagnostic(s, dt)
         if (hintTimer > 0f) { hintTimer -= dt; if (hintTimer < 0.5f) hint.alpha = (hintTimer / 0.5f).coerceAtLeast(0f) }
         Choreographer.getInstance().postFrameCallback(this)
     }

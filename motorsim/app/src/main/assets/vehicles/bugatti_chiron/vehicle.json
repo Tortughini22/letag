@@ -129,6 +129,16 @@
           ]
         }
       ]
+    },
+    "logic": {
+      "family": "dsg",
+      "label": "DSG 7 rapports",
+      "creep": 1,
+      "sameShaft": "auto",
+      "kickdownSkip": 2,
+      "jolt": 0.05,
+      "preselectMs": 200,
+      "shiftMapExp": 1.5
     }
   },
   "chassis": {

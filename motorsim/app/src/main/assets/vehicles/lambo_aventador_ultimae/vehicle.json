@@ -235,6 +235,17 @@
           ]
         }
       ]
+    },
+    "logic": {
+      "family": "isr",
+      "label": "ISR (simple embrayage)",
+      "creep": 0,
+      "cut": "clutch",
+      "jolt": 1.0,
+      "kickdownSkip": 1,
+      "coldShiftSlow": 0.4,
+      "launchBite": 2.2,
+      "shiftMapExp": 1.3
     }
   },
   "chassis": {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Version de débogage uniquement : permet d'ouvrir directement un véhicule depuis adb (essais sur émulateur). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".ui.SimActivity" android:exported="true" tools:replace="android:exported" />
+    </application>
+</manifest>

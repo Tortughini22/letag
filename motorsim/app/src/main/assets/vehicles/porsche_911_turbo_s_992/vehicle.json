@@ -146,6 +146,16 @@
           ]
         }
       ]
+    },
+    "logic": {
+      "family": "pdk",
+      "label": "PDK 8 rapports",
+      "creep": 1,
+      "sameShaft": "auto",
+      "kickdownSkip": 3,
+      "jolt": 0.05,
+      "preselectMs": 150,
+      "shiftMapExp": 1.5
     }
   },
   "chassis": {

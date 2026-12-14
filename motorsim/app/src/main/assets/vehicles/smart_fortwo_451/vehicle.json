@@ -65,7 +65,19 @@
     "cutMs": [
       300
     ],
-    "clutchTorque": 180
+    "clutchTorque": 180,
+    "logic": {
+      "family": "softouch",
+      "label": "softouch (simple embrayage)",
+      "creep": 0,
+      "cut": "clutch",
+      "jolt": 0.8,
+      "kickdownSkip": 1,
+      "coldShiftSlow": 0.3,
+      "launchBite": 1.4,
+      "shiftMapExp": 1.0,
+      "brakeDownRpm": 0.4
+    }
   },
   "chassis": {
     "massKg": 825,
@@ -136,7 +148,8 @@
     "ignition": "key",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg", "photoCredit": "Johannes Maximilian — CC BY-SA 4.0 — Wikimedia Commons",
+  "photo": "photo.jpg",
+  "photoCredit": "Johannes Maximilian — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "smart (fortwo 451 mhd/71 ch)",
     "Boîte robotisée lente (≈ 0,9 s par passage) ; rapports estimés",

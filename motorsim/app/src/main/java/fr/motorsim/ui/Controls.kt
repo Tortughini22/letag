@@ -154,12 +154,33 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
     private val btns = ArrayList<Btn>()
     private var down: Btn? = null
     var selector = 'N'; var manual = false; var mode = 0; var modeLabel = ""
+    /** État du launch control (0 rien, 1 armé, 2 départ) : témoin de la touche LAUNCH. */
+    var launch = 0
+    val modeCount get() = spec.trans.modes.size.coerceAtLeast(1)
+
+    // ---- console propre au véhicule (levier, commande rotative, interrupteurs) ----
+    private var parts: List<SelPart>? = null
+    /** Pièces de la console (lecture pour les tests). */
+    val selectorParts: List<SelPart> get() = parts ?: emptyList()
+    private val touchPart = HashMap<Int, SelPart>()
+    private var lastStep = 0L
+
+    /** Commande issue d'une pièce ; « MODE=i » = sélection directe (touches de mode Aventador). */
+    fun command(id: String) {
+        if (id.startsWith("MODE=")) {
+            val t = id.substring(5).toInt(); val d = t - mode
+            repeat(kotlin.math.abs(d)) { onCmd(if (d > 0) "MODE+" else "MODE-") }
+        } else onCmd(id)
+    }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         btns.clear()
         val W = w.toFloat(); val H = h.toFloat()
+        parts = SelectorLayouts.build(spec, W, H)?.onEach { it.host = this; (it as? LeverPart)?.let { l -> l.sync(selector, manual); l.init() } }
+        touchPart.clear()
+        if (parts != null) return
         val ids = ArrayList<Pair<String, String>>()
         if (spec.trans.type == TransType.AUTO) {
             ids += "P" to "P"; ids += "R" to "R"; ids += "N" to "N"; ids += "D" to "D"
@@ -179,6 +200,23 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        parts?.let { ps ->
+            // plusieurs doigts : chacun manipule sa propre pièce (levier et commande rotative en même temps)
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                    val i = e.actionIndex; val x = e.getX(i); val y = e.getY(i)
+                    ps.lastOrNull { it.hit(x, y) && touchPart.values.none { o -> o === it } }?.let { touchPart[e.getPointerId(i)] = it; it.down(x, y) }
+                }
+                MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) touchPart[e.getPointerId(i)]?.move(e.getX(i), e.getY(i))
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                    val i = e.actionIndex
+                    touchPart.remove(e.getPointerId(i))?.let { it.move(e.getX(i), e.getY(i)); it.up(e.getX(i), e.getY(i), it.r.contains(e.getX(i), e.getY(i))) }
+                }
+                MotionEvent.ACTION_CANCEL -> { touchPart.values.forEach { it.cancel() }; touchPart.clear() }
+            }
+            invalidate()
+            return true
+        }
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { down = btns.firstOrNull { it.r.contains(e.x, e.y) }; invalidate() }
             MotionEvent.ACTION_UP -> { down?.let { if (it.r.contains(e.x, e.y)) onCmd(it.id) }; down = null; invalidate() }
@@ -199,6 +237,20 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
         p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.012f
         p.shader = LinearGradient(0f, 0f, 0f, pr.bottom, 0xFF4A4B50.toInt(), 0xFF050506.toInt(), Shader.TileMode.CLAMP)
         c.drawRoundRect(RectF(W * 0.006f, W * 0.006f, W * 0.994f, pr.bottom - W * 0.006f), W * 0.12f, W * 0.12f, p); p.shader = null; p.style = Paint.Style.FILL
+        parts?.let { ps ->
+            val now = android.os.SystemClock.uptimeMillis()
+            val dt = if (lastStep == 0L) 0f else ((now - lastStep) / 1000f).coerceIn(0f, 0.05f); lastStep = now
+            var anim = false
+            for (pt in ps) {
+                (pt as? LeverPart)?.sync(selector, manual)
+                pt.step(dt)
+                pt.draw(c, p, tp)
+                p.shader = null; p.style = Paint.Style.FILL; p.alpha = 255; tp.clearShadowLayer()
+                if (pt.animating) anim = true
+            }
+            if (anim) postInvalidateOnAnimation() else lastStep = 0L
+            return
+        }
         for (b in btns) {
             val active = when (b.id) {
                 "P", "R", "N", "D" -> selector == b.id[0]
@@ -309,8 +361,15 @@ class IgnitionView(ctx: Context, private val spec: VehicleSpec, private val list
         swing += swingV
         press += ((if (pressing) 1f else 0f) - press) * 0.45f
         if (pedalStart && pressing && !run) crankPhase += 0.25f
-        invalidate()
+        // redessin seulement si quelque chose bouge (clé, porte-clés, bouton) ou si l'état a changé
+        val sig = (if (on) 1 else 0) + (if (cranking) 2 else 0) + (if (run) 4 else 0) + (if (pressing) 8 else 0) + (if (flapOpen) 16 else 0)
+        if (sig != lastSig || kotlin.math.abs(keyV) > 0.01f || (kind == "key" && kotlin.math.abs(swingV) > 0.02f) || kotlin.math.abs(keyAngle - drawnKey) > 0.05f ||
+            (kind == "key" && kotlin.math.abs(swing - drawnSwing) > 0.05f) || kotlin.math.abs(press - drawnPress) > 0.003f || (pedalStart && pressing)) {
+            lastSig = sig; drawnKey = keyAngle; drawnSwing = swing; drawnPress = press
+            invalidate()
+        }
     }
+    private var lastSig = -1; private var drawnKey = 0f; private var drawnSwing = 0f; private var drawnPress = 0f
 
     override fun onDraw(c: Canvas) {
         val W = width.toFloat(); val H = height.toFloat()

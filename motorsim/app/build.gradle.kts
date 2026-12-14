@@ -28,7 +28,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     androidResources { noCompress += listOf("wav", "json") }
-    testOptions { unitTests.isIncludeAndroidResources = true; unitTests.all { it.maxHeapSize = "2g"; it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"); listOf("motorsim.shots", "motorsim.vw", "motorsim.flapframes", "motorsim.trace").forEach { k -> System.getProperty(k)?.let { v -> it.systemProperty(k, v) } }; it.testLogging { showStandardStreams = true } } }
+    testOptions { unitTests.isIncludeAndroidResources = true; unitTests.all { it.maxHeapSize = "2g"; it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"); listOf("motorsim.shots", "motorsim.vw", "motorsim.flapframes", "motorsim.trace").forEach { k -> System.getProperty(k)?.let { v -> it.systemProperty(k, v) } }; System.getProperty("motorsim.jfr")?.let { f -> it.jvmArgs("-XX:StartFlightRecording=filename=$f,settings=profile") }; it.testLogging { showStandardStreams = true } } }
 }
 
 dependencies {

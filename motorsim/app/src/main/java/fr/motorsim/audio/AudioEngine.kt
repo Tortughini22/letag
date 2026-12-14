@@ -20,6 +20,11 @@ class AudioEngine(ctx: Context, sim: SimCore) {
     @Volatile private var running = false
     private var thread: Thread? = null
     private var track: AudioTrack? = null
+    /** Mesures réelles du fil audio (mode diagnostic) : durée d'un tampon, temps de calcul moyen et maxi. */
+    val bufferMs: Float get() = burst * 1000f / sampleRate
+    @Volatile var renderMsAvg = 0f; private set
+    @Volatile var renderMsMax = 0f; private set
+    val underruns: Int get() = try { track?.underrunCount ?: 0 } catch (e: Exception) { 0 }
 
     fun start() {
         if (running) return
@@ -42,8 +47,13 @@ class AudioEngine(ctx: Context, sim: SimCore) {
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
             val frames = burst
             val buf = FloatArray(frames * 2)
+            var maxDecay = 0
             while (running) {
+                val t0 = System.nanoTime()
                 core.render(buf, frames)
+                val ms = (System.nanoTime() - t0) / 1e6f
+                renderMsAvg += (ms - renderMsAvg) * 0.02f
+                if (ms > renderMsMax) { renderMsMax = ms; maxDecay = 0 } else if (++maxDecay > 2000) { renderMsMax = ms; maxDecay = 0 }
                 t.write(buf, 0, frames * 2, AudioTrack.WRITE_BLOCKING)
             }
         }, "motorsim-audio").also { it.start() }

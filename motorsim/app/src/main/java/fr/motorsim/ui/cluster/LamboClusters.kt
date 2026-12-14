@@ -23,7 +23,10 @@ abstract class LamboTft(spec: VehicleSpec) : ClusterRenderer(spec) {
     protected val redFrom = spec.ui.clusterParams.f("redFrom", 8.5f)
     protected var flash = 0f
 
-    protected fun hexPath(cx: Float, cy: Float, r: Float, flat: Boolean = true): Path = Path().apply {
+    private val hexP = Path()
+    /** Hexagone dans un chemin réutilisé (aucune allocation par image) : à dessiner aussitôt. */
+    protected fun hexPath(cx: Float, cy: Float, r: Float, flat: Boolean = true): Path = hexP.apply {
+        reset()
         for (i in 0 until 6) {
             val a = Kit.rad(60f * i + if (flat) 0f else 30f)
             val x = cx + r * cos(a); val y = cy + r * sin(a)

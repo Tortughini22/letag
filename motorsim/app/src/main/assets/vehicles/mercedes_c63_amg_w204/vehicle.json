@@ -1,8 +1,8 @@
 {
   "brand": "Mercedes-Benz",
   "model": "C 63 AMG (W204)",
-  "version": "V8 6.2 (M156) – AMG SPEEDSHIFT PLUS 7G-TRONIC",
-  "years": "2007–2011",
+  "version": "V8 6.2 (M156) – AMG SPEEDSHIFT MCT 7 rapports",
+  "years": "2011–2014 (restylée)",
   "category": "atmo",
   "engine": {
     "name": "V8 6.2 atmosphérique, vilebrequin croisé",
@@ -45,8 +45,8 @@
     ]
   },
   "transmission": {
-    "type": "auto",
-    "name": "Automatique 7 rapports à convertisseur (7G-TRONIC)",
+    "type": "mct",
+    "name": "AMG SPEEDSHIFT MCT 7 rapports (embrayage de démarrage humide)",
     "drive": "rwd",
     "ratios": [
       4.38,
@@ -62,15 +62,17 @@
     "modes": [
       "C",
       "S",
-      "M"
+      "S+",
+      "M",
+      "RS"
     ],
     "shiftMs": [
-      450,
-      300,
-      200
+      350,
+      200,
+      100,
+      100,
+      100
     ],
-    "tcStallRpm": 2400,
-    "tcStallRatio": 2.0,
     "driveModes": {
       "base": {
         "tc": 6
@@ -84,38 +86,62 @@
           "options": [
             {
               "name": "C",
-              "info": "Controlled Efficiency : départ en 2e, passages précoces et doux",
-              "shiftMs": 450,
+              "info": "Controlled Efficiency : passages précoces et doux, régime le plus bas possible, pédale adoucie",
+              "shiftMs": 350,
+              "cutMs": 90,
               "aggr": 0.0,
               "kick": 0.1,
               "startGear": 2,
               "manual": "auto",
-              "throttleExp": 1.1,
+              "throttleExp": 1.15,
               "blip": 0.0,
-              "lockupGear": 3,
               "crackle": 0.4
             },
             {
               "name": "S",
-              "info": "Sport : passages ≈30 % plus rapides et plus haut dans les tours",
-              "shiftMs": 315,
+              "info": "Sport : passages plus rapides et plus haut dans les tours",
+              "shiftMs": 200,
+              "cutMs": 70,
               "aggr": 0.6,
               "kick": 0.35,
               "manual": "auto",
               "holdOnLift": true,
-              "blip": 1.0,
-              "lockupGear": 2
+              "blip": 1.0
+            },
+            {
+              "name": "S+",
+              "info": "Sport plus : passages en 100 ms",
+              "shiftMs": 100,
+              "cutMs": 60,
+              "aggr": 0.85,
+              "kick": 0.55,
+              "manual": "auto",
+              "holdOnLift": true,
+              "blip": 1.0
             },
             {
               "name": "M",
-              "info": "Manuel : passages ≈50 % plus rapides, la boîte ne passe pas le rapport au rupteur",
-              "shiftMs": 225,
+              "info": "Manuel : passages en 100 ms, pas de passage automatique au rupteur",
+              "shiftMs": 100,
+              "cutMs": 60,
               "aggr": 1.0,
               "kick": 0.6,
               "manual": "force",
               "autoUpAtLimiter": false,
+              "blip": 1.0
+            },
+            {
+              "name": "RS",
+              "info": "RACE START : pied gauche sur le frein, accélérateur à fond, puis relâcher le frein",
+              "shiftMs": 100,
+              "cutMs": 60,
+              "aggr": 1.0,
+              "kick": 0.6,
+              "manual": "auto",
+              "launch": true,
+              "launchRpm": 4000,
               "blip": 1.0,
-              "lockupGear": 2
+              "tc": 10
             }
           ]
         },
@@ -137,6 +163,19 @@
           ]
         }
       ]
+    },
+    "logic": {
+      "family": "mct",
+      "label": "AMG SPEEDSHIFT MCT",
+      "planetary": true,
+      "creep": 1,
+      "cut": "ignition",
+      "kickdownSkip": 4,
+      "jolt": 0.1,
+      "launchBite": 1.2,
+      "shiftMapExp": 1.5,
+      "brakeDownRpm": 0.5,
+      "coldShiftRpm": 0.2
     }
   },
   "chassis": {
@@ -198,11 +237,12 @@
       "style": "alu"
     },
     "shifter": {
-      "style": "console",
+      "style": "console_mct",
       "keyLogo": "MB",
       "tempManual": true,
       "tempManualSec": 8,
-      "noManualButton": true
+      "noManualButton": true,
+      "launchRpm": 4000
     },
     "ignition": "key",
     "handbrake": "lever"
@@ -210,9 +250,10 @@
   "photo": "photo.jpg",
   "photoCredit": "C 63 AMG (W204), capot ouvert · Kev22 — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
-    "Mercedes-AMG (fiche C 63 AMG 2007)",
-    "Ordre d'allumage M156 1-5-4-2-6-3-7-8 ; rapports 7G-TRONIC (722.9)",
-    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)"
+    "Mercedes-Benz, présentation de la C 63 AMG millésime 2012 (février 2011) : boîte AMG SPEEDSHIFT MCT 7 rapports, embrayage de démarrage humide à la place du convertisseur, modes C, S, S+, M et RACE START sur molette, passages en 0,1 s en S+ et M",
+    "Ordre d'allumage M156 1-5-4-2-6-3-7-8 ; rapports repris de la 7G-TRONIC (722.9) dont dérive la MCT",
+    "Courbe de couple reconstituée à partir des valeurs constructeur (couple max, puissance max)",
+    "Hypothèses : temps de passage en C et S, départ en 2e en C, régime RACE START 4000 tr/min, absence de passage au rupteur en M"
   ],
-  "notes": "Données indicatives : vérifier les rapports marqués « estimés »."
+  "notes": "Version restylée (millésime 2012) : boîte AMG SPEEDSHIFT MCT à embrayage de démarrage humide, sans convertisseur. Les rapports reprennent ceux de la 7G-TRONIC dont elle dérive."
 }

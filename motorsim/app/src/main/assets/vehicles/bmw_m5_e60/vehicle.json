@@ -240,6 +240,18 @@
           ]
         }
       ]
+    },
+    "logic": {
+      "family": "smg",
+      "label": "SMG III",
+      "creep": 0,
+      "cut": "clutch",
+      "jolt": 0.9,
+      "kickdownSkip": 1,
+      "coldShiftSlow": 0.4,
+      "manualUpAtLimiter": false,
+      "launchBite": 2.0,
+      "shiftMapExp": 1.2
     }
   },
   "chassis": {

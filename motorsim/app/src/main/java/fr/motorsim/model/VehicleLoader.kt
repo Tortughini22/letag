@@ -46,7 +46,7 @@ object VehicleLoader {
             glowPlugSec = e.f("glowPlugSec", if (diesel) 2.5f else 0f),
         )
 
-        val type = when (t.str("type", "manual")) { "dct" -> TransType.DCT; "amt" -> TransType.AMT; "auto" -> TransType.AUTO; else -> TransType.MANUAL }
+        val type = when (t.str("type", "manual")) { "dct" -> TransType.DCT; "amt" -> TransType.AMT; "auto" -> TransType.AUTO; "mct" -> TransType.MCT; else -> TransType.MANUAL }
         val ratios = t.floats("ratios")
         val shiftMs = if (t.has("shiftMs")) t.floats("shiftMs") else floatArrayOf(250f, 150f, 80f)
         val cutMs = if (t.has("cutMs")) t.floats("cutMs") else floatArrayOf(120f, 80f, 50f)
@@ -67,6 +67,7 @@ object VehicleLoader {
             selector = t.str("selector", if (type == TransType.MANUAL) "h" else "generic"),
             tcStallRpm = t.f("tcStallRpm", 2200f), tcStallRatio = t.f("tcStallRatio", 2.0f),
             driveModes = driveModes,
+            logic = GearLogic.parse(t.obj("logic"), type, u.obj("shifter")),
         )
 
         val tyre = c.str("tyre", "205/55R16")

@@ -195,8 +195,10 @@ object Materials {
         val sx = FloatArray(k) { r.next() }; val sy = FloatArray(k) { r.next() }
         val low = listOf(TileNoise(5, 42), TileNoise(13, 43))
         val grid = 16
-        val buckets = Array(grid * grid) { ArrayList<Int>() }
-        for (i in 0 until k) buckets[(sy[i] * grid).toInt().coerceIn(0, grid - 1) * grid + (sx[i] * grid).toInt().coerceIn(0, grid - 1)].add(i)
+        // cases de la grille en tableaux d'entiers (pas d'Integer en boîte dans la boucle par pixel)
+        val lists = Array(grid * grid) { ArrayList<Int>() }
+        for (i in 0 until k) lists[(sy[i] * grid).toInt().coerceIn(0, grid - 1) * grid + (sx[i] * grid).toInt().coerceIn(0, grid - 1)].add(i)
+        val buckets = Array(grid * grid) { lists[it].toIntArray() }
         for (y in 0 until n) for (x in 0 until n) {
             val u = x / n.toFloat(); val w = y / n.toFloat()
             var f1 = 9f; var f2 = 9f

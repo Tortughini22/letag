@@ -205,6 +205,7 @@ class SimScenarioTest {
             val spec = VehicleLoader.parse(dir.name, File(dir, "vehicle.json").readText())
             val d = Driver(spec, null)
             d.start(); d.run(2f)
+            d.sim.pt.coolant = 88f // moteur chaud, comme pour les mesures constructeur
             d.sim.inputs.handbrake = false
             val manual = spec.trans.type == TransType.MANUAL
             val trace = System.getenv("MS_TRACE") == dir.name
@@ -233,7 +234,7 @@ class SimScenarioTest {
                 }
             } else {
                 d.sim.inputs.brake = 1f
-                if (spec.trans.type == TransType.AUTO) d.sim.send(Cmd.Selector('D')) else d.sim.send(Cmd.PaddleUp)
+                if ((spec.trans.type == TransType.AUTO || spec.trans.type == TransType.MCT)) d.sim.send(Cmd.Selector('D')) else d.sim.send(Cmd.PaddleUp)
                 d.run(0.4f); d.sim.inputs.brake = 0f
                 t0 = d.t
                 d.run(90f) { _ -> d.sim.inputs.throttle = 1f; if (d.t - t0 < 40f) v40 = d.sim.pt.speedKmh; if (r100 < 0 && d.sim.pt.speedKmh >= 100f) r100 = d.t - t0 }

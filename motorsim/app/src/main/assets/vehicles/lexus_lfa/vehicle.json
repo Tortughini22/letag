@@ -185,6 +185,16 @@
           ]
         }
       ]
+    },
+    "logic": {
+      "family": "asg",
+      "label": "ASG (simple embrayage)",
+      "creep": 0,
+      "cut": "clutch",
+      "jolt": 0.6,
+      "kickdownSkip": 1,
+      "coldShiftSlow": 0.35,
+      "launchBite": 1.7
     }
   },
   "chassis": {
