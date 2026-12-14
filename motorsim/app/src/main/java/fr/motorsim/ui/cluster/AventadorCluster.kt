@@ -123,8 +123,9 @@ class AventadorCluster(spec: VehicleSpec) : LamboTft(spec) {
         if (haze) for (side in floatArrayOf(-1f, 1f)) {
             val hx = r.centerX() + side * r.height() * 0.62f
             c.save(); c.scale(1.6f, 1f, hx, vy)
-            p.shader = RadialGradient(hx, vy, r.height() * 0.34f, intArrayOf(Scr.a(0xFF2C7CFF.toInt(), a * 0.55f), Scr.a(0xFF1240A0.toInt(), a * 0.22f), 0), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-            c.drawCircle(hx, vy, r.height() * 0.34f, p); c.restore()
+            // img009 : halo bleu intense qui déborde du cadran de chaque côté
+            p.shader = RadialGradient(hx, vy, r.height() * 0.42f, intArrayOf(Scr.a(0xFF3A8CFF.toInt(), a * 0.78f), Scr.a(0xFF1650C8.toInt(), a * 0.32f), 0), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            c.drawCircle(hx, vy, r.height() * 0.42f, p); c.restore()
         }
         p.shader = null
     }
@@ -174,7 +175,14 @@ class AventadorCluster(spec: VehicleSpec) : LamboTft(spec) {
                 val xEnd = if (side < 0) r.left + r.width() * 0.05f else r.right - r.width() * 0.05f
                 val x1 = x0 + (xEnd - x0) * reach
                 val path = Path().apply { moveTo(x0, y + bend * H * 0.05f); lineTo(x0 + side * R * 0.18f, y); lineTo(x1, y) }
+                // l'aile s'estompe vers le bord de l'écran (img009) : on peint le néon puis on l'efface en dégradé
+                val l = c.saveLayer(r, null)
                 neon(c, path, H * 0.006f, a)
+                p.shader = LinearGradient(x0, 0f, x1, 0f, intArrayOf(0xFF000000.toInt(), 0xFF000000.toInt(), 0x30000000), floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP)
+                p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+                c.drawRect(minOf(x0, x1) - H * 0.05f, y - H * 0.1f, maxOf(x0, x1) + H * 0.05f, y + H * 0.1f, p)
+                p.xfermode = null; p.shader = null
+                c.restoreToCount(l)
             }
         }
     }

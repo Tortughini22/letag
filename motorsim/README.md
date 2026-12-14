@@ -15,7 +15,7 @@ MotorSim est une application Android hors ligne qui simule **le moteur, l'embray
 
 ## Installer
 
-- **APK prêt à installer** : `dist/MotorSim-0.10.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
+- **APK prêt à installer** : `dist/MotorSim-0.11.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
 - **Compilé par GitHub Actions** : le workflow `.github/workflows/motorsim-apk.yml` lance les tests puis produit l'APK à chaque push qui touche `motorsim/`. L'APK est dans l'onglet *Actions* → l'exécution → *Artifacts* → `motorsim-apk`.
 
 ## Compiler soi-même
@@ -97,6 +97,63 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 | Quotidien / architecture particulière | VéloSoleX 3800 | Monocylindre 49 cm³ deux-temps, refroidi par air (3800) | 1 ch / 1.9 N·m | Galet sur pneu avant, levier de débrayage (galet relevé) | Aucun (comme l'original) |
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle (voir « Ce qui est vérifié, ce qui est supposé, véhicule par véhicule »).
+
+## Version 0.11.0 : les deux Lamborghini en priorité, plus des éléments manquants
+
+Cette version ne touche ni à la simulation mécanique ni au moteur audio. Sur demande, l'essentiel du travail a porté sur deux
+voitures : la **Huracán Performante** et l'**Aventador LP 780-4 Ultimae**. Le détail (recherche, licences,
+ce qui est documenté, ce qui est supposé) est dans [`docs/V11_lamborghini_recherche.md`](docs/V11_lamborghini_recherche.md).
+
+**Recherche avant de dessiner.**
+- Pages officielles :
+  - [licences logicielles](https://www.lamborghini.com/it-en/software-licenses) ;
+  - [listes par modèle](https://www.lamborghini.com/it-en/software-licenses/license-and-copyright-information), où ni la Huracán ni l'Aventador ne figurent ;
+  - [boutique erWin](https://lamborghini.erwin-store.com/erwin/showHome.do), réservée aux ateliers.
+- Reproductions :
+  - [RealDash](https://realdash.net/gallery.php), propriétaire et non copiable ;
+  - OverTake, page inaccessible (403) ;
+  - [GitHub](https://github.com/topics/lamborghini), aucun combiné.
+- Bilan : **aucun code, aucune image ni aucune animation officielle ou libre n'a pu être réutilisé**, en dehors des polices OFL déjà présentes.
+- Les vidéos n'ont pas pu être téléchargées pour être analysées image par image : les chronologies d'animation restent des hypothèses.
+
+**Aventador Ultimae**
+- Combiné redessiné d'après les photos du dossier V6 :
+  - STRADA/SPORT/EGO : bague crénelée, zone rouge hachurée, ailes qui s'estompent, halo bleu, tunnel ;
+  - CORSA : grand arc avec le « 5 » au sommet, lueur ambre, croix G en trapèzes ;
+  - accueil AVENTADOR / liseré tricolore / ULTIMAE ;
+  - transition de mode par zoom dans le tunnel.
+- Console : le **bandeau STRADA / SPORT / EGO / CORSA à flèches** remplace les quatre touches génériques. Les touches R, A/M et P ont une forme supposée.
+
+**Huracán Performante**
+- CORSA : tuiles en relief anthracite et argent, filet cranté, emblème G ailé, jauges hachurées sur panneaux bleus.
+- SPORT : fond noir, voiture vue de dessus sur fond bleu clair.
+- Changement de mode ANIMA : nouvelle transition en **alvéoles hexagonales**.
+- Commandes de tunnel relevées sur photo :
+  - **palette R** facettée qu'on tire et qui revient seule ;
+  - **P et M en quinconce** ;
+  - basculeur **ANIMA** sur la branche basse du volant.
+- Clapet START affiné, dans un entourage en aluminium satiné.
+
+**Autres éléments 0.11**
+- Habitacle dessiné derrière les commandes : planche de bord, tunnel, tapis en perspective.
+- Huracán : vue STRADA.
+- Chiron :
+  - modes LIFT / EB / HANDLING / TOP SPEED ;
+  - serrure **Speed Key** à gauche du siège, avec clé animée.
+- 911 Turbo S : mode **WET** et **Sport Response** (20 s, anneau de décompte).
+- Skyline R34 : écran **MFD** à trois pages, dont les valeurs non mesurées sont marquées « estim. ».
+- 2CV : **tirette de starter** redessinée.
+
+**Pas fait dans cette version**
+- Fiat 500 : touche CITY et son témoin.
+- Civic EP3 : levier intégré à la planche.
+- Vidéos de démonstration et contrôle qualité exhaustif des 36 véhicules.
+
+Les vidéos produites ne couvrent que les combinés des deux Lamborghini :
+- `docs/videos/combine_huracan.mp4` ;
+- `docs/videos/combine_aventador.mp4`.
+
+Tout reste vérifié par rendus JVM, sans téléphone réel.
 
 ## Disposition commune et graphismes par véhicule (V14, version 0.10.0)
 
