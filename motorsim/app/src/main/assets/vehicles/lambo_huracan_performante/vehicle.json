@@ -1,37 +1,188 @@
 {
-  "brand": "Lamborghini", "model": "Huracán Performante", "version": "LP 640-4 – V10 5.2 – LDF 7 rapports",
-  "years": "2017–2019", "category": "atmo",
+  "brand": "Lamborghini",
+  "model": "Huracán Performante",
+  "version": "LP 640-4 – V10 5.2 – LDF 7 rapports",
+  "years": "2017–2019",
+  "category": "atmo",
   "engine": {
-    "name": "V10 5.2 atmosphérique", "code": "DGF/CSJ (V10 FSI+MPI)", "layout": "V10", "cylinders": 10, "displacementCc": 5204,
-    "fuel": "petrol", "turbo": false,
-    "powerHp": 640, "powerRpm": 8000, "torqueNm": 600, "torqueRpm": 6500,
-    "idleRpm": 950, "coldIdleRpm": 1500, "limiterRpm": 8500, "redlineRpm": 8500, "limiterHysteresis": 160,
-    "torqueCurve": [[800,280],[1500,330],[2500,395],[3500,450],[4500,505],[5500,560],[6500,600],[7000,596],[7500,585],[8000,563],[8500,520]],
-    "inertia": 0.17, "throttleLag": 0.035, "pumping": 55
+    "name": "V10 5.2 atmosphérique",
+    "code": "DGF/CSJ (V10 FSI+MPI)",
+    "layout": "V10",
+    "cylinders": 10,
+    "displacementCc": 5204,
+    "fuel": "petrol",
+    "turbo": false,
+    "powerHp": 640,
+    "powerRpm": 8000,
+    "torqueNm": 600,
+    "torqueRpm": 6500,
+    "idleRpm": 950,
+    "coldIdleRpm": 1500,
+    "limiterRpm": 8500,
+    "redlineRpm": 8500,
+    "limiterHysteresis": 160,
+    "torqueCurve": [
+      [
+        800,
+        280
+      ],
+      [
+        1500,
+        330
+      ],
+      [
+        2500,
+        395
+      ],
+      [
+        3500,
+        450
+      ],
+      [
+        4500,
+        505
+      ],
+      [
+        5500,
+        560
+      ],
+      [
+        6500,
+        600
+      ],
+      [
+        7000,
+        596
+      ],
+      [
+        7500,
+        585
+      ],
+      [
+        8000,
+        563
+      ],
+      [
+        8500,
+        520
+      ]
+    ],
+    "inertia": 0.17,
+    "throttleLag": 0.035,
+    "pumping": 55
   },
   "transmission": {
-    "type": "dct", "name": "LDF (Lamborghini Doppia Frizione) 7 rapports", "drive": "awd",
-    "ratios": [3.133, 2.115, 1.632, 1.317, 1.095, 0.927, 0.795], "reverse": 2.9, "final": 3.42,
-    "modes": ["STRADA", "SPORT", "CORSA"], "shiftMs": [190, 120, 65], "cutMs": [110, 75, 45],
-    "clutchTorque": 1100, "selector": "lambo_huracan"
+    "type": "dct",
+    "name": "LDF (Lamborghini Doppia Frizione) 7 rapports",
+    "drive": "awd",
+    "ratios": [
+      3.133,
+      2.115,
+      1.632,
+      1.317,
+      1.095,
+      0.927,
+      0.795
+    ],
+    "reverse": 2.9,
+    "final": 3.42,
+    "modes": [
+      "STRADA",
+      "SPORT",
+      "CORSA"
+    ],
+    "shiftMs": [
+      190,
+      120,
+      65
+    ],
+    "cutMs": [
+      110,
+      75,
+      45
+    ],
+    "clutchTorque": 1100,
+    "selector": "lambo_huracan"
   },
-  "chassis": { "massKg": 1560, "cd": 0.457, "frontalArea": 1.95, "tyre": "305/30R20", "brakeDecel": 1.3, "mu": 1.45,
-    "topSpeedKmh": 325, "zeroTo100": 2.9 },
+  "chassis": {
+    "massKg": 1560,
+    "cd": 0.457,
+    "frontalArea": 1.95,
+    "tyre": "305/30R20",
+    "brakeDecel": 1.3,
+    "mu": 1.45,
+    "topSpeedKmh": 325,
+    "zeroTo100": 2.9
+  },
   "sound": {
-    "firingAngles": [0, 90, 144, 234, 288, 378, 432, 522, 576, 666],
-    "pulseWidthDeg": 150, "pipeLen": 1.55, "pipeLenR": 1.7, "pipeFeedback": 0.5,
-    "formants": [[255, 1.2, 4], [1250, 1.2, 5], [3100, 2.0, 3]],
-    "brightness": 0.78, "bass": 0.45, "roughness": 0.05, "intake": 0.5, "mech": 0.3,
-    "pops": 0, "shiftCrack": 0, "cabinBoomHz": 95, "gearWhine": 0.1, "volume": 1.08
+    "firingAngles": [
+      0,
+      90,
+      144,
+      234,
+      288,
+      378,
+      432,
+      522,
+      576,
+      666
+    ],
+    "pulseWidthDeg": 150,
+    "pipeLen": 1.55,
+    "pipeLenR": 1.7,
+    "pipeFeedback": 0.5,
+    "formants": [
+      [
+        255,
+        1.2,
+        4
+      ],
+      [
+        1250,
+        1.2,
+        5
+      ],
+      [
+        3100,
+        2.0,
+        3
+      ]
+    ],
+    "brightness": 0.78,
+    "bass": 0.45,
+    "roughness": 0.05,
+    "intake": 0.5,
+    "mech": 0.3,
+    "pops": 0,
+    "shiftCrack": 0,
+    "cabinBoomHz": 95,
+    "gearWhine": 0.1,
+    "volume": 1.08
   },
   "ui": {
-    "cluster": "huracan", "accent": "#FFB400",
-    "clusterParams": { "tachMax": 9, "redFrom": 8.5, "odometer": 9120 },
-    "pedals": { "style": "lambo" },
-    "shifter": { "style": "paddles_lambo", "launchRpm": 4300, "upLo": 2600, "forceManualModes": [2] },
-    "ignition": "flap", "handbrake": "epb"
+    "cluster": "huracan",
+    "accent": "#FFB400",
+    "clusterParams": {
+      "tachMax": 10,
+      "redFrom": 8.5,
+      "odometer": 9120
+    },
+    "pedals": {
+      "style": "lambo"
+    },
+    "shifter": {
+      "style": "paddles_lambo",
+      "launchRpm": 4300,
+      "upLo": 2600,
+      "forceManualModes": [
+        2
+      ]
+    },
+    "ignition": "flap",
+    "handbrake": "epb"
   },
-  "photo": "photo.jpg", "photoCredit": "Matti Blume — CC BY-SA 4.0 — Wikimedia Commons",
+  "photo": "photo.jpg",
+  "photoCredit": "Matti Blume — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Intervalles d'allumage 90°/54° alternés (V10 90° à manetons décalés de 18°, ordre 1-6-5-10-2-7-3-8-4-9) : HYPOTHÈSE de travail issue du dossier V6, NON vérifiée sur une source primaire",
     "Pétarades et claquements au passage de rapport : aucun comportement d'origine documenté, donc désactivés",

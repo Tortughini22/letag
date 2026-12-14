@@ -8,6 +8,9 @@ import fr.motorsim.ui.IgnitionView
 import fr.motorsim.ui.LamboStartView
 import fr.motorsim.ui.VehicleRepository
 import fr.motorsim.ui.material.Materials
+import fr.motorsim.ui.cluster.ClusterRenderer
+import fr.motorsim.ui.cluster.ClusterState
+import android.graphics.RectF
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -74,4 +77,44 @@ class VisualTest {
     }
 
     private fun easeOut(x: Float) = 1 - (1 - x) * (1 - x) * (1 - x)
+
+    /**
+     * Séquence d'états d'un combiné : éteint, accueil, contact établi, ralenti dans chaque mode,
+     * montée en régime, extinction. Le temps avance par pas de 1/60 s comme à l'écran.
+     */
+    private fun clusterSeq(id: String, w: Int) {
+        val spec = VehicleRepository.byId(ctx, id)
+        val rnd = ClusterRenderer.create(spec)
+        val h = (w / rnd.aspect).toInt()
+        val st = ClusterState().apply { odometer = 12480.0; trip = 36.0; fuel = 0.72f; coolant = 24f; clock = "12:56"; outsideTemp = 22; selector = 'P'; gear = "P" }
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val rect = RectF(0f, 0f, w.toFloat(), h.toFloat())
+        val short = id.substringAfter("_").substringBefore("_")
+        val rec = (System.getProperty("motorsim.flapframes") ?: "").isNotBlank()
+        var fi = 0; var frameNo = 0
+        fun run(sec: Float, f: (Float) -> Unit = {}) { var t = 0f; while (t < sec) { f(t); if (st.ignition) st.ignitionTime += 1f / 60f; if (st.running) st.runTime += 1f / 60f; val cv = Canvas(b); cv.drawColor(0xFF000000.toInt()); rnd.draw(cv, rect, st, 1f / 60f); t += 1f / 60f
+            if (rec && frameNo++ % 3 == 0) { val sm = Bitmap.createScaledBitmap(b, w / 2, h / 2, true); FileOutputStream(File(out, "anim_cl_${short}_%03d.png".format(fi++))).use { sm.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
+        fun shot(n: String) { FileOutputStream(File(out, "cl_${short}_$n.png")).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        run(0.1f); shot("0_off")
+        st.ignition = true; st.ignitionTime = 0f
+        run(0.6f); shot("1_intro06")
+        run(0.9f); shot("2_intro15")
+        run(2.5f); shot("3_contact")
+        // démarrage : le régime monte du lancement au ralenti
+        st.cranking = true; st.rpm = 250f; run(0.5f); st.cranking = false
+        st.running = true; run(0.8f) { t -> st.rpm = 1050f + 1400f * kotlin.math.exp(-((t - 0.25f) * (t - 0.25f)) / 0.03f) }
+        st.running = true; st.rpm = 1050f; st.coolant = 85f; st.selector = 'N'; st.gear = "N"
+        for (m in spec.trans.modes.indices) { st.mode = m; st.modeName = spec.trans.modes[m]; st.manual = m == 2 && spec.ui.cluster != "lfa"; run(1.2f); shot("4_idle_m$m") }
+        st.mode = 1; st.gear = "3"; st.selector = 'D'; st.manual = true; st.rpm = 6400f; st.speed = 128f; st.throttle = 0.9f; st.handbrake = false
+        run(0.7f); shot("5_revs_m1")
+        st.mode = 0; run(0.25f); shot("6_modefade")
+        st.running = false; st.ignition = false; st.rpm = 0f; st.speed = 0f
+        run(0.3f); shot("7_shutdown03")
+    }
+
+    @Test fun clusters() {
+        val w = (System.getProperty("motorsim.vw") ?: "1400").toInt()
+        val only = System.getProperty("motorsim.shots")
+        for (id in listOf("lambo_huracan_performante", "lambo_aventador_ultimae", "lexus_lfa")) if (only.isNullOrBlank() || only.contains(id)) clusterSeq(id, w)
+    }
 }

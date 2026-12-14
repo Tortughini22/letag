@@ -116,109 +116,147 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
         invalidate()
     }
 
+    // ------------------------------------------------------------------ rendu 3D
+    private val sc = fr.motorsim.ui.material.Scene3D()
+    private var aspect = 1f
+    private var bg: android.graphics.Bitmap? = null
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        if (w <= 0 || h <= 0) return
+        aspect = w / h.toFloat()
+        // caméra : le conducteur regarde le pédalier de haut, légèrement de face
+        sc.tiltDeg = 16f; sc.dist = 3.2f; sc.ox = aspect / 2; sc.oy = 0.5f
+        sc.setup(); sc.scale = h.toFloat(); sc.cx = w / 2f; sc.cy = h / 2f
+        bg = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).also { drawFloor(Canvas(it), w.toFloat(), h.toFloat()) }
+    }
+
+    /** Moquette (fibres) et repose-pied, éclairés par le haut. */
+    private fun drawFloor(c: Canvas, W: Float, H: Float) {
+        val pp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        pp.shader = fr.motorsim.ui.material.Materials.shader(fr.motorsim.ui.material.Materials.Kind.ALCANTARA, H / 420f, 0f, 0xFF16161A.toInt())
+        c.drawRect(0f, 0f, W, H, pp)
+        pp.shader = LinearGradient(0f, 0f, 0f, H, intArrayOf(0xE0000000.toInt(), 0x40000000, 0x90000000.toInt()), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, W, H, pp)
+        pp.shader = android.graphics.RadialGradient(W * 0.45f, H * 0.55f, W * 0.6f, 0x00000000, 0xB0000000.toInt(), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, W, H, pp); pp.shader = null
+    }
+
     override fun onDraw(c: Canvas) {
         val W = width.toFloat(); val H = height.toFloat()
-        // plancher / moquette
-        p.shader = LinearGradient(0f, 0f, 0f, H, 0xFF0D0D0F.toInt(), 0xFF040405.toInt(), Shader.TileMode.CLAMP)
-        p.style = Paint.Style.FILL
-        c.drawRect(0f, 0f, W, H, p); p.shader = null
+        bg?.let { c.drawBitmap(it, 0f, 0f, null) } ?: run { p.color = 0xFF050506.toInt(); c.drawRect(0f, 0f, W, H, p) }
         for (pd in pedals) drawPedal(c, pd, W, H)
+    }
+
+    private fun matOf(pd: Pedal) = when (pd.mat) {
+        Mat.RUBBER -> fr.motorsim.ui.material.Mat(0.10f, 0.10f, 0.11f, f0 = 0.03f, rough = 0.6f)
+        else -> fr.motorsim.ui.material.Mat(0.74f, 0.75f, 0.78f, f0 = 0.9f, metal = true, rough = 0.32f)
+    }
+
+    /** Contour du patin (repère local : x 0..w, y 0..h, unités monde). */
+    private fun outline(w: Float, h: Float, taper: Float, corner: Float): List<Pair<Float, Float>> {
+        val t = taper * w
+        val pts = listOf(t to 0f, w - t to 0f, w to h, 0f to h)
+        return fr.motorsim.ui.material.Scene3D.rounded(pts, corner * w, 5)
     }
 
     private fun drawPedal(c: Canvas, pd: Pedal, W: Float, H: Float) {
         val v = pd.value
-        val x0 = pd.x * W; val w = pd.w * W
-        val y0 = pd.y * H; val h = pd.h * H
-        // course : le patin s'éloigne (descend, rétrécit, s'assombrit)
-        val travel = v * H * 0.06f
-        val squash = 1f - 0.16f * v
-        val shrink = w * 0.05f * v
-        val top = y0 + travel + if (pd.hinge == Hinge.FLOOR) h * (1 - squash) else 0f
-        val bot = if (pd.hinge == Hinge.FLOOR) y0 + h else y0 + travel + h * squash
-        val l = x0 + shrink; val r = x0 + w - shrink
-        // bras de pédale
-        p.style = Paint.Style.FILL
-        if (pd.hinge == Hinge.TOP) {
-            p.shader = LinearGradient(0f, 0f, 0f, top, 0xFF050506.toInt(), 0xFF2A2A2E.toInt(), Shader.TileMode.CLAMP)
-            c.drawRect((l + r) / 2 - w * 0.06f, 0f, (l + r) / 2 + w * 0.06f, top + h * 0.1f, p)
+        val x0 = pd.x * aspect; val w = pd.w * aspect
+        val y0 = pd.y; val h = pd.h
+        val thick = 0.035f
+        // articulation : bras suspendu (pivot au-dessus du patin) ou pédale au plancher (pivot au bas du patin)
+        val top = pd.hinge == Hinge.TOP
+        val hy = if (top) y0 - 0.55f else y0 + h; val hz = if (top) 0.10f else -0.02f
+        val ang = Math.toRadians((if (top) -20.0 else 26.0) * v).toFloat()
+        val ca = kotlin.math.cos(ang); val sa = kotlin.math.sin(ang)
+        fun P(x: Float, y: Float, z: Float): FloatArray { val dy = y - hy; val dz = z - hz; return floatArrayOf(x, hy + dy * ca - dz * sa, hz + dy * sa + dz * ca) }
+        val ol = outline(w, h, pd.taper, pd.corner)
+        val front = ol.map { P(x0 + it.first, y0 + it.second, 0f) }
+        val back = ol.map { P(x0 + it.first, y0 + it.second, -thick) }
+        val m = matOf(pd)
+        // ombre portée sur la moquette (plan arrière)
+        sc.shadow(c, front, -0.45f, p, 0.75f, H * 0.02f)
+        // bras / charnière
+        val armM = fr.motorsim.ui.material.Mat(0.07f, 0.07f, 0.08f, f0 = 0.04f, rough = 0.35f)
+        val cxp = x0 + w / 2
+        if (top) {
+            val aw = w * 0.11f
+            val arm = listOf(P(cxp - aw, y0 - 0.55f, -0.02f), P(cxp + aw, y0 - 0.55f, -0.02f), P(cxp + aw, y0 + h * 0.25f, -thick - 0.01f), P(cxp - aw, y0 + h * 0.25f, -thick - 0.01f))
+            sc.face(c, arm, armM, p, twoSided = true)
         } else {
-            p.shader = null; p.color = 0xFF1A1A1D.toInt()
-            c.drawRoundRect(RectF(l + w * 0.2f, bot - h * 0.04f, r - w * 0.2f, bot + h * 0.04f), w * 0.05f, w * 0.05f, p)
+            val bw = w * 0.35f
+            val boss = listOf(P(cxp - bw, y0 + h - 0.02f, 0f), P(cxp + bw, y0 + h - 0.02f, 0f), P(cxp + bw, y0 + h + 0.05f, -0.06f), P(cxp - bw, y0 + h + 0.05f, -0.06f))
+            sc.face(c, boss, armM, p, twoSided = true)
         }
-        // ombre portée
-        p.shader = null; p.color = 0x66000000
-        c.drawRoundRect(RectF(l + w * 0.04f, top + h * 0.03f, r + w * 0.04f, bot + h * 0.03f), w * pd.corner, w * pd.corner, p)
-        // patin
-        val t = pd.taper * w
-        val path = Path()
-        val cr = w * pd.corner
-        path.addRoundRect(RectF(l, top, r, bot), cr, cr, Path.Direction.CW)
-        if (t > 0f) {
-            // patin trapézoïdal : plus large en bas
-            path.reset()
-            path.moveTo(l + t + cr * 0.3f, top); path.lineTo(r - t - cr * 0.3f, top)
-            path.quadTo(r - t, top, r - t * 0.9f, top + cr)
-            path.lineTo(r, bot - cr); path.quadTo(r, bot, r - cr, bot)
-            path.lineTo(l + cr, bot); path.quadTo(l, bot, l, bot - cr)
-            path.lineTo(l + t * 0.9f, top + cr); path.quadTo(l + t, top, l + t + cr * 0.3f, top); path.close()
-        }
-        val dark = 1f - 0.25f * v
-        p.shader = when (pd.mat) {
-            Mat.RUBBER -> LinearGradient(l, top, r, bot, intArrayOf(shade(0xFF45454B.toInt(), dark), shade(0xFF2A2A2F.toInt(), dark), shade(0xFF151518.toInt(), dark)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
-            Mat.ALU, Mat.ALU_DRILLED -> LinearGradient(l, top, r, bot,
-                intArrayOf(shade(0xFFD9DBDF.toInt(), dark), shade(0xFF8C8F96.toInt(), dark), shade(0xFFC9CBD0.toInt(), dark), shade(0xFF6E7178.toInt(), dark)),
-                floatArrayOf(0f, 0.4f, 0.7f, 1f), Shader.TileMode.CLAMP)
-        }
-        c.drawPath(path, p); p.shader = null
-        // motif antidérapant
-        c.save(); c.clipPath(path)
-        val pw = r - l; val ph = bot - top
+        // chants (épaisseur), du plus loin au plus proche
+        val sides = ArrayList<Pair<List<FloatArray>, Float>>()
+        for (k in ol.indices) { val j = (k + 1) % ol.size; val q = listOf(back[k], back[j], front[j], front[k]); sides.add(q to sc.avgDepth(q)) }
+        for ((q, _) in sides.sortedBy { it.second }) sc.face(c, q, m, p, twoSided = true)
+        // face avant ombrée (reflets mobiles avec l'angle)
+        sc.face(c, front, m, p, nOverride = floatArrayOf(0f, -sa, ca))
+        // matière et motif antidérapant dans le plan de la face (perspective exacte)
+        val o = P(x0, y0, 0f); val ux = P(x0 + 1f, y0, 0f); val vy = P(x0, y0 + 1f, 0f)
+        val mtx = sc.planeMatrix(o, floatArrayOf(ux[0] - o[0], ux[1] - o[1], ux[2] - o[2]), floatArrayOf(vy[0] - o[0], vy[1] - o[1], vy[2] - o[2]))
+        c.save(); c.concat(mtx)
+        val path = Path(); ol.forEachIndexed { i, q -> if (i == 0) path.moveTo(q.first * 100, q.second * 100) else path.lineTo(q.first * 100, q.second * 100) }; path.close()
+        c.clipPath(path)
+        val kind = if (pd.mat == Mat.RUBBER) fr.motorsim.ui.material.Materials.Kind.RUBBER else fr.motorsim.ui.material.Materials.Kind.BRUSHED_ALU
+        p.shader = fr.motorsim.ui.material.Materials.shader(kind, 0.25f, 0f)
+        p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.MULTIPLY); p.alpha = if (pd.mat == Mat.RUBBER) 255 else 170
+        c.drawPath(path, p); p.xfermode = null; p.alpha = 255; p.shader = null
+        pattern(c, pd, w * 100, h * 100)
+        c.restore()
+        // arête avant éclairée
+        p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.006f
+        p.color = if (pd.mat == Mat.RUBBER) 0x50FFFFFF else 0x90FFFFFF.toInt()
+        val ep = Path(); sc.addPoly(front, ep); c.drawPath(ep, p); p.style = Paint.Style.FILL
+        // indicateur d'enfoncement (fonctionnel, discret)
+        val gx = (pd.x + pd.w) * W + pd.w * W * 0.1f; val gy0 = y0 * H; val gh = h * H
+        p.color = 0xFF1C1C20.toInt(); c.drawRoundRect(RectF(gx, gy0, gx + pd.w * W * 0.04f, gy0 + gh), 4f, 4f, p)
+        p.color = when (pd.role) { THROTTLE -> 0xFF39D353.toInt(); BRAKE -> 0xFFFF453A.toInt(); else -> 0xFF64A8FF.toInt() }
+        c.drawRoundRect(RectF(gx, gy0 + gh * (1 - v), gx + pd.w * W * 0.04f, gy0 + gh), 4f, 4f, p)
+    }
+
+    /** Motif en relief dessiné en coordonnées locales du patin (lumière venant du haut). */
+    private fun pattern(c: Canvas, pd: Pedal, pw: Float, ph: Float) {
+        val dark = 0xFF060607.toInt(); val lite = 0x60FFFFFF
         when (pd.pattern) {
             Pattern.RIBS_H -> {
                 val n = (ph / (pw * 0.12f)).toInt().coerceIn(6, 30)
                 for (i in 1 until n) {
-                    val y = top + ph * i / n
-                    p.color = shade(0xFF060607.toInt(), 1f); c.drawRect(l + pw * 0.1f, y - ph * 0.008f, r - pw * 0.1f, y + ph * 0.006f, p)
-                    p.color = shade(0xFF505058.toInt(), dark); c.drawRect(l + pw * 0.1f, y + ph * 0.006f, r - pw * 0.1f, y + ph * 0.011f, p)
+                    val y = ph * i / n
+                    p.color = dark; c.drawRect(pw * 0.08f, y - ph * 0.010f, pw * 0.92f, y + ph * 0.006f, p)
+                    p.color = 0x40FFFFFF; c.drawRect(pw * 0.08f, y + ph * 0.006f, pw * 0.92f, y + ph * 0.010f, p)
                 }
             }
-            Pattern.RIBS_V -> {
-                val n = 7
-                for (i in 1 until n) {
-                    val x = l + pw * i / n
-                    p.color = 0xFF060607.toInt(); c.drawRect(x - pw * 0.015f, top + ph * 0.08f, x + pw * 0.012f, bot - ph * 0.08f, p)
-                    p.color = shade(0xFF3A3A40.toInt(), dark); c.drawRect(x + pw * 0.012f, top + ph * 0.08f, x + pw * 0.025f, bot - ph * 0.08f, p)
-                }
+            Pattern.RIBS_V -> for (i in 1 until 7) {
+                val x = pw * i / 7
+                p.color = dark; c.drawRect(x - pw * 0.018f, ph * 0.08f, x + pw * 0.012f, ph * 0.92f, p)
+                p.color = 0x38FFFFFF; c.drawRect(x + pw * 0.012f, ph * 0.08f, x + pw * 0.022f, ph * 0.92f, p)
             }
-            Pattern.STRIPS -> {
-                val n = 5
-                for (i in 0 until n) {
-                    val y = top + ph * (0.12f + 0.8f * i / n)
-                    p.color = shade(0xFF141416.toInt(), dark)
-                    c.drawRoundRect(RectF(l + pw * 0.12f, y, r - pw * 0.12f, y + ph * 0.07f), pw * 0.04f, pw * 0.04f, p)
-                }
+            Pattern.STRIPS -> for (i in 0 until 5) {
+                // bandes de caoutchouc rapportées sur l'aluminium
+                val y = ph * (0.12f + 0.8f * i / 5)
+                val rr = RectF(pw * 0.12f, y, pw * 0.88f, y + ph * 0.075f)
+                p.shader = fr.motorsim.ui.material.Materials.shader(fr.motorsim.ui.material.Materials.Kind.RUBBER, 0.2f, 0f)
+                c.drawRoundRect(rr, pw * 0.04f, pw * 0.04f, p); p.shader = null
+                p.style = Paint.Style.STROKE; p.strokeWidth = pw * 0.008f; p.color = 0x50000000
+                c.drawRoundRect(rr, pw * 0.04f, pw * 0.04f, p)
+                p.color = lite; c.drawLine(rr.left + pw * 0.03f, rr.bottom, rr.right - pw * 0.03f, rr.bottom, p); p.style = Paint.Style.FILL
             }
             Pattern.STUDS -> {
                 val cols = 3; val rows = (ph / pw * 3.2f).toInt().coerceIn(3, 12)
                 for (i in 0 until cols) for (j in 0 until rows) {
-                    val cx = l + pw * (0.25f + 0.25f * i); val cy = top + ph * (0.1f + 0.8f * j / (rows - 1).coerceAtLeast(1))
-                    p.color = shade(0xFF111113.toInt(), dark); c.drawCircle(cx, cy, pw * 0.07f, p)
-                    p.color = shade(0xFF34343A.toInt(), dark); c.drawCircle(cx - pw * 0.015f, cy - pw * 0.015f, pw * 0.03f, p)
+                    val cx = pw * (0.25f + 0.25f * i); val cy = ph * (0.1f + 0.8f * j / (rows - 1).coerceAtLeast(1))
+                    p.color = 0x70000000; c.drawCircle(cx + pw * 0.01f, cy + pw * 0.015f, pw * 0.075f, p)
+                    p.shader = android.graphics.RadialGradient(cx - pw * 0.02f, cy - pw * 0.025f, pw * 0.08f, 0xFF4A4A52.toInt(), 0xFF0E0E10.toInt(), Shader.TileMode.CLAMP)
+                    c.drawCircle(cx, cy, pw * 0.07f, p); p.shader = null
                 }
             }
             Pattern.HOLES -> {}
             Pattern.NONE -> {}
         }
-        c.restore()
-        // liseré / reflet
-        p.style = Paint.Style.STROKE; p.strokeWidth = w * 0.02f
-        p.color = if (pd.mat == Mat.RUBBER) 0xFF5E5E66.toInt() else 0xFFF0F0F4.toInt()
-        c.drawPath(path, p); p.style = Paint.Style.FILL
-        // indicateur d'enfoncement (fonctionnel, discret)
-        val gx = r + w * 0.1f
-        p.color = 0xFF1C1C20.toInt(); c.drawRoundRect(RectF(gx, y0, gx + w * 0.04f, y0 + h), w * 0.02f, w * 0.02f, p)
-        p.color = when (pd.role) { THROTTLE -> 0xFF39D353.toInt(); BRAKE -> 0xFFFF453A.toInt(); else -> 0xFF64A8FF.toInt() }
-        c.drawRoundRect(RectF(gx, y0 + h * (1 - v), gx + w * 0.04f, y0 + h), w * 0.02f, w * 0.02f, p)
     }
 
     private fun shade(c: Int, k: Float) = Kit.mix(0xFF000000.toInt(), c, k)

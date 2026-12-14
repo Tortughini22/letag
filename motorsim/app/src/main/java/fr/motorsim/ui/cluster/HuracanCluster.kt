@@ -1,0 +1,411 @@
+package fr.motorsim.ui.cluster
+
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.SweepGradient
+import fr.motorsim.model.VehicleSpec
+import fr.motorsim.ui.material.Materials
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * Huracán Performante — combiné TFT 12,3" (« Lamborghini Virtual Cockpit »), dessiné d'après les photos
+ * de référence V6 : img002 (vue SPORT : compte-tours rond à gauche gradué 0–10, 9 et 10 rouges, bande
+ * ambre en bas, rapport en italique au centre du cadran, barres eau/essence en haut, panneau hexagonal
+ * central, heure/autonomie/température à droite, vitesse « 000 km/h » en bas) et img003 (vue CORSA :
+ * grand arc de segments en relief 0–10, énorme rapport orange au centre, bandeau « PRN / 2345 »,
+ * jauges huile/eau/essence latérales, plaques blanches odomètre et vitesse en bas).
+ *
+ * Non vérifié sur les photos (approximations assumées) : la vue STRADA (reprend la vue SPORT en blanc),
+ * l'animation d'accueil exacte (logo non reproduit : texte HURACÁN), le menu du panneau central.
+ */
+class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
+    override val aspect = 2.9f
+    private val power = ScreenPower()
+    private val fade = Crossfade()
+    private var phase = 0f
+    private var vmax = 0f; private var vsum = 0.0; private var vn = 0
+    private var lastSpeed = 0f; private var gLong = 0f
+    private val range = spec.ui.clusterParams.f("rangeKm", 420f)
+
+    private fun accent(m: Int) = when (m) { 0 -> 0xFFF2F4F8.toInt(); 1 -> 0xFFFFC21A.toInt(); else -> 0xFFFF4A1A.toInt() }
+
+    override fun draw(c: Canvas, r: RectF, s: ClusterState, dt: Float) {
+        val H = r.height(); val W = r.width()
+        val lit = power.update(s.ignition, dt)
+        fade.update(s.mode.coerceIn(0, 2), dt)
+        phase += dt
+        // statistiques de roulage pour V MAX / V MED et g longitudinal
+        if (s.running) { vmax = max(vmax, s.speed); if (s.speed > 2f) { vsum += s.speed; vn++ } }
+        if (dt > 0f) gLong += ((s.speed - lastSpeed) / 3.6f / dt / 9.81f - gLong) * min(1f, dt * 4f)
+        lastSpeed = s.speed
+
+        // ---- visière en Alcantara et cadre
+        val hood = Scr.poly(r, 0.0f, 0.30f, 0.07f, 0.0f, 0.93f, 0.0f, 1.0f, 0.30f, 0.985f, 0.78f, 0.86f, 1.0f, 0.14f, 1.0f, 0.015f, 0.78f)
+        Scr.hood(c, hood, r, Materials.Kind.ALCANTARA, 0xFF1E1E21.toInt(), H / 900f)
+        val sr = RectF(r.left + W * 0.07f, r.top + H * 0.13f, r.right - W * 0.07f, r.bottom - H * 0.10f)
+        val screen = Scr.poly(sr, 0.0f, 0.42f, 0.05f, 0.0f, 0.95f, 0.0f, 1.0f, 0.42f, 0.975f, 0.82f, 0.86f, 1.0f, 0.14f, 1.0f, 0.025f, 0.82f)
+        p.style = Paint.Style.FILL; p.shader = null; p.color = 0xFF020203.toInt(); c.drawPath(screen, p)
+        Scr.lip(c, screen, sr, H * 0.025f)
+        // boutons CHK et 0.0 sous l'écran (plastique noir)
+        smallKey(c, r.left + W * 0.11f, r.bottom - H * 0.05f, H, "CHK")
+        smallKey(c, r.right - W * 0.11f, r.bottom - H * 0.05f, H, "0.0")
+
+        if (lit > 0f) {
+            c.save(); c.clipPath(screen)
+            val t = s.ignitionTime
+            val intro = !s.running && t < 2.2f && power.offFor == 0f
+            if (intro) welcome(c, sr, t, lit)
+            else {
+                // apparition des éléments après l'accueil, balayage de l'aiguille
+                val build = if (s.running) 1f else ((t - 2.2f) / 0.6f).coerceIn(0f, 1f)
+                val sw = if (s.running) 0f else Kit.sweep(t - 2.5f, 1.2f)
+                val rpmK = if (sw > 0f) sw * tachMax else s.rpm / 1000f
+                nR.update(rpmK.coerceIn(0f, tachMax), dt)
+                val a = lit * build
+                val k = fade.k
+                if (fade.from != fade.to && k < 1f) { layout(c, sr, s, fade.from, a * (1 - k)); layout(c, sr, s, fade.to, a * k) }
+                else layout(c, sr, s, fade.to, a)
+            }
+            c.restore()
+        }
+        Scr.glass(c, screen, sr)
+    }
+
+    private fun smallKey(c: Canvas, x: Float, y: Float, H: Float, s: String) {
+        val w = H * 0.11f; val h = H * 0.055f
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(0f, y - h, 0f, y + h, 0xFF2A2B2F.toInt(), 0xFF0B0B0C.toInt(), Shader.TileMode.CLAMP)
+        c.drawRoundRect(x - w, y - h, x + w, y + h, h * 0.5f, h * 0.5f, p); p.shader = null
+        Scr.text(c, s, x, y, h * 0.9f, 0xFFB8BAC0.toInt(), bold = true)
+    }
+
+    /** Accueil : hexagones qui s'allument depuis le centre puis inscription HURACÁN. */
+    private fun welcome(c: Canvas, r: RectF, t: Float, lit: Float) {
+        val H = r.height()
+        p.shader = RadialGradient(r.centerX(), r.centerY(), r.width() * 0.6f, 0xFF10141C.toInt(), 0xFF020203.toInt(), Shader.TileMode.CLAMP)
+        c.drawRect(r, p); p.shader = null
+        val cell = H * 0.075f
+        val dx = cell * 1.5f; val dy = cell * 1.7320508f
+        val wave = t / 1.1f * r.width() * 0.6f
+        var col = 0; var x = r.left
+        p.style = Paint.Style.STROKE; p.strokeWidth = cell * 0.05f
+        while (x < r.right + cell) {
+            var y = r.top + if (col % 2 == 0) 0f else dy / 2
+            while (y < r.bottom + cell) {
+                val d = Kit.mix(0, 0, 0f).let { kotlin.math.hypot(x - r.centerX(), y - r.centerY()) }
+                val e = ((wave - d) / (H * 0.6f)).coerceIn(0f, 1f) * (1f - ((t - 1.3f) / 0.6f).coerceIn(0f, 1f))
+                if (e > 0f) {
+                    val ring = (1f - abs(wave - d) / (H * 0.35f)).coerceIn(0f, 1f)
+                    p.color = Scr.a(0xFFFFB21A.toInt(), lit * (0.12f * e + 0.6f * ring * e))
+                    c.drawPath(hexPath(x, y, cell * 0.92f), p)
+                }
+                y += dy
+            }
+            x += dx; col++
+        }
+        p.style = Paint.Style.FILL
+        val a = ((t - 0.5f) / 0.5f).coerceIn(0f, 1f) * (1f - ((t - 1.8f) / 0.4f).coerceIn(0f, 1f))
+        val spacing = 0.55f - 0.25f * Kit.easeInOut(((t - 0.5f) / 1.2f).coerceIn(0f, 1f))
+        Scr.text(c, "HURACÁN", r.centerX(), r.centerY() - H * 0.04f, H * 0.16f, Scr.a(0xFFF0F0F2.toInt(), lit * a), spacing = spacing, tf = Kit.light)
+        Scr.text(c, "PERFORMANTE", r.centerX(), r.centerY() + H * 0.13f, H * 0.055f, Scr.a(0xFFFFB21A.toInt(), lit * a), spacing = 0.6f, tf = Kit.medium)
+    }
+
+    private fun layout(c: Canvas, r: RectF, s: ClusterState, mode: Int, a: Float) {
+        if (a <= 0.002f) return
+        if (mode == 2) corsa(c, r, s, a) else round(c, r, s, mode, a)
+    }
+
+    // ------------------------------------------------------------------ vue STRADA / SPORT
+    private fun round(c: Canvas, r: RectF, s: ClusterState, mode: Int, a: Float) {
+        val W = r.width(); val H = r.height()
+        val acc = accent(mode)
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(0f, r.top, 0f, r.bottom, intArrayOf(Scr.a(0xFF0E1626.toInt(), a), Scr.a(0xFF0A0F1A.toInt(), a), Scr.a(0xFF05070C.toInt(), a)), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(r, p); p.shader = null
+        hexGrid(c, r, H * 0.05f, Scr.a(0xFF111A28.toInt(), a))
+        p.style = Paint.Style.FILL
+
+        // vue de dessus de la voiture (portes/capot) à gauche
+        carTop(c, r.left + W * 0.075f, r.top + H * 0.62f, H * 0.28f, a)
+
+        // ---- compte-tours rond
+        val cx = r.left + W * 0.30f; val cy = r.top + H * 0.51f; val R = H * 0.47f
+        fun ang(v: Float) = 90f + 270f * v / tachMax
+        // halo bleuté autour de la lunette
+        p.style = Paint.Style.STROKE
+        for (k in 1..4) { p.strokeWidth = R * 0.03f * k; p.color = Scr.a(0xFF3C78D8.toInt(), a * 0.07f); c.drawCircle(cx, cy, R * 1.01f, p) }
+        p.style = Paint.Style.FILL
+        p.shader = RadialGradient(cx, cy - R * 0.2f, R * 1.1f, intArrayOf(Scr.a(0xFF1A1D24.toInt(), a), Scr.a(0xFF07080B.toInt(), a), Scr.a(0xFF000000.toInt(), a)), floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, R, p); p.shader = null
+        // lunette blanche
+        p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.035f
+        p.shader = SweepGradient(cx, cy, intArrayOf(Scr.a(0xFFFFFFFF.toInt(), a), Scr.a(0xFFB9C4D6.toInt(), a), Scr.a(0xFFFFFFFF.toInt(), a), Scr.a(0xFF9FAEC6.toInt(), a), Scr.a(0xFFFFFFFF.toInt(), a)), null)
+        c.drawCircle(cx, cy, R * 0.985f, p); p.shader = null
+        // zones : rouge (redFrom→max) et ambre (bas de l'échelle, comme sur la photo)
+        val oval = RectF(cx - R * 0.90f, cy - R * 0.90f, cx + R * 0.90f, cy + R * 0.90f)
+        p.strokeWidth = R * 0.075f; p.strokeCap = Paint.Cap.BUTT
+        p.color = Scr.a(0xFFE81E14.toInt(), a); c.drawArc(oval, ang(redFrom), ang(tachMax) - ang(redFrom), false, p)
+        p.color = Scr.a(0xFFFFB400.toInt(), a); c.drawArc(oval, ang(0f), ang(1f) - ang(0f), false, p)
+        // graduations
+        p.color = Scr.a(0xFFF4F5F7.toInt(), a)
+        val n = (tachMax * 4).toInt()
+        for (i in 0..n) {
+            val v = tachMax * i / n; val major = i % 4 == 0
+            val aa = Kit.rad(ang(v)); val r0 = R * (if (major) 0.82f else 0.87f); val r1 = R * 0.94f
+            p.strokeWidth = R * (if (major) 0.022f else 0.010f)
+            p.color = Scr.a(if (v >= redFrom) 0xFFFF5040.toInt() else 0xFFF4F5F7.toInt(), a)
+            c.drawLine(cx + r0 * cos(aa), cy + r0 * sin(aa), cx + r1 * cos(aa), cy + r1 * sin(aa), p)
+        }
+        p.style = Paint.Style.FILL
+        for (k in 0..tachMax.toInt()) {
+            val aa = ang(k.toFloat())
+            Scr.text(c, "$k", Kit.px(cx, R * 0.66f, aa), Kit.py(cy, R * 0.66f, aa), R * 0.21f,
+                Scr.a(if (k >= kotlin.math.ceil(redFrom)) 0xFFFF3A2A.toInt() else 0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        }
+        Scr.text(c, "Giri / min x 1000", cx, cy - R * 0.40f, R * 0.075f, Scr.a(0xFFDADCE0.toInt(), a))
+        if (mode == 1) {
+            Scr.text(c, "ESC", cx, cy - R * 0.28f, R * 0.075f, Scr.a(acc, a), bold = true)
+            Scr.text(c, "SPORT", cx, cy - R * 0.19f, R * 0.075f, Scr.a(acc, a), bold = true)
+        }
+        // rapport « P R [N] 1 2 » et mode
+        gearStrip(c, cx + R * 0.05f, cy + R * 0.40f, R, s, acc, a)
+        Scr.text(c, if (mode == 1) "SPORT" else "STRADA", cx + R * 0.05f, cy + R * 0.70f, R * 0.085f, Scr.a(acc, a), bold = true)
+        // aiguille
+        needle(c, cx, cy, R, ang(nR.pos), a)
+
+        // ---- barres eau / essence en haut
+        val bx = r.left + W * 0.445f; val bw = W * 0.145f
+        bar2(c, bx, r.top + H * 0.10f, bw, H * 0.035f, ((s.coolant - 50f) / 80f), listOf("50", "90 °C", "130"), a, 0xFFF0C030.toInt())
+        bar2(c, bx, r.top + H * 0.23f, bw, H * 0.035f, s.fuel, listOf("0", "50 %", "100"), a, if (s.fuel < 0.15f) 0xFFE8301C.toInt() else 0xFFF0C030.toInt())
+        Scr.text(c, "Temp.", bx + bw + W * 0.03f, r.top + H * 0.09f, H * 0.04f, Scr.a(0xFFCFD2D8.toInt(), a), Paint.Align.LEFT)
+        Scr.text(c, "Acqua", bx + bw + W * 0.03f, r.top + H * 0.135f, H * 0.04f, Scr.a(0xFFCFD2D8.toInt(), a), Paint.Align.LEFT)
+        Scr.text(c, "Benzina", bx + bw + W * 0.03f, r.top + H * 0.245f, H * 0.04f, Scr.a(0xFFCFD2D8.toInt(), a), Paint.Align.LEFT)
+        Icons.draw(c, Icons.K.COOLANT, bx + bw + W * 0.018f, r.top + H * 0.11f, H * 0.05f, Scr.a(0xFFE8E8EA.toInt(), a))
+        Icons.draw(c, Icons.K.FUEL, bx + bw + W * 0.018f, r.top + H * 0.245f, H * 0.05f, Scr.a(0xFFE8E8EA.toInt(), a))
+        Icons.draw(c, Icons.K.HIGHBEAM, r.left + W * 0.735f, r.top + H * 0.10f, H * 0.055f, Scr.a(0xFF34D058.toInt(), a))
+
+        // ---- panneau central hexagonal
+        val px0 = r.left + W * 0.48f; val px1 = r.left + W * 0.79f; val py0 = r.top + H * 0.41f; val py1 = r.top + H * 0.75f
+        val hex = Path().apply {
+            moveTo(px0 + (px1 - px0) * 0.08f, py0); lineTo(px1 - (px1 - px0) * 0.08f, py0); lineTo(px1, (py0 + py1) / 2)
+            lineTo(px1 - (px1 - px0) * 0.08f, py1); lineTo(px0 + (px1 - px0) * 0.08f, py1); lineTo(px0, (py0 + py1) / 2); close()
+        }
+        p.style = Paint.Style.FILL; p.shader = LinearGradient(0f, py0, 0f, py1, Scr.a(0xFF1B2232.toInt(), a), Scr.a(0xFF0B0F17.toInt(), a), Shader.TileMode.CLAMP)
+        c.drawPath(hex, p); p.shader = null
+        p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.006f; p.color = Scr.a(0xFF8FA0BC.toInt(), a * 0.7f); c.drawPath(hex, p)
+        p.strokeWidth = H * 0.012f; p.color = Scr.a(0xFF5BE35B.toInt(), a)
+        c.drawLine(px0 + (px1 - px0) * 0.12f, py0 - H * 0.055f, px0 + (px1 - px0) * 0.3f, py0 - H * 0.055f, p)
+        c.drawLine(px1 - (px1 - px0) * 0.3f, py0 - H * 0.055f, px1 - (px1 - px0) * 0.12f, py0 - H * 0.055f, p)
+        c.drawLine(px0 + (px1 - px0) * 0.12f, py1 + H * 0.035f, px1 - (px1 - px0) * 0.12f, py1 + H * 0.035f, p)
+        p.style = Paint.Style.FILL
+        Scr.text(c, "Car", (px0 + px1) / 2, py0 - H * 0.055f, H * 0.05f, Scr.a(0xFF5BE35B.toInt(), a))
+        sideCar(c, (px0 + px1) / 2, (py0 + py1) / 2 - H * 0.03f, (px1 - px0) * 0.34f, a)
+        Scr.text(c, "ANIMA  ${if (mode == 1) "SPORT" else "STRADA"}", (px0 + px1) / 2, py1 - H * 0.06f, H * 0.045f, Scr.a(0xFFDDE2EA.toInt(), a))
+
+        // ---- colonne droite : heure, autonomie, température extérieure
+        val rx = r.left + W * 0.90f
+        Scr.text(c, s.clock, rx, r.top + H * 0.42f, H * 0.085f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        Icons.draw(c, Icons.K.FUEL, rx - W * 0.045f, r.top + H * 0.545f, H * 0.05f, Scr.a(0xFFFFFFFF.toInt(), a))
+        Scr.text(c, "${(s.fuel * range).toInt()} km", rx + W * 0.008f, r.top + H * 0.545f, H * 0.075f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        Scr.text(c, "%.1f °C".format(s.outsideTemp.toFloat()), rx, r.top + H * 0.66f, H * 0.06f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+
+        // ---- bas : odomètre et vitesse
+        Scr.text(c, "%06d km".format(s.odometer.toLong()), r.left + W * 0.545f, r.top + H * 0.88f, H * 0.06f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        Scr.text(c, "%03d".format(s.speed.toInt()), r.left + W * 0.72f, r.top + H * 0.885f, H * 0.15f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        Scr.text(c, "km/h", r.left + W * 0.78f, r.top + H * 0.84f, H * 0.04f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.LEFT)
+        warnings(c, r.left + W * 0.20f, r.top + H * 0.08f, H * 0.06f, s)
+        if (s.ignition && s.handbrake) Icons.draw(c, Icons.K.PARK, r.right - W * 0.06f, r.top + H * 0.86f, H * 0.07f, Scr.a(0xFFFF2A1A.toInt(), a))
+    }
+
+    private fun bar2(c: Canvas, x: Float, y: Float, w: Float, h: Float, v: Float, labels: List<String>, a: Float, col: Int) {
+        p.style = Paint.Style.FILL; p.shader = null
+        p.color = Scr.a(0xFF1B1E24.toInt(), a); c.drawRect(x, y, x + w, y + h, p)
+        val vv = v.coerceIn(0f, 1f)
+        p.shader = LinearGradient(x, 0f, x + w, 0f, Scr.a(col, a), Scr.a(Kit.mix(col, 0xFFE8301C.toInt(), 0.5f), a), Shader.TileMode.CLAMP)
+        c.drawRect(x, y, x + w * vv, y + h, p); p.shader = null
+        p.color = Scr.a(0xFFE8301C.toInt(), a); c.drawRect(x + w * 0.9f, y, x + w, y + h, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = h * 0.12f; p.color = Scr.a(0xFFE6E8EC.toInt(), a); c.drawRect(x, y, x + w, y + h, p)
+        p.color = Scr.a(0xFFFF3020.toInt(), a); p.strokeWidth = h * 0.18f; c.drawLine(x + w * 0.5f, y - h * 0.4f, x + w * 0.5f, y + h * 1.4f, p)
+        p.style = Paint.Style.FILL
+        for ((i, s) in labels.withIndex()) {
+            val tx = x + w * i / (labels.size - 1f)
+            Scr.text(c, s, tx, y - h * 0.9f, h * 0.95f, Scr.a(if (i == labels.size - 1) 0xFFFF6040.toInt() else 0xFFE6E8EC.toInt(), a))
+        }
+    }
+
+    private fun gearStrip(c: Canvas, cx: Float, cy: Float, R: Float, s: ClusterState, acc: Int, a: Float) {
+        val list = listOf("P", "R", "N") + (1..spec.trans.gears).map { "$it" }
+        val cur = if (s.selector == 'P') "P" else s.gear
+        val i = list.indexOf(cur).coerceAtLeast(0)
+        val step = R * 0.19f
+        for (d in -2..2) {
+            if (d == 0) continue
+            val j = i + d; if (j !in list.indices) continue
+            Scr.text(c, list[j], cx + d * step + (if (d > 0) step * 0.35f else -step * 0.35f), cy, R * 0.10f, Scr.a(0xFF7C8494.toInt(), a), bold = true, italic = true)
+        }
+        Scr.gear(c, cur, cx, cy, R * 0.25f, acc, 0xFF0A0B0E.toInt(), 0.6f, a, 0.09f)
+        if (s.manual && s.running) Scr.text(c, "M", cx + R * 0.24f, cy - R * 0.14f, R * 0.07f, Scr.a(acc, a), bold = true)
+    }
+
+    private fun needle(c: Canvas, cx: Float, cy: Float, R: Float, deg: Float, a: Float) {
+        val rad = Kit.rad(deg)
+        val tx = cx + R * 0.90f * cos(rad); val ty = cy + R * 0.90f * sin(rad)
+        val bx = cx - R * 0.10f * cos(rad); val by = cy - R * 0.10f * sin(rad)
+        val nx = -sin(rad); val ny = cos(rad)
+        // ombre portée (décalée vers le bas)
+        val sh = Path().apply { moveTo(bx + nx * R * 0.035f + R * 0.02f, by + ny * R * 0.035f + R * 0.035f); lineTo(tx + R * 0.02f, ty + R * 0.035f); lineTo(bx - nx * R * 0.035f + R * 0.02f, by - ny * R * 0.035f + R * 0.035f); close() }
+        p.style = Paint.Style.FILL; p.shader = null; p.color = Scr.a(0xFF000000.toInt(), a * 0.55f); c.drawPath(sh, p)
+        val path = Path().apply { moveTo(bx + nx * R * 0.04f, by + ny * R * 0.04f); lineTo(tx + nx * R * 0.006f, ty + ny * R * 0.006f); lineTo(tx - nx * R * 0.006f, ty - ny * R * 0.006f); lineTo(bx - nx * R * 0.04f, by - ny * R * 0.03f); close() }
+        p.shader = LinearGradient(bx + nx * R * 0.03f, by + ny * R * 0.03f, bx - nx * R * 0.03f, by - ny * R * 0.03f, Scr.a(0xFFFF8A60.toInt(), a), Scr.a(0xFFC8200C.toInt(), a), Shader.TileMode.CLAMP)
+        c.drawPath(path, p); p.shader = null
+        p.style = Paint.Style.STROKE; p.strokeWidth = R * 0.012f; p.color = Scr.a(0x66FF6A40, a)
+        c.drawLine(bx, by, tx, ty, p); p.style = Paint.Style.FILL
+        // moyeu argenté
+        p.shader = RadialGradient(cx - R * 0.02f, cy - R * 0.02f, R * 0.09f, intArrayOf(Scr.a(0xFFFFFFFF.toInt(), a), Scr.a(0xFF9AA0A8.toInt(), a), Scr.a(0xFF3A3D42.toInt(), a)), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, R * 0.065f, p); p.shader = null
+        p.color = Scr.a(0xFF15161A.toInt(), a); c.drawCircle(cx, cy, R * 0.03f, p)
+    }
+
+    /** Silhouette vue de dessus (indicateur portes/capots). */
+    private fun carTop(c: Canvas, cx: Float, cy: Float, h: Float, a: Float) {
+        val w = h * 0.48f
+        val body = Path().apply {
+            moveTo(cx - w * 0.35f, cy - h * 0.5f); lineTo(cx + w * 0.35f, cy - h * 0.5f); quadTo(cx + w * 0.5f, cy - h * 0.45f, cx + w * 0.5f, cy - h * 0.2f)
+            lineTo(cx + w * 0.5f, cy + h * 0.38f); quadTo(cx + w * 0.48f, cy + h * 0.5f, cx + w * 0.3f, cy + h * 0.5f); lineTo(cx - w * 0.3f, cy + h * 0.5f)
+            quadTo(cx - w * 0.48f, cy + h * 0.5f, cx - w * 0.5f, cy + h * 0.38f); lineTo(cx - w * 0.5f, cy - h * 0.2f); quadTo(cx - w * 0.5f, cy - h * 0.45f, cx - w * 0.35f, cy - h * 0.5f); close()
+        }
+        p.style = Paint.Style.FILL; p.shader = LinearGradient(cx - w / 2, 0f, cx + w / 2, 0f, intArrayOf(Scr.a(0xFF5C6270.toInt(), a), Scr.a(0xFFD8DCE4.toInt(), a), Scr.a(0xFF5C6270.toInt(), a)), null, Shader.TileMode.CLAMP)
+        c.drawPath(body, p); p.shader = null
+        p.color = Scr.a(0xFF1A1E26.toInt(), a)
+        c.drawRoundRect(cx - w * 0.36f, cy - h * 0.22f, cx + w * 0.36f, cy + h * 0.12f, w * 0.15f, w * 0.15f, p)
+        p.color = Scr.a(0xFF2C3240.toInt(), a)
+        c.drawRect(cx - w * 0.3f, cy + h * 0.18f, cx + w * 0.3f, cy + h * 0.40f, p)
+    }
+
+    /** Profil de coin (panneau « Car ») : simple trait de silhouette, pas une image du véhicule. */
+    private fun sideCar(c: Canvas, cx: Float, cy: Float, w: Float, a: Float) {
+        val h = w * 0.28f
+        val path = Path().apply {
+            moveTo(cx - w, cy + h * 0.55f); lineTo(cx - w * 0.97f, cy + h * 0.1f); lineTo(cx - w * 0.55f, cy - h * 0.15f)
+            lineTo(cx - w * 0.1f, cy - h * 0.75f); lineTo(cx + w * 0.35f, cy - h * 0.7f); lineTo(cx + w * 0.9f, cy - h * 0.15f)
+            lineTo(cx + w, cy + h * 0.1f); lineTo(cx + w * 0.98f, cy + h * 0.55f); close()
+        }
+        p.style = Paint.Style.FILL; p.shader = LinearGradient(0f, cy - h, 0f, cy + h, Scr.a(0xFFB8BEC8.toInt(), a), Scr.a(0xFF4A505C.toInt(), a), Shader.TileMode.CLAMP)
+        c.drawPath(path, p); p.shader = null
+        p.color = Scr.a(0xFF0C0E12.toInt(), a)
+        for (x in floatArrayOf(-0.6f, 0.62f)) c.drawCircle(cx + w * x, cy + h * 0.55f, h * 0.42f, p)
+        p.color = Scr.a(0xFF8A909A.toInt(), a)
+        for (x in floatArrayOf(-0.6f, 0.62f)) c.drawCircle(cx + w * x, cy + h * 0.55f, h * 0.25f, p)
+    }
+
+    // ------------------------------------------------------------------ vue CORSA
+    private fun corsa(c: Canvas, r: RectF, s: ClusterState, a: Float) {
+        val W = r.width(); val H = r.height()
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(0f, r.top, 0f, r.bottom, intArrayOf(Scr.a(0xFF141619.toInt(), a), Scr.a(0xFF08090B.toInt(), a)), null, Shader.TileMode.CLAMP)
+        c.drawRect(r, p); p.shader = null
+        c.save(); c.clipRect(r.left, r.top, r.right, r.top + H * 0.45f)
+        hexGrid(c, r, H * 0.09f, Scr.a(0xFF2A2D33.toInt(), a))
+        c.restore()
+        p.style = Paint.Style.FILL
+        val cx = r.centerX(); val cy = r.top + H * 0.76f; val R = H * 0.90f; val th = H * 0.14f
+        val a0 = 184f; val sweep = 172f
+        fun ang(v: Float) = a0 + sweep * v / tachMax
+        val n = (tachMax * 4).toInt()
+        val rpmK = nR.pos
+        for (i in 0 until n) {
+            val v0 = tachMax * i / n; val v1 = tachMax * (i + 1) / n
+            val g0 = ang(v0) + 0.6f; val g1 = ang(v1) - 0.6f
+            val on = rpmK > v0 + 0.01f
+            val red = v0 >= redFrom - 0.01f
+            val path = Path().apply {
+                arcTo(RectF(cx - R, cy - R, cx + R, cy + R), g0, g1 - g0)
+                arcTo(RectF(cx - R + th, cy - R + th, cx + R - th, cy + R - th), g1, g0 - g1)
+                close()
+            }
+            val cols = when {
+                red && on -> intArrayOf(0xFF6A0A04.toInt(), 0xFFFF4A2A.toInt(), 0xFFFF9A70.toInt(), 0xFF9A1408.toInt())
+                red -> intArrayOf(0xFF3A0602.toInt(), 0xFFB8220E.toInt(), 0xFFE0533A.toInt(), 0xFF5A0A04.toInt())
+                on -> intArrayOf(0xFF6E7278.toInt(), 0xFFF4F6F8.toInt(), 0xFFFFFFFF.toInt(), 0xFF8A8E94.toInt())
+                else -> intArrayOf(0xFF2A2C30.toInt(), 0xFF8C9096.toInt(), 0xFFB4B8BE.toInt(), 0xFF3A3C40.toInt())
+            }
+            // dégradé radial : segment bombé (cylindre)
+            p.shader = RadialGradient(cx, cy, R, cols.map { Scr.a(it, a) }.toIntArray(), floatArrayOf((R - th) / R, (R - th * 0.55f) / R, (R - th * 0.3f) / R, 1f), Shader.TileMode.CLAMP)
+            c.drawPath(path, p)
+        }
+        p.shader = null
+        // filet intérieur et index rouge du régime
+        p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.006f; p.color = Scr.a(0xFFDADCE0.toInt(), a)
+        c.drawArc(RectF(cx - R + th * 1.25f, cy - R + th * 1.25f, cx + R - th * 1.25f, cy + R - th * 1.25f), a0, sweep, false, p)
+        val ra = Kit.rad(ang(rpmK))
+        p.strokeWidth = H * 0.012f; p.color = Scr.a(0xFFFF2A14.toInt(), a)
+        c.drawLine(cx + (R - th * 1.4f) * cos(ra), cy + (R - th * 1.4f) * sin(ra), cx + (R + th * 0.05f) * cos(ra), cy + (R + th * 0.05f) * sin(ra), p)
+        p.style = Paint.Style.FILL
+        for (k in 0..tachMax.toInt()) {
+            val g = ang(k.toFloat())
+            Scr.text(c, "$k", Kit.px(cx, R - th * 1.75f, g), Kit.py(cy, R - th * 1.75f, g), H * 0.085f,
+                Scr.a(if (k >= kotlin.math.ceil(redFrom)) 0xFFFF5A2A.toInt() else 0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        }
+        Scr.text(c, "Giri x 1000", r.left + W * 0.215f, r.top + H * 0.745f, H * 0.04f, Scr.a(0xFFDADCE0.toInt(), a), Paint.Align.RIGHT)
+        Scr.text(c, "CORSA", r.left + W * 0.79f, r.top + H * 0.745f, H * 0.045f, Scr.a(0xFFFF4A1A.toInt(), a), Paint.Align.LEFT, bold = true, italic = true)
+        // bandeau des rapports + grand rapport
+        val list = listOf("P", "R", "N") + (1..spec.trans.gears).map { "$it" }
+        val cur = if (s.selector == 'P') "P" else s.gear
+        val i = list.indexOf(cur).coerceAtLeast(0)
+        p.shader = LinearGradient(r.left + W * 0.3f, 0f, r.left + W * 0.7f, 0f, intArrayOf(0, Scr.a(0xFF5A5D63.toInt(), a * 0.8f), Scr.a(0xFF5A5D63.toInt(), a * 0.8f), 0), floatArrayOf(0f, 0.2f, 0.8f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(r.left + W * 0.30f, r.top + H * 0.40f, r.left + W * 0.70f, r.top + H * 0.50f, p); p.shader = null
+        Scr.text(c, list.subList(0, i).joinToString(""), cx - W * 0.06f, r.top + H * 0.45f, H * 0.06f, Scr.a(0xFF2A2C30.toInt(), a), Paint.Align.RIGHT, bold = true, italic = true, spacing = 0.4f)
+        Scr.text(c, list.subList(min(i + 1, list.size), list.size).joinToString(""), cx + W * 0.06f, r.top + H * 0.45f, H * 0.06f, Scr.a(0xFF2A2C30.toInt(), a), Paint.Align.LEFT, bold = true, italic = true, spacing = 0.4f)
+        Scr.gear(c, cur, cx, r.top + H * 0.44f, H * 0.26f, 0xFFFF4A1A.toInt(), 0xFF0E0F11.toInt(), 0.8f, a, 0.07f)
+        Scr.text(c, "ESC", cx + W * 0.07f, r.top + H * 0.24f, H * 0.04f, Scr.a(0xFFFF4A1A.toInt(), a), bold = true)
+        Scr.text(c, "CORSA", cx + W * 0.07f, r.top + H * 0.285f, H * 0.04f, Scr.a(0xFFFF4A1A.toInt(), a), bold = true)
+        // chrono / vitesses moyenne et maxi
+        Scr.text(c, "GIRO 1", r.left + W * 0.36f, r.top + H * 0.58f, H * 0.032f, Scr.a(0xFFBFC2C8.toInt(), a))
+        Scr.text(c, "1) --.--.--", r.left + W * 0.36f, r.top + H * 0.63f, H * 0.045f, Scr.a(0xFFFFFFFF.toInt(), a), italic = true)
+        val vmed = if (vn > 0) (vsum / vn).toInt() else 0
+        Scr.text(c, "$vmed km/h", r.left + W * 0.62f, r.top + H * 0.60f, H * 0.045f, Scr.a(0xFFFFFFFF.toInt(), a), italic = true)
+        Scr.text(c, "${vmax.toInt()} km/h", r.left + W * 0.69f, r.top + H * 0.60f, H * 0.045f, Scr.a(0xFFFFFFFF.toInt(), a), italic = true)
+        Scr.text(c, "V MED", r.left + W * 0.62f, r.top + H * 0.655f, H * 0.03f, Scr.a(0xFFBFC2C8.toInt(), a))
+        Scr.text(c, "V MAX", r.left + W * 0.69f, r.top + H * 0.655f, H * 0.03f, Scr.a(0xFFBFC2C8.toInt(), a))
+        // accéléromètre (g longitudinal mesuré sur la vitesse)
+        p.color = Scr.a(0xFFE6E8EC.toInt(), a)
+        for (k in 0..3) { val w = W * (0.025f + 0.01f * k); c.drawRect(cx - w, r.top + H * (0.66f + 0.035f * k), cx + w, r.top + H * (0.66f + 0.035f * k) + H * 0.012f, p) }
+        Scr.text(c, "%.1f".format(abs(gLong)), cx, r.top + H * 0.62f, H * 0.032f, Scr.a(0xFFE6E8EC.toInt(), a))
+        // jauges latérales
+        val oilT = (s.coolant + if (s.running) 8f else 0f)
+        val oilP = if (s.running) (1.5f + s.rpm / 1000f).coerceAtMost(6.5f) else 0f
+        Scr.hBarGauge(c, r.left + W * 0.04f, r.top + H * 0.40f, W * 0.11f, H * 0.03f, (oilT - 50f) / 120f, listOf("50", "130", "170"), "", false, a)
+        Scr.hBarGauge(c, r.left + W * 0.04f, r.top + H * 0.56f, W * 0.11f, H * 0.03f, oilP / 10f, listOf("0", "5", "10"), "", false, a)
+        Scr.text(c, "Temp. Olio", r.left + W * 0.10f, r.top + H * 0.30f, H * 0.032f, Scr.a(0xFFBFC2C8.toInt(), a))
+        Scr.text(c, "Press. Olio", r.left + W * 0.10f, r.top + H * 0.65f, H * 0.032f, Scr.a(0xFFBFC2C8.toInt(), a))
+        Scr.hBarGauge(c, r.right - W * 0.15f, r.top + H * 0.40f, W * 0.11f, H * 0.03f, s.fuel, listOf("0", "50", "100"), "", false, a)
+        Scr.hBarGauge(c, r.right - W * 0.15f, r.top + H * 0.56f, W * 0.11f, H * 0.03f, (s.coolant - 50f) / 80f, listOf("130", "90", "50"), "", true, a)
+        Scr.text(c, "Benzina", r.right - W * 0.09f, r.top + H * 0.30f, H * 0.032f, Scr.a(0xFFBFC2C8.toInt(), a))
+        Scr.text(c, "Temp. Acqua", r.right - W * 0.09f, r.top + H * 0.65f, H * 0.032f, Scr.a(0xFFBFC2C8.toInt(), a))
+        // plaques blanches en bas
+        val pl = Path().apply { moveTo(r.left + W * 0.12f, r.top + H * 0.80f); lineTo(r.left + W * 0.45f, r.top + H * 0.80f); lineTo(r.left + W * 0.48f, r.bottom); lineTo(r.left + W * 0.15f, r.bottom); close() }
+        val pr = Path().apply { moveTo(r.left + W * 0.55f, r.top + H * 0.80f); lineTo(r.left + W * 0.88f, r.top + H * 0.80f); lineTo(r.left + W * 0.85f, r.bottom); lineTo(r.left + W * 0.52f, r.bottom); close() }
+        p.shader = LinearGradient(0f, r.top + H * 0.8f, 0f, r.bottom, Scr.a(0xFFF4F5F7.toInt(), a), Scr.a(0xFFC8CACF.toInt(), a), Shader.TileMode.CLAMP)
+        c.drawPath(pl, p); c.drawPath(pr, p); p.shader = null
+        val ink = Scr.a(0xFF15161A.toInt(), a)
+        Scr.text(c, "%06d km".format(s.odometer.toLong()), r.left + W * 0.22f, r.top + H * 0.86f, H * 0.055f, ink, bold = true, italic = true)
+        Scr.text(c, "${(s.fuel * range).toInt()} km", r.left + W * 0.39f, r.top + H * 0.86f, H * 0.06f, ink, bold = true, italic = true)
+        Scr.text(c, s.clock, r.left + W * 0.24f, r.top + H * 0.94f, H * 0.065f, ink, bold = true, italic = true)
+        Scr.text(c, "%.1f °C".format(s.outsideTemp.toFloat()), r.left + W * 0.39f, r.top + H * 0.94f, H * 0.05f, ink, bold = true, italic = true)
+        Scr.text(c, "%03d".format(s.speed.toInt()), r.left + W * 0.70f, r.top + H * 0.905f, H * 0.15f, ink, bold = true, italic = true)
+        Scr.text(c, "km/h", r.left + W * 0.79f, r.top + H * 0.86f, H * 0.04f, ink, Paint.Align.LEFT)
+        if (s.manual && s.running && s.rpm > (redFrom - 0.4f) * 1000f && (phase * 8f).toInt() % 2 == 0) {
+            p.color = Scr.a(0x40FF2A14, a); c.drawRect(r, p)
+        }
+        warnings(c, cx, r.top + H * 0.75f, H * 0.05f, s)
+    }
+}

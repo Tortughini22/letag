@@ -92,6 +92,93 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle. « Générique » : combiné paramétré provisoire.
 
+## Refonte visuelle (V7) : ce qui est fait, ce qui ne l'est pas
+
+Priorité donnée au photoréalisme des trois véhicules de tête : **Huracán Performante, Aventador Ultimae, Lexus LFA**. Les 33 autres véhicules gardent pour l'instant leur combiné (dédié ou provisoire) ; ils bénéficient seulement des nouvelles pédales, palettes et touches de console en relief.
+
+Tout est dessiné par le code : aucune photo du dossier V6 n'est incluse dans l'APK, et aucun logo de marque n'est reproduit. Les écrans d'accueil affichent donc le nom du modèle en texte, sans logo.
+
+### Moteur de rendu
+- **Mini moteur 3D** (`ui/material/Scene3D.kt`) :
+  - caméra perspective, facettes triées, faces cachées éliminées ;
+  - ombrage Lambert plus reflets d'un « studio » à trois lumières placées à distance finie : les reflets glissent quand une pièce tourne ;
+  - Fresnel, taches de reflet sur les vernis, ombres portées douces ;
+  - textures plaquées en perspective exacte (homographie).
+- **Matériaux procéduraux** (`ui/material/Materials.kt`) : carbone forgé, carbone tissé sergé 2×2, Alcantara, aluminium brossé, cuir grainé, caoutchouc, plastique grainé, laque noire. Ce sont des textures générées et raccordables, pas des scans de matériaux réels.
+
+### Cache rouge et bouton START (Huracán, Aventador)
+`ui/LamboStartView.kt`.
+- **Le cache** est un solide facetté qui pivote autour de sa charnière (côté pare-brise) :
+  - il suit le doigt quand on le fait glisser vers le haut ;
+  - un ressort amorti le ramène en position, avec un rebond sur les butées et un retour haptique au contact ;
+  - reflets et ombre changent avec l'angle.
+- **Huracán** : fenêtre hexagonale à travers laquelle on voit le bouton, avec parallaxe réelle. Le cache est serti dans un entourage en aluminium brossé et poli, sur des bandes de carbone forgé et de la laque noire (photo img004).
+- **Aventador** : cache à creux de préhension dans un logement noir, sur carbone tissé. Le basculeur STRADA/SPORT/EGO/CORSA est rétroéclairé et fonctionne : gauche = mode précédent, droite = mode suivant (photos img006/img011).
+- **Le bouton START ENGINE STOP** est un prisme hexagonal qui s'enfonce physiquement. Son marquage est rétroéclairé : faible contact coupé, plein contact mis.
+- **Hypothèses** :
+  - le dessous du cache et le bouton de l'Aventador n'apparaissent sur aucune photo de référence : ils sont supposés ;
+  - les proportions ont été relevées à l'œil sur les photos, il n'existe pas de cotes constructeur.
+
+### Combinés
+**Huracán** (`HuracanCluster.kt`, d'après img002/img003) :
+- **Vue SPORT** :
+  - compte-tours rond à gauche, gradué 0–10, avec 9 et 10 en rouge, bande rouge à partir de 8,5 et bande ambre en bas (comme sur la photo) ;
+  - aiguille avec ombre portée et moyeu argenté ;
+  - rapport en italique dans la séquence « P R [N] 1 2 », ESC SPORT ;
+  - barres eau et essence, panneau hexagonal « Car » ;
+  - heure, autonomie, température, odomètre et vitesse « 000 ».
+- **Vue CORSA** :
+  - grand arc de segments en relief qui s'allument jusqu'au régime, avec un index rouge ;
+  - énorme rapport orange ;
+  - jauges huile, eau et essence latérales, V MED et V MAX calculées, g longitudinal mesuré ;
+  - plaques blanches en bas.
+- **Allumage** : vague d'hexagones, puis « HURACÁN PERFORMANTE », puis apparition des instruments et balayage de l'aiguille.
+- **Changement de mode** : fondu enchaîné. **Coupure** : fondu du rétroéclairage.
+- **Non vérifié** :
+  - la vue STRADA reprend la vue SPORT en blanc ;
+  - la séquence d'accueil réelle utilise un logo animé que nous ne reproduisons pas ;
+  - le contenu du panneau central est simplifié.
+
+**Aventador** (`AventadorCluster.kt`, d'après img005/img008/img010) :
+- **Cadre** : noir vissé avec touches SET et 0.0, deux écrans latéraux portant des jauges verticales (huile °C et bar, eau °C, essence %, autonomie).
+- **Accueil** : cercle crénelé qui se trace, ailes lumineuses, AVENTADOR soulignée d'un filet tricolore, puis ULTIMAE.
+- **STRADA** : tunnel de lignes bleues en perspective qui défile, cadran crénelé 0–10, index rouge du régime, grand « N » italique et « A » ou « M ».
+- **CORSA** : grand arc, traînée orange jusqu'au régime, rapport rouge, accéléromètre.
+- **Hypothèses** :
+  - couleurs de SPORT (jaune) et d'EGO (cyan) ;
+  - zone rouge abaissée à 6 000 tr/min moteur froid, ce que montre la photo img008 ; la règle exacte n'est pas documentée.
+
+**LFA** (`LfaCluster.kt`, d'après img012) :
+- **Cadran** : face noire et couronne bleu ardoise, graduations en points, 0 en bas et 6 en haut (environ 30° par millier), zone rouge 9–10, aiguille rouge fine et vive (réponse rapide, comme l'écran TFT réel).
+- **Lectures centrales** : vitesse, rapport avec R et N grisés, TRIP A, autonomie.
+- **Bague chromée** en relief avec 12 index en saillie.
+- **Arcs latéraux** : eau et carburant à gauche, huile et pression à droite.
+- **Bague mobile** : un appui sur le combiné la fait glisser vers la droite et dégage un panneau d'informations. Le contenu de ce panneau est une approximation, de même que l'animation d'allumage.
+
+### Pédales, palettes, console
+- **Pédales** :
+  - patins en volume qui pivotent autour de leur axe réel, suspendus ou articulés au plancher (Aventador) ;
+  - texture (aluminium brossé, caoutchouc) appliquée dans le plan du patin, en perspective ;
+  - ombre portée sur la moquette, qui se déplace.
+- **Palettes** : lames d'aluminium brossé avec chants et chanfreins. Appuyer les fait pivoter vers le conducteur autour de leur fixation, avec une animation de 30 à 60 ms.
+- **Console** (R/P/N/A-M/mode) : touches en relief en plastique grainé, avec logement, ombre, enfoncement et marquage rétroéclairé.
+
+### Vérification réellement effectuée
+- **Rendus Robolectric (moteur graphique Skia natif) comparés visuellement aux photos V6**, état par état :
+  - éteint ;
+  - accueil à 0,6 s et 1,5 s ;
+  - contact ;
+  - lancement puis ralenti ;
+  - chaque mode ;
+  - montée en régime ;
+  - fondu entre modes ;
+  - coupure.
+- Pour le cache : fermé (contact coupé ou mis), 30°, 60°, ouvert, bouton enfoncé.
+- **Vidéos de contrôle** générées image par image à partir de ces rendus, dans `docs/controle/` : `clapet_huracan.mp4`, `clapet_aventador.mp4`, `combine_huracan.mp4`, `combine_aventador.mp4`, `combine_lfa.mp4`. Elles sont produites par le test `VisualTest` (option `-Dmotorsim.flapframes=1`).
+- **Non vérifié** :
+  - la fluidité et le rendu sur un vrai téléphone (aucun appareil ni émulateur disponible ici) ;
+  - le rendu matériel Android (accélération GPU), qui peut différer légèrement du rendu Skia de Robolectric.
+
 ## Dossier V6 (photos intégrées) : état réel
 
 Le document `MotorSim_V6_photos_integrees` contient 36 photos (24 véhicules illustrés, 12 sans photo). Il précise que **les droits ne sont pas établis** : ces images servent de référence de dessin, **elles ne sont pas incluses dans l'APK**. Aucun son authentique, aucune vidéo, aucune cartographie ECU n'y figure.

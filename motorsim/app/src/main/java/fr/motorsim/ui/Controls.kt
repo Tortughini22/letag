@@ -31,32 +31,74 @@ class PaddleView(ctx: Context, private val spec: VehicleSpec, val right: Boolean
         return true
     }
 
+    // ------------------------------------------------------------------ rendu 3D
+    private val sc = fr.motorsim.ui.material.Scene3D()
+    private var anim = 0f
+    private var last = 0L
+    private val lambo = spec.ui.shifter.str("style") == "paddles_lambo"
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        val asp = w / h.toFloat()
+        sc.tiltDeg = 8f; sc.yawDeg = if (right) -14f else 14f; sc.dist = 3f; sc.ox = asp / 2; sc.oy = 0.5f
+        sc.setup(); sc.scale = h * 0.95f; sc.cx = w / 2f; sc.cy = h / 2f
+    }
+
+    /**
+     * Palette : lame d'aluminium avec chanfreins, pivot côté colonne (bord intérieur). Appuyer la tire
+     * vers le conducteur (rotation autour de l'axe vertical du pivot) ; la lumière glisse sur la lame.
+     */
     override fun onDraw(c: Canvas) {
-        val W = width.toFloat(); val H = height.toFloat()
-        val off = if (pressed) W * 0.06f else 0f
-        val d = if (right) -1f else 1f
-        // longues palettes fixes en aluminium (Lamborghini) — forme effilée
-        val path = Path().apply {
-            val x0 = W * 0.15f + off * d; val x1 = W * 0.85f + off * d
-            if (right) { moveTo(x0, H * 0.12f); lineTo(x1, 0f); lineTo(x1, H); lineTo(x0, H * 0.88f) }
-            else { moveTo(x0, 0f); lineTo(x1, H * 0.12f); lineTo(x1, H * 0.88f); lineTo(x0, H) }
-            close()
+        val now = android.os.SystemClock.uptimeMillis()
+        val dt = if (last == 0L) 0f else ((now - last) / 1000f).coerceIn(0f, 0.05f); last = now
+        val target = if (pressed) 1f else 0f
+        anim += (target - anim) * (if (dt == 0f) 1f else (dt * 28f).coerceAtMost(1f))
+        val W = width.toFloat(); val H = height.toFloat(); val asp = W / H
+        val d = if (right) -1f else 1f        // direction vers la colonne
+        val xin = if (right) asp * 0.12f else asp * 0.88f     // bord intérieur (pivot)
+        val xout = if (right) asp * 0.92f else asp * 0.08f
+        val ang = Math.toRadians((10.0 * anim)).toFloat() * d
+        fun P(x: Float, y: Float, z: Float): FloatArray {
+            val dx = x - xin; val ca = kotlin.math.cos(ang); val sa = kotlin.math.sin(ang)
+            return floatArrayOf(xin + dx * ca - z * sa, y, dx * sa + z * ca)
         }
-        p.style = Paint.Style.FILL
-        val k = if (pressed) 0.75f else 1f
-        p.shader = LinearGradient(0f, 0f, W, H, intArrayOf(sh(0xFFE6E7EA.toInt(), k), sh(0xFF8E9198.toInt(), k), sh(0xFFD0D2D6.toInt(), k), sh(0xFF5F6268.toInt(), k)),
-            floatArrayOf(0f, 0.35f, 0.65f, 1f), Shader.TileMode.CLAMP)
-        c.drawPath(path, p); p.shader = null
-        // brossage
-        p.color = 0x22FFFFFF; p.strokeWidth = 1f
-        var y = 0f; while (y < H) { c.drawLine(0f, y, W, y, p); y += H / 90f }
-        p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.03f; p.color = 0xFF2A2B2F.toInt(); c.drawPath(path, p)
-        tp.typeface = Kit.condensedBold; tp.textSize = W * 0.42f; tp.color = 0xFF1A1B1E.toInt()
-        Kit.textCentered(c, if (right) "+" else "−", W * 0.5f + off * d, H * 0.18f, tp)
-        tp.textSize = W * 0.16f; tp.typeface = Kit.condensed; tp.color = 0xFF3A3B40.toInt()
-        c.save(); c.rotate(-90f, W * 0.5f + off * d, H * 0.6f)
-        Kit.textCentered(c, if (right) "UP" else "DOWN", W * 0.5f + off * d, H * 0.6f, tp)
+        // contour de la lame (repère : y 0 haut → 1 bas)
+        val len = if (lambo) 0.92f else 0.62f
+        val y0 = 0.5f - len / 2; val y1 = 0.5f + len / 2
+        val outline = if (lambo) listOf(xin to y0 + 0.06f, xout to y0, xout to y1, xin to y1 - 0.06f)
+                      else listOf(xin to y0 + 0.10f, xout to y0, xout + d * 0.02f to (y0 + y1) / 2, xout to y1, xin to y1 - 0.10f)
+        val pts = fr.motorsim.ui.material.Scene3D.rounded(outline, 0.05f, 4)
+        val th = 0.05f
+        val front = pts.map { P(it.first, it.second, th) }
+        val back = pts.map { P(it.first, it.second, 0f) }
+        val m = fr.motorsim.ui.material.Mat(0.78f, 0.79f, 0.82f, f0 = 0.9f, metal = true, rough = 0.28f)
+        p.style = Paint.Style.FILL; p.shader = null; p.color = 0xFF000000.toInt(); c.drawRect(0f, 0f, W, H, p)
+        sc.shadow(c, front, -0.25f, p, 0.7f, H * 0.015f)
+        // moyeu de fixation sur la colonne
+        val hub = listOf(P(xin - d * 0.02f, 0.40f, 0f), P(xin + d * 0.12f, 0.40f, 0f), P(xin + d * 0.12f, 0.60f, 0f), P(xin - d * 0.02f, 0.60f, 0f))
+        sc.face(c, hub, fr.motorsim.ui.material.Mat(0.05f, 0.05f, 0.055f, rough = 0.3f), p, twoSided = true)
+        val sides = ArrayList<List<FloatArray>>()
+        for (k in pts.indices) { val j = (k + 1) % pts.size; sides.add(listOf(back[k], back[j], front[j], front[k])) }
+        for (q in sides.sortedBy { sc.avgDepth(it) }) sc.face(c, q, fr.motorsim.ui.material.Mat(0.6f, 0.61f, 0.64f, f0 = 0.9f, metal = true, rough = 0.18f), p, twoSided = true)
+        val nF = floatArrayOf(-kotlin.math.sin(ang), 0f, kotlin.math.cos(ang))
+        sc.face(c, front, m, p, nOverride = nF)
+        // brossage longitudinal dans le plan de la lame
+        val o = P(0f, 0f, th); val u = P(1f, 0f, th); val v = P(0f, 1f, th)
+        c.save(); c.concat(sc.planeMatrix(o, floatArrayOf(u[0] - o[0], u[1] - o[1], u[2] - o[2]), floatArrayOf(v[0] - o[0], v[1] - o[1], v[2] - o[2])))
+        val path = Path(); pts.forEachIndexed { i, q -> if (i == 0) path.moveTo(q.first * 100, q.second * 100) else path.lineTo(q.first * 100, q.second * 100) }; path.close()
+        c.clipPath(path)
+        p.shader = fr.motorsim.ui.material.Materials.shader(fr.motorsim.ui.material.Materials.Kind.BRUSHED_ALU, 0.3f, 90f)
+        p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.MULTIPLY); p.alpha = 170
+        c.drawPath(path, p); p.xfermode = null; p.alpha = 255; p.shader = null
+        // marquage gravé + / −
+        tp.typeface = Kit.condensedBold; tp.textSize = 16f
+        val gx = ((xin + xout) / 2) * 100; val gy = (y0 + 0.12f) * 100
+        tp.color = 0x70FFFFFF; c.drawText(if (right) "+" else "−", gx + 0.6f, gy + 0.8f, tp)
+        tp.color = 0xFF2A2B2F.toInt(); c.drawText(if (right) "+" else "−", gx, gy, tp)
         c.restore()
+        p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.004f; p.color = 0xA0FFFFFF.toInt()
+        val ep = Path(); sc.addPoly(front, ep); c.drawPath(ep, p); p.style = Paint.Style.FILL
+        if (kotlin.math.abs(anim - target) > 0.01f) postInvalidateOnAnimation()
     }
 
     private fun sh(c: Int, k: Float) = Kit.mix(0xFF000000.toInt(), c, k)
@@ -67,6 +109,27 @@ class PaddleView(ctx: Context, private val spec: VehicleSpec, val right: Boolean
  * ou sélecteur P-R-N-D (boîte automatique).
  */
 class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd: (String) -> Unit) : View(ctx) {
+    /**
+     * Touche en relief : logement sombre, capuchon en plastique grainé avec arête supérieure éclairée,
+     * ombre portée ; enfoncée, elle descend et son ombre disparaît.
+     */
+    private fun keyCap(c: Canvas, r: RectF, pressed: Boolean, W: Float) {
+        val rr = r.height() * 0.18f
+        val d = if (pressed) r.height() * 0.05f else 0f
+        p.style = Paint.Style.FILL; p.shader = null
+        p.color = 0xFF050506.toInt(); c.drawRoundRect(RectF(r.left - W * 0.01f, r.top - W * 0.01f, r.right + W * 0.01f, r.bottom + W * 0.012f), rr * 1.1f, rr * 1.1f, p)
+        if (!pressed) { p.color = 0x90000000.toInt(); c.drawRoundRect(RectF(r.left, r.top + r.height() * 0.08f, r.right, r.bottom + r.height() * 0.06f), rr, rr, p) }
+        val cap = RectF(r.left, r.top + d, r.right, r.bottom + d - r.height() * 0.04f)
+        p.shader = fr.motorsim.ui.material.Materials.shader(fr.motorsim.ui.material.Materials.Kind.PLASTIC_GRAIN, W / 1100f, 0f, if (pressed) 0xFF1C1C20.toInt() else 0xFF2A2B30.toInt())
+        c.drawRoundRect(cap, rr, rr, p)
+        p.shader = LinearGradient(0f, cap.top, 0f, cap.bottom, intArrayOf(if (pressed) 0x10FFFFFF else 0x38FFFFFF, 0x00000000, 0x60000000), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+        c.drawRoundRect(cap, rr, rr, p); p.shader = null
+        p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.008f
+        p.shader = LinearGradient(0f, cap.top, 0f, cap.bottom, if (pressed) 0x40FFFFFF else 0x90FFFFFF.toInt(), 0x10FFFFFF, Shader.TileMode.CLAMP)
+        c.drawRoundRect(RectF(cap.left + W * 0.004f, cap.top + W * 0.004f, cap.right - W * 0.004f, cap.bottom - W * 0.004f), rr, rr, p)
+        p.shader = null; p.style = Paint.Style.FILL
+    }
+
     class Btn(val id: String, val label: String, val r: RectF, val kind: Int)
     private val btns = ArrayList<Btn>()
     private var down: Btn? = null
@@ -102,8 +165,16 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
 
     override fun onDraw(c: Canvas) {
         val W = width.toFloat()
-        p.style = Paint.Style.FILL; p.shader = LinearGradient(0f, 0f, W, 0f, 0xFF0E0E10.toInt(), 0xFF18181B.toInt(), Shader.TileMode.CLAMP)
-        c.drawRoundRect(RectF(0f, 0f, W, height.toFloat()), W * 0.12f, W * 0.12f, p); p.shader = null
+        // platine : plastique grainé satiné, éclairée par le haut, lèvre biseautée
+        val pr = RectF(0f, 0f, W, height.toFloat())
+        p.style = Paint.Style.FILL
+        p.shader = fr.motorsim.ui.material.Materials.shader(fr.motorsim.ui.material.Materials.Kind.PLASTIC_GRAIN, W / 900f, 0f, 0xFF16161A.toInt())
+        c.drawRoundRect(pr, W * 0.12f, W * 0.12f, p)
+        p.shader = LinearGradient(0f, 0f, 0f, pr.bottom, intArrayOf(0x30FFFFFF, 0x00000000, 0x70000000), floatArrayOf(0f, 0.3f, 1f), Shader.TileMode.CLAMP)
+        c.drawRoundRect(pr, W * 0.12f, W * 0.12f, p); p.shader = null
+        p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.012f
+        p.shader = LinearGradient(0f, 0f, 0f, pr.bottom, 0xFF4A4B50.toInt(), 0xFF050506.toInt(), Shader.TileMode.CLAMP)
+        c.drawRoundRect(RectF(W * 0.006f, W * 0.006f, W * 0.994f, pr.bottom - W * 0.006f), W * 0.12f, W * 0.12f, p); p.shader = null; p.style = Paint.Style.FILL
         for (b in btns) {
             val active = when (b.id) {
                 "P", "R", "N", "D" -> selector == b.id[0]
@@ -124,16 +195,20 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
                 c.drawRoundRect(RectF(bx - r.height() * 0.09f, ly0, bx + r.height() * 0.09f, ly1), r.height() * 0.09f, r.height() * 0.09f, p)
                 p.shader = null
             } else {
-                p.shader = LinearGradient(r.left, r.top, r.left, r.bottom, if (pressed) 0xFF1A1A1D.toInt() else 0xFF2E2F34.toInt(), 0xFF111113.toInt(), Shader.TileMode.CLAMP)
-                c.drawRoundRect(r, r.height() * 0.18f, r.height() * 0.18f, p); p.shader = null
-                p.style = Paint.Style.STROKE; p.strokeWidth = W * 0.015f; p.color = 0xFF3C3D43.toInt()
-                c.drawRoundRect(r, r.height() * 0.18f, r.height() * 0.18f, p); p.style = Paint.Style.FILL
+                keyCap(c, r, pressed, W)
             }
             tp.typeface = Kit.condensedBold; tp.textSize = minOf(r.height() * 0.42f, r.width() * (if (b.id == "MODE") 0.16f else 0.3f))
             tp.color = if (active) (if (b.id == "R") 0xFFFF6040.toInt() else 0xFFFFB000.toInt()) else 0xFFC9CBD1.toInt()
             val label = if (b.id == "MODE") spec.trans.modes[mode.coerceIn(0, spec.trans.modes.size - 1)] else b.label
             if (b.kind == 1) Kit.textCentered(c, label, r.left + r.width() * 0.18f, r.centerY(), tp)
-            else Kit.textCentered(c, label, r.centerX(), r.centerY(), tp)
+            else {
+                val dy = if (pressed) r.height() * 0.05f else 0f
+                if (active) { // rétroéclairage du marquage
+                    val col = tp.color; tp.style = Paint.Style.STROKE; tp.strokeWidth = tp.textSize * 0.12f; tp.color = Kit.withAlpha(col, 0.35f)
+                    Kit.textCentered(c, label, r.centerX(), r.centerY() + dy, tp); tp.style = Paint.Style.FILL; tp.color = col
+                }
+                Kit.textCentered(c, label, r.centerX(), r.centerY() + dy, tp)
+            }
             if (active && b.kind == 0) { p.color = 0xFFFFB000.toInt(); c.drawCircle(r.right - r.height() * 0.2f, r.top + r.height() * 0.2f, r.height() * 0.06f, p) }
         }
     }

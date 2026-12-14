@@ -22,6 +22,7 @@ abstract class ClusterRenderer(val spec: VehicleSpec) {
             "peugeot208" -> Peugeot208Cluster(spec)
             "huracan" -> HuracanCluster(spec)
             "aventador" -> AventadorCluster(spec)
+            "lfa" -> LfaCluster(spec)
             "digital" -> GenericDigitalCluster(spec)
             "none" -> NoCluster(spec)
             else -> AnalogCluster(spec)
