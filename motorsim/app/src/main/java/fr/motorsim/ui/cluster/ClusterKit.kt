@@ -78,6 +78,15 @@ object Kit {
     fun px(cx: Float, r: Float, deg: Float) = cx + r * cos(rad(deg))
     fun py(cy: Float, r: Float, deg: Float) = cy + r * sin(rad(deg))
 
+    /**
+     * Fusion « produit » qui conserve l'alpha de la destination (BlendMode.MULTIPLY). Le PorterDuff.MULTIPLY historique
+     * multiplie aussi l'alpha (Sa·Da) : dans un bitmap en cache, la couche devenait semi-transparente et s'assombrissait.
+     */
+    fun multiply(p: android.graphics.Paint) {
+        if (android.os.Build.VERSION.SDK_INT >= 29) p.blendMode = android.graphics.BlendMode.MULTIPLY
+        else p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DARKEN)
+    }
+
     fun withAlpha(c: Int, a: Float): Int = Color.argb((Color.alpha(c) * a.coerceIn(0f, 1f)).toInt(), Color.red(c), Color.green(c), Color.blue(c))
     fun luma(c: Int): Float = (0.2126f * Color.red(c) + 0.7152f * Color.green(c) + 0.0722f * Color.blue(c)) / 255f
     fun mix(a: Int, b: Int, t: Float): Int {

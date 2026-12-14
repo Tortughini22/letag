@@ -160,4 +160,60 @@ class VisualTest {
         val only = System.getProperty("motorsim.shots")
         for (id in fr.motorsim.ui.cluster.photo.Designs.ids.sorted() + "velosolex_3800") if (only.isNullOrBlank() || only.split(",").contains(id)) photoSheet(id, w)
     }
+
+    /**
+     * Planche des commandes d'un véhicule : levier (au point mort puis engagé) ou console, pédalier (pédales enfoncées),
+     * contact (coupé puis mis), frein de stationnement, palettes. Rendu composé dans une seule image.
+     */
+    private fun controlSheet(spec: fr.motorsim.model.VehicleSpec) {
+        val id = spec.id
+        val W = 1600; val H = 900
+        val b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFF000000.toInt())
+        fun place(v: View, l: Float, t: Float, r: Float, bt: Float) {
+            val w = ((r - l) * W).toInt(); val h = ((bt - t) * H).toInt()
+            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); v.layout(0, 0, w, h)
+            c.save(); c.translate(l * W, t * H); v.draw(c); c.restore()
+        }
+        val on = object : IgnitionView.Listener {
+            override fun ignition(on: Boolean) {}; override fun starter(on: Boolean) {}; override fun startStop() {}
+            override fun isOn() = true; override fun isRunning() = false
+        }
+        val manual = spec.trans.type == fr.motorsim.model.TransType.MANUAL
+        val pedals = fr.motorsim.ui.PedalView(ctx, spec) { _, _ -> }
+        pedals.pedals.forEachIndexed { i, pd -> pd.value = if (i == 0) 0.85f else if (pd.role == fr.motorsim.ui.PedalView.THROTTLE) 0.35f else 0f }
+        place(pedals, 0.0f, 0.5f, 0.5f, 1f)
+        val ig0 = IgnitionView(ctx, spec, stub); place(ig0, 0.5f, 0.52f, 0.66f, 0.98f)
+        val ig1 = IgnitionView(ctx, spec, on); repeat(30) { ig1.refresh(true, false) }; place(ig1, 0.66f, 0.52f, 0.82f, 0.98f)
+        val hb = fr.motorsim.ui.HandbrakeView(ctx, spec) {}; place(hb, 0.82f, 0.55f, 1f, 0.95f)
+        if (manual) {
+            val s0 = fr.motorsim.ui.ShifterView(ctx, spec) { true }; place(s0, 0.0f, 0.0f, 0.28f, 0.5f)
+            val s1 = fr.motorsim.ui.ShifterView(ctx, spec) { true }
+            s1.measure(View.MeasureSpec.makeMeasureSpec((0.28f * W).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((0.5f * H).toInt(), View.MeasureSpec.EXACTLY)); s1.layout(0, 0, (0.28f * W).toInt(), (0.5f * H).toInt())
+            // engage 2e (ou 1re) en simulant un glisser
+            val g = spec.trans.gates.firstOrNull { it.gear == 2 } ?: spec.trans.gates.first { it.gear > 0 }
+            val m = fr.motorsim.ui.ShifterView::class.java.getDeclaredMethod("move", Float::class.java, Float::class.java).apply { isAccessible = true }
+            for (k in 0..20) { val t = k / 20f; m.invoke(s1, g.x.toFloat(), 0f) }
+            for (k in 0..20) { val t = k / 20f; m.invoke(s1, g.x.toFloat(), g.y * t) }
+            s1.night = true
+            place(s1, 0.29f, 0.0f, 0.57f, 0.5f)
+        } else {
+            val cv = fr.motorsim.ui.ConsoleView(ctx, spec) {}; place(cv, 0.0f, 0.0f, 0.14f, 0.5f)
+            if (spec.ui.shifter.str("style").startsWith("paddles")) {
+                val pl = fr.motorsim.ui.PaddleView(ctx, spec, false) {}; place(pl, 0.16f, 0.02f, 0.3f, 0.48f)
+                val pr = fr.motorsim.ui.PaddleView(ctx, spec, true) {}; place(pr, 0.32f, 0.02f, 0.46f, 0.48f)
+            }
+        }
+        val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFB0B2B8.toInt(); textSize = 26f }
+        c.drawText("${spec.brand} ${spec.model}", W * 0.6f, 50f, tp)
+        tp.textSize = 18f; tp.color = 0xFF7A7C82.toInt()
+        val notes = fr.motorsim.ui.ControlStyles.of(spec).notes
+        notes.chunked(70).forEachIndexed { i, l -> c.drawText(l, W * 0.6f, 90f + i * 26f, tp) }
+        FileOutputStream(File(out, "ctl_$id.png")).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun controlSheets() {
+        fr.motorsim.ui.cluster.Fonts.init(ctx.assets)
+        val only = System.getProperty("motorsim.shots")
+        for (v in VehicleRepository.all(ctx)) if (only.isNullOrBlank() || only.split(",").contains(v.id)) controlSheet(v)
+    }
 }

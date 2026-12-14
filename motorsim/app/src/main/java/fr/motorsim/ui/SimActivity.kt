@@ -150,6 +150,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
     }
 
     private fun firstHint(): String = when {
+        spec.id == "velosolex_3800" -> "Maintenez le pédalier pour lancer le moteur, puis abaissez le galet"
         spec.ui.ignition == "key" && spec.engine.fuel == Fuel.DIESEL -> "Clé : contact, attendez la fin du préchauffage, puis maintenez la clé"
         spec.ui.ignition == "key" && spec.ui.shifter.bool("startNeedsClutch") -> "Embrayage enfoncé, clé : contact, puis maintenez pour démarrer"
         spec.ui.ignition == "key" -> "Clé : un appui = contact, appui maintenu = démarreur"
@@ -180,7 +181,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
     private fun showHint(t: String, sec: Float = 2.5f) { hint.text = t; hint.alpha = 1f; hintTimer = sec }
 
     // ---------- contact ----------
-    override fun ignition(on: Boolean) { sim.send(Cmd.Ignition(on)); if (on) audio.core.sfx.play(Sfx.Kind.KEY) }
+    override fun ignition(on: Boolean) { sim.send(Cmd.Ignition(on)); if (on && spec.ui.ignition == "key") audio.core.sfx.play(Sfx.Kind.KEY) }
     override fun starter(on: Boolean) { sim.inputs.starter = on }
     override fun isOn() = sim.snap.ignition
     override fun isRunning() = sim.snap.running
@@ -221,6 +222,11 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
             }
         }
         haptics.tick(dt, s)
+        if (spec.id == "velosolex_3800") {
+            // VéloSoleX : embrayage centrifuge automatique (pas de commande d'embrayage)
+            val k = ((s.rpm - 1700f) / 900f).coerceIn(0f, 1f)
+            sim.inputs.clutch = 1f - k * k * (3f - 2f * k)
+        }
         if (s.ignition) ignitionTime += dt else ignitionTime = 0f
         if (s.running) runTime += dt else runTime = 0f
 
@@ -237,6 +243,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         ignition.refresh(s.ignition, s.cranking)
         ignition.setMode(s.modeIndex)
         shifter?.syncGear(s.gear)
+        shifter?.night = nightMode
         console?.let { c ->
             if (c.selector != s.selector || c.manual != s.manualMode || c.mode != s.modeIndex) {
                 c.selector = s.selector; c.manual = s.manualMode; c.mode = s.modeIndex; c.invalidate()

@@ -254,7 +254,7 @@ class LamboStartView(ctx: Context, private val spec: VehicleSpec, private val li
                 i.forEachIndexed { k, q -> if (k == 0) moveTo(q.first * 100, q.second * 100) else lineTo(q.first * 100, q.second * 100) }; close()
             }
             pp.shader = Materials.shader(Materials.Kind.BRUSHED_ALU, 0.5f, 90f)
-            pp.alpha = 150; pp.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.MULTIPLY)
+            pp.alpha = 150; fr.motorsim.ui.cluster.Kit.multiply(pp)
             c.drawPath(ring, pp); pp.xfermode = null; pp.alpha = 255; pp.shader = null
             c.restore()
             // arête vive polie (reflet fin) sur la crête

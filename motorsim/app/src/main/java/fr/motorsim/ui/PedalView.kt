@@ -31,13 +31,42 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
 
     companion object { const val CLUTCH = 0; const val BRAKE = 1; const val THROTTLE = 2 }
 
+    private val cs = ControlStyles.of(spec)
+    private val solex = cs.pedals == "solex"
     val pedals: List<Pedal> = buildPedals()
     private val pointerPedal = HashMap<Int, Pedal>()
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private fun buildPedals(): List<Pedal> {
+        val base = basePedals()
+        if (!cs.floorThrottle) return base
+        // accélérateur « orgue » articulé au plancher (Porsche, BMW, Mercedes)
+        return base.map { pd -> if (pd.role != THROTTLE) pd else Pedal(THROTTLE, pd.x - 0.01f, 0.16f, pd.w * 1.25f, 0.74f, pd.mat,
+            if (pd.mat == Mat.RUBBER) Pattern.RIBS_H else pd.pattern, Hinge.FLOOR, 0.04f, 0.12f, "") }
+    }
+
+    private fun basePedals(): List<Pedal> {
         val manual = spec.trans.type == TransType.MANUAL
-        return when (spec.ui.pedals.str("style", "generic")) {
+        return when (cs.pedals) {
+            "solex" -> listOf(
+                // VéloSoleX : pas de pédales automobiles ; frein et manette des gaz au guidon
+                Pedal(BRAKE, 0.08f, 0.25f, 0.3f, 0.55f, Mat.ALU, Pattern.NONE, Hinge.TOP, 0f, 0f, "Frein"),
+                Pedal(THROTTLE, 0.62f, 0.25f, 0.3f, 0.55f, Mat.ALU, Pattern.NONE, Hinge.TOP, 0f, 0f, "Gaz"))
+            "2cv" -> listOf(
+                // 2CV : petits patins caoutchouc ronds articulés au plancher, accélérateur étroit
+                Pedal(CLUTCH, 0.12f, 0.30f, 0.12f, 0.34f, Mat.RUBBER, Pattern.RIBS_H, Hinge.FLOOR, 0.0f, 0.45f, ""),
+                Pedal(BRAKE, 0.40f, 0.30f, 0.12f, 0.34f, Mat.RUBBER, Pattern.RIBS_H, Hinge.FLOOR, 0.0f, 0.45f, ""),
+                Pedal(THROTTLE, 0.70f, 0.30f, 0.07f, 0.44f, Mat.RUBBER, Pattern.RIBS_V, Hinge.FLOOR, 0.0f, 0.4f, ""))
+            "500" -> listOf(
+                // Fiat 500 : patins caoutchouc au plancher, petit accélérateur
+                Pedal(CLUTCH, 0.10f, 0.32f, 0.13f, 0.32f, Mat.RUBBER, Pattern.RIBS_H, Hinge.FLOOR, 0.05f, 0.3f, ""),
+                Pedal(BRAKE, 0.38f, 0.32f, 0.14f, 0.32f, Mat.RUBBER, Pattern.RIBS_H, Hinge.FLOOR, 0.05f, 0.3f, ""),
+                Pedal(THROTTLE, 0.70f, 0.40f, 0.08f, 0.3f, Mat.RUBBER, Pattern.RIBS_V, Hinge.FLOOR, 0.0f, 0.5f, ""))
+            "drilled" -> listOf(
+                // F40 : aluminium percé
+                Pedal(CLUTCH, 0.10f, 0.22f, 0.15f, 0.46f, Mat.ALU_DRILLED, Pattern.HOLES, Hinge.TOP, 0.04f, 0.12f, ""),
+                Pedal(BRAKE, 0.40f, 0.22f, 0.17f, 0.46f, Mat.ALU_DRILLED, Pattern.HOLES, Hinge.TOP, 0.04f, 0.12f, ""),
+                Pedal(THROTTLE, 0.72f, 0.12f, 0.11f, 0.74f, Mat.ALU_DRILLED, Pattern.HOLES, Hinge.TOP, 0f, 0.15f, ""))
             "golf4" -> listOf(
                 // Golf IV : pédales suspendues, patins caoutchouc à nervures horizontales, accélérateur suspendu étroit
                 Pedal(CLUTCH, 0.10f, 0.20f, 0.14f, 0.50f, Mat.RUBBER, Pattern.RIBS_H, Hinge.TOP, 0.06f, 0.12f, ""),
@@ -128,7 +157,7 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
         // caméra : le conducteur regarde le pédalier de haut, légèrement de face
         sc.tiltDeg = 16f; sc.dist = 3.2f; sc.ox = aspect / 2; sc.oy = 0.5f
         sc.setup(); sc.scale = h.toFloat(); sc.cx = w / 2f; sc.cy = h / 2f
-        bg = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).also { drawFloor(Canvas(it), w.toFloat(), h.toFloat()) }
+        bg = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).also { if (solex) drawBars(Canvas(it), w.toFloat(), h.toFloat()) else drawFloor(Canvas(it), w.toFloat(), h.toFloat()) }
     }
 
     /** Moquette (fibres) et repose-pied, éclairés par le haut. */
@@ -145,6 +174,7 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
     override fun onDraw(c: Canvas) {
         val W = width.toFloat(); val H = height.toFloat()
         bg?.let { c.drawBitmap(it, 0f, 0f, null) } ?: run { p.color = 0xFF050506.toInt(); c.drawRect(0f, 0f, W, H, p) }
+        if (solex) { for (pd in pedals) drawLever(c, pd, W, H); return }
         for (pd in pedals) drawPedal(c, pd, W, H)
     }
 
@@ -203,7 +233,7 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
         c.clipPath(path)
         val kind = if (pd.mat == Mat.RUBBER) fr.motorsim.ui.material.Materials.Kind.RUBBER else fr.motorsim.ui.material.Materials.Kind.BRUSHED_ALU
         p.shader = fr.motorsim.ui.material.Materials.shader(kind, 0.25f, 0f)
-        p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.MULTIPLY); p.alpha = if (pd.mat == Mat.RUBBER) 255 else 170
+        fr.motorsim.ui.cluster.Kit.multiply(p); p.alpha = if (pd.mat == Mat.RUBBER) 255 else 170
         c.drawPath(path, p); p.xfermode = null; p.alpha = 255; p.shader = null
         pattern(c, pd, w * 100, h * 100)
         c.restore()
@@ -254,9 +284,51 @@ class PedalView(ctx: Context, private val spec: VehicleSpec, private val onChang
                     c.drawCircle(cx, cy, pw * 0.07f, p); p.shader = null
                 }
             }
-            Pattern.HOLES -> {}
+            Pattern.HOLES -> {
+                // perçages : trou sombre (on voit la moquette au travers) avec chanfrein éclairé en bas
+                val cols = 3; val rows = (ph / pw * 3.0f).toInt().coerceIn(3, 12)
+                for (i in 0 until cols) for (j in 0 until rows) {
+                    val cx = pw * (0.24f + 0.26f * i); val cy = ph * (0.1f + 0.8f * j / (rows - 1).coerceAtLeast(1)); val rr = pw * 0.085f
+                    p.color = 0x90FFFFFF.toInt(); c.drawCircle(cx, cy + rr * 0.12f, rr, p)
+                    p.color = 0xFF050506.toInt(); c.drawCircle(cx, cy, rr * 0.92f, p)
+                    p.color = 0xFF1A1A1E.toInt(); c.drawCircle(cx, cy + rr * 0.25f, rr * 0.55f, p)
+                }
+            }
             Pattern.NONE -> {}
         }
+    }
+
+    /** Solex : fond = extrémités du guidon et poignées caoutchouc. */
+    private fun drawBars(c: Canvas, W: Float, H: Float) {
+        val pp = Paint(Paint.ANTI_ALIAS_FLAG)
+        pp.shader = LinearGradient(0f, 0f, 0f, H, 0xFF2A2B2E.toInt(), 0xFF0A0A0B.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, 0f, W, H, pp); pp.shader = null
+        for (pd in pedals) {
+            val x0 = pd.x * W; val x1 = (pd.x + pd.w) * W; val y = pd.y * H
+            // tube de guidon peint noir puis poignée caoutchouc côté extérieur
+            pp.shader = LinearGradient(0f, y - H * 0.06f, 0f, y + H * 0.06f, intArrayOf(0xFF3A3A3E.toInt(), 0xFF0C0C0E.toInt(), 0xFF000000.toInt()), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+            val grip = if (pd.role == BRAKE) RectF(x0 - W * 0.06f, y - H * 0.06f, x1 - W * 0.02f, y + H * 0.06f) else RectF(x0 + W * 0.02f, y - H * 0.06f, x1 + W * 0.06f, y + H * 0.06f)
+            pp.color = 0; pp.setShadowLayer(H * 0.03f, 0f, H * 0.03f, 0xC0000000.toInt()); c.drawRoundRect(grip, H * 0.06f, H * 0.06f, pp); pp.clearShadowLayer()
+            pp.color = 0xFFFFFFFF.toInt(); c.drawRoundRect(grip, H * 0.06f, H * 0.06f, pp); pp.shader = null
+            pp.color = 0x70000000; for (k in 1 until 14) { val gx = grip.left + grip.width() * k / 14; c.drawRect(gx - W * 0.002f, grip.top + H * 0.01f, gx + W * 0.002f, grip.bottom - H * 0.01f, pp) }
+            pp.color = 0x28FFFFFF; c.drawRect(grip.left + H * 0.04f, grip.top + H * 0.022f, grip.right - H * 0.04f, grip.top + H * 0.032f, pp)
+        }
+    }
+
+    /** Solex : levier en alliage qui pivote vers la poignée quand on le tire. */
+    private fun drawLever(c: Canvas, pd: Pedal, W: Float, H: Float) {
+        val left = pd.role == BRAKE
+        val px = if (left) (pd.x + pd.w) * W else pd.x * W; val py = pd.y * H + H * 0.07f
+        val len = pd.w * W * 1.05f
+        val a0 = if (left) 168f else 12f; val a = a0 + (if (left) -1f else 1f) * (-14f * pd.value)
+        val ex = Kit.px(px, len, a); val ey = Kit.py(py + H * 0.12f, len, a) + H * 0.12f * (1 - pd.value) * 0.6f
+        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
+        p.strokeWidth = H * 0.05f; p.color = 0x90000000.toInt(); c.drawLine(px, py + H * 0.04f, ex, ey + H * 0.04f, p)
+        p.strokeWidth = H * 0.04f
+        p.shader = LinearGradient(0f, ey - H * 0.03f, 0f, ey + H * 0.03f, intArrayOf(0xFFF0F1F3.toInt(), 0xFF9A9CA2.toInt(), 0xFF4A4C50.toInt()), null, Shader.TileMode.CLAMP)
+        c.drawLine(px, py, ex, ey, p); p.shader = null; p.style = Paint.Style.FILL
+        p.shader = android.graphics.RadialGradient(px - H * 0.01f, py - H * 0.01f, H * 0.06f, 0xFFCDD0D4.toInt(), 0xFF2A2C30.toInt(), Shader.TileMode.CLAMP); c.drawCircle(px, py, H * 0.045f, p); p.shader = null
+        val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = H * 0.07f; typeface = fr.motorsim.ui.cluster.Fonts.dinCond; color = 0xFF8A8C92.toInt() }
+        c.drawText(pd.label, (pd.x + pd.w / 2) * W, H * 0.93f, tp)
     }
 
     private fun shade(c: Int, k: Float) = Kit.mix(0xFF000000.toInt(), c, k)
