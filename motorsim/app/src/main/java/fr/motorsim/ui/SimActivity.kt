@@ -42,7 +42,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
     private var console: ConsoleView? = null
     private var paddleL: PaddleView? = null
     private var paddleR: PaddleView? = null
-    private lateinit var ignition: IgnitionView
+    private lateinit var ignition: IgnitionControl
     private lateinit var handbrake: HandbrakeView
     private lateinit var hint: TextView
     private lateinit var soundBtn: TextView
@@ -83,7 +83,10 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
                 PedalView.THROTTLE -> sim.inputs.throttle = v
             }
         }
-        ignition = IgnitionView(this, spec, this)
+        val lamboFlap = spec.ui.ignition == "flap"
+        ignition = if (lamboFlap) LamboStartView(this, spec, this) { next ->
+            if (next) sim.send(Cmd.NextMode) else repeat(spec.trans.modes.size - 1) { sim.send(Cmd.NextMode) }
+        } else IgnitionView(this, spec, this)
         handbrake = HandbrakeView(this, spec) { on ->
             sim.inputs.handbrake = on
             audio.core.sfx.play(if (spec.ui.handbrake == "epb") Sfx.Kind.EPB else if (on) Sfx.Kind.HANDBRAKE else Sfx.Kind.HANDBRAKE_OFF)
@@ -97,8 +100,14 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
             root.add(paddleL!!, 0.005f, 0.07f, 0.08f, 0.56f)
             root.add(paddleR!!, 0.70f, 0.07f, 0.775f, 0.56f)
         } else root.add(cluster, 0.03f, 0.015f, 0.70f, 0.6f)
-        root.add(pedals, 0.02f, 0.6f, 0.56f, 1f)
-        root.add(ignition, 0.575f, 0.64f, 0.71f, 0.98f)
+        if (lamboFlap) {
+            // cache START en 3D : zone élargie, les deux pédales tiennent dans moins de largeur
+            root.add(pedals, 0.02f, 0.6f, 0.46f, 1f)
+            root.add(ignition as View, 0.465f, 0.605f, 0.795f, 0.995f)
+        } else {
+            root.add(pedals, 0.02f, 0.6f, 0.56f, 1f)
+            root.add(ignition as View, 0.575f, 0.64f, 0.71f, 0.98f)
+        }
         if (manual) {
             shifter = ShifterView(this, spec) { g -> sim.locked { (sim.box as ManualGearbox).tryGear(g, sim.inputs) } }
             root.add(shifter!!, 0.72f, 0.09f, 1f, 0.74f)
@@ -218,6 +227,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         cluster.dt = dt
         cluster.invalidate()
         ignition.refresh(s.ignition, s.cranking)
+        ignition.setMode(s.modeIndex)
         shifter?.syncGear(s.gear)
         console?.let { c ->
             if (c.selector != s.selector || c.manual != s.manualMode || c.mode != s.modeIndex) {

@@ -144,7 +144,7 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
  * Clé : appui = contact ; appui maintenu contact mis = démarreur ; appui moteur tournant = coupure.
  * Bouton : appui avec frein (et P/N) = démarrage automatique ; sans frein = contact seul.
  */
-class IgnitionView(ctx: Context, private val spec: VehicleSpec, private val listener: Listener) : View(ctx) {
+class IgnitionView(ctx: Context, private val spec: VehicleSpec, private val listener: Listener) : View(ctx), IgnitionControl {
     interface Listener { fun ignition(on: Boolean); fun starter(on: Boolean); fun startStop() ; fun isOn(): Boolean; fun isRunning(): Boolean }
     private val kind = spec.ui.ignition
     private var flapOpen = kind != "flap"
@@ -177,7 +177,7 @@ class IgnitionView(ctx: Context, private val spec: VehicleSpec, private val list
         return true
     }
 
-    fun refresh(on: Boolean, cranking: Boolean) {
+    override fun refresh(on: Boolean, cranking: Boolean) {
         val target = if (!on) 0f else if (cranking && kind == "key") 95f else 60f
         if (target != keyAngle) { keyAngle += (target - keyAngle) * 0.35f; if (kotlin.math.abs(target - keyAngle) < 0.5f) keyAngle = target; invalidate() }
     }
