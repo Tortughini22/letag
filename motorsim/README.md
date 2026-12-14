@@ -92,6 +92,17 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle. « Générique » : combiné paramétré provisoire.
 
+## Dossier V6 (photos intégrées) : état réel
+
+Le document `MotorSim_V6_photos_integrees` contient 36 photos (24 véhicules illustrés, 12 sans photo). Il précise que **les droits ne sont pas établis** : ces images servent de référence de dessin, **elles ne sont pas incluses dans l'APK**. Aucun son authentique, aucune vidéo, aucune cartographie ECU n'y figure.
+
+| Demande | État |
+|---|---|
+| Refonte du son | **Partielle, qualité non jugée.** Le moteur audio reposait déjà sur des événements de combustion par cylindre, des bancs, des lignes d'échappement, l'admission et la mécanique séparées. Changements : dispersion déterministe du gain et du retard de chaque cylindre (fin de la régularité parfaite), intervalles d'allumage irréguliers 90°/54° pour la Huracán (**hypothèse non vérifiée**), suppression de toutes les pétarades et claquements de passage de rapport, car aucun comportement d'origine n'est documenté (le F40 perd aussi sa soupape atmosphérique). **Je ne peux pas écouter : aucune validation à l'oreille, aucun test sur téléphone.** Aucun enregistrement authentique n'a été trouvé ni intégré. |
+| Compteurs d'après les photos | **Un seul refait** : le mode CORSA de la Huracán (large arc, grand rapport rouge, vitesse en bas), recréé à la main d'après la photo, détails simplifiés. Les modes STRADA/SPORT de la Huracán, l'Aventador, la LFA, la Golf IV, la 208 et les 31 compteurs génériques n'ont pas été redessinés. |
+| Solex | Compteur inventé **retiré** (cadre sombre avec mention). Le modèle mécanique (embrayage, un rapport) reste une approximation : pas de galet par friction ni d'embrayage centrifuge. |
+| Commandes, pédales, matériaux, animations, alertes sonores d'origine | **Non refaits.** |
+
 ## Complément V2 (dossier de références) : état réel
 
 Le dossier `MotorSim_references_V2.html` reçu ne contient **que des liens de recherche** Google Images et YouTube (251 + 108) et deux liens lamborghini.com. Aucune image, aucun son, aucune source technique n'y est incorporé, et il annonce lui-même que les photos ne sont pas vérifiées. Je ne l'ai donc pas utilisé comme preuve. Ce qui a été fait, ce qui ne l'a pas été :

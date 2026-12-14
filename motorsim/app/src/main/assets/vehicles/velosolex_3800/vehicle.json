@@ -20,7 +20,7 @@
     "formants": [[300, 1.0, 4], [1300, 1.4, 4], [3400, 2.0, 2]], "brightness": 0.6, "bass": 0.3, "roughness": 0.18, "intake": 0.45, "mech": 0.5,
     "cabinBoomHz": 120, "volume": 1.52 },
   "ui": {
-    "cluster": "analog", "clusterParams": { "noTach": true, "layout": "speed-center", "speedMax": 40, "face": "#E8E4D8", "marks": "#111111", "needle": "#C8281E", "chrome": true },
+    "cluster": "none", "clusterParams": {},
     "pedals": { "style": "generic" },
     "shifter": { "style": "generic", "keyLogo": "SOLEX" },
     "ignition": "button", "handbrake": "lever"
@@ -31,5 +31,5 @@
     "Puissance, couple, rapport de galet (15:1), masse et courbe : ESTIMATIONS à vérifier",
     "Le vrai SoleX n'a ni compte-tours ni boîte ; il se lance en pédalant avec le décompresseur levé : ici le bouton START simule le lancement"
   ],
-  "notes": "Modèle approximatif : l'entraînement par galet par friction est représenté par un embrayage et un seul rapport. Compteur affiché : accessoire, pas d'origine."
+  "notes": "Modèle approximatif : l'entraînement par galet par friction est représenté par un embrayage et un seul rapport. Aucun compteur affiché (le Solex d origine n en a pas)."
 }

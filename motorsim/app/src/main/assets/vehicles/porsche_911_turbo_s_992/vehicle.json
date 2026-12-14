@@ -123,7 +123,7 @@
     "mech": 0.35,
     "turboWhistle": 0.35,
     "bov": "recirc",
-    "pops": 0.25,
+    "pops": 0,
     "cabinBoomHz": 85,
     "volume": 1.06
   },

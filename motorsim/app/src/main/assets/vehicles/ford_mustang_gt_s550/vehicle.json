@@ -101,7 +101,7 @@
     "roughness": 0.08,
     "intake": 0.4,
     "mech": 0.25,
-    "pops": 0.35,
+    "pops": 0,
     "cabinBoomHz": 60,
     "volume": 0.78
   },

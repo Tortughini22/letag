@@ -111,8 +111,8 @@
     "turboWhistle": 0.6,
     "turboFreqLo": 2000,
     "turboFreqHi": 7500,
-    "bov": "atmo",
-    "pops": 0.5,
+    "bov": "none",
+    "pops": 0,
     "cabinBoomHz": 100,
     "gearWhine": 0.4,
     "volume": 1.23

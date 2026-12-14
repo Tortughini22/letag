@@ -78,7 +78,8 @@ class ScreenshotTest {
         for (id in ids) shootRunning(id)
     }
 
-    private fun shootRunning(id: String) {
+    private fun shootRunning(idMode: String) {
+        val id = idMode.substringBefore(":"); val modeN = idMode.substringAfter(":", "0").toInt()
         org.robolectric.shadows.ShadowChoreographer.setPaused(true)
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         val ctl = Robolectric.buildActivity(SimActivity::class.java, Intent().putExtra("vehicle", id)).setup()
@@ -91,10 +92,11 @@ class ScreenshotTest {
         repeat(200) { sim.advance(0.01f) }
         sim.inputs.starter = false
         repeat(100) { sim.advance(0.01f) }
+        repeat(modeN) { sim.send(Cmd.NextMode) }
         sim.inputs.throttle = 0.6f
         repeat(40) { sim.advance(0.01f) }
         frames(1.5f)
-        save(a.window.decorView, "cat_$id")
+        save(a.window.decorView, "cat_${id}_m$modeN")
         ctl.pause().stop().destroy()
     }
 

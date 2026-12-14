@@ -132,8 +132,8 @@
     "mech": 0.25,
     "turboWhistle": 0.25,
     "bov": "recirc",
-    "pops": 0.6,
-    "shiftCrack": 0.4,
+    "pops": 0,
+    "shiftCrack": 0,
     "cabinBoomHz": 80,
     "volume": 0.88
   },

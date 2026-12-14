@@ -219,23 +219,52 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
         bar(c, rx, r.top + H * 0.55f, bw, bh, (s.throttle), accent, "THROTTLE", "${(s.throttle * 100).toInt()}%", lit)
     }
 
+    /**
+     * CORSA d'après la photo de référence du dossier V6 : large arc de compte-tours (0 en bas à gauche,
+     * 10 en bas à droite, zone rouge en fin d'arc), grand rapport rouge au centre, vitesse numérique en bas.
+     * Disposition recréée à la main d'après une photo ; les détails (petits afficheurs latéraux) sont simplifiés.
+     */
     private fun corsa(c: Canvas, r: RectF, s: ClusterState, accent: Int, lit: Float, shift: Boolean) {
         val H = r.height(); val W = r.width()
-        val br = RectF(r.left + W * 0.06f, r.top + H * 0.16f, r.right - W * 0.06f, r.top + H * 0.27f)
-        horizontalTach(c, br, nR.pos, 0xFFEDEDED.toInt(), lit)
-        if (shift && (flash.toInt() % 2 == 0)) {
-            p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.01f; p.color = 0xFFFF2020.toInt()
-            c.drawRect(br.left - H * 0.01f, br.top - H * 0.01f, br.right + H * 0.03f, br.bottom + H * 0.01f, p)
+        val cx = r.centerX(); val cy = r.top + H * 0.74f; val R = H * 0.62f
+        val a0 = 172f; val sw = 196f
+        fun ang(v: Float) = a0 + sw * v / tachMax
+        val rr = R * 0.94f
+        p.shader = null; p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.BUTT
+        // rail de l'arc
+        p.strokeWidth = H * 0.05f; p.color = Kit.withAlpha(0xFF15171A.toInt(), lit)
+        c.drawArc(RectF(cx - rr, cy - rr, cx + rr, cy + rr), a0, sw, false, p)
+        // remplissage jusqu'au régime courant (blanc), zone rouge en fin d'arc
+        p.color = Kit.withAlpha(0xFFE9EBEE.toInt(), lit * 0.9f)
+        val fill = sw * nR.pos / tachMax
+        c.drawArc(RectF(cx - rr, cy - rr, cx + rr, cy + rr), a0, minOf(fill, ang(redFrom) - a0), false, p)
+        p.color = Kit.withAlpha(if (shift && flash.toInt() % 2 == 0) 0xFFFFFFFF.toInt() else 0xFFFF2020.toInt(), lit)
+        if (fill > ang(redFrom) - a0) c.drawArc(RectF(cx - rr, cy - rr, cx + rr, cy + rr), ang(redFrom), fill - (ang(redFrom) - a0), false, p)
+        p.strokeWidth = H * 0.008f; p.color = Kit.withAlpha(0x88FF2020.toInt(), lit)
+        val rr2 = R * 1.0f
+        c.drawArc(RectF(cx - rr2, cy - rr2, cx + rr2, cy + rr2), ang(redFrom), ang(tachMax) - ang(redFrom), false, p)
+        // graduations et chiffres
+        for (i in 0..(tachMax * 2).toInt()) {
+            val v = i / 2f; val a = ang(v); val major = i % 2 == 0
+            p.color = Kit.withAlpha(if (v >= redFrom) 0xFFFF4040.toInt() else 0xFFEDEDED.toInt(), lit)
+            p.strokeWidth = if (major) H * 0.008f else H * 0.004f
+            val r0 = R * 0.84f; val r1 = if (major) R * 0.76f else R * 0.80f
+            c.drawLine(Kit.px(cx, r0, a), Kit.py(cy, r0, a), Kit.px(cx, r1, a), Kit.py(cy, r1, a), p)
         }
-        gearBlock(c, r.centerX(), r.top + H * 0.6f, H * 0.18f, s, accent, lit)
-        tp.typeface = Kit.condensedBold; tp.textSize = H * 0.16f; tp.color = Kit.withAlpha(0xFFFFFFFF.toInt(), lit)
-        Kit.textCentered(c, "${s.speed.toInt()}", r.left + W * 0.25f, r.top + H * 0.6f, tp)
+        tp.typeface = Kit.condensedBold; tp.textSize = H * 0.075f
+        for (k in 1..tachMax.toInt()) {
+            val a = ang(k.toFloat())
+            tp.color = Kit.withAlpha(if (k >= redFrom) 0xFFFF4040.toInt() else 0xFFF2F2F2.toInt(), lit)
+            Kit.textCentered(c, "$k", Kit.px(cx, R * 0.66f, a), Kit.py(cy, R * 0.66f, a), tp)
+        }
+        // rapport : grand chiffre rouge
+        tp.typeface = Kit.condensedBold; tp.textSize = H * 0.5f; tp.color = Kit.withAlpha(0xFFFF2B2B.toInt(), lit)
+        Kit.textCentered(c, s.gear, cx, r.top + H * 0.5f, tp)
+        // vitesse numérique, en bas au centre
+        tp.textSize = H * 0.13f; tp.color = Kit.withAlpha(0xFFFFFFFF.toInt(), lit)
+        Kit.textCentered(c, String.format("%03d", s.speed.toInt()), cx + W * 0.05f, r.top + H * 0.82f, tp)
         tp.textSize = H * 0.045f; tp.typeface = Kit.condensed; tp.color = Kit.withAlpha(0xFFA0A4AA.toInt(), lit)
-        Kit.textCentered(c, "km/h", r.left + W * 0.25f, r.top + H * 0.72f, tp)
-        tp.textSize = H * 0.12f; tp.typeface = Kit.condensedBold; tp.color = Kit.withAlpha(0xFFFFFFFF.toInt(), lit)
-        Kit.textCentered(c, "${(s.rpm / 10).toInt() * 10}", r.right - W * 0.25f, r.top + H * 0.6f, tp)
-        tp.textSize = H * 0.045f; tp.typeface = Kit.condensed; tp.color = Kit.withAlpha(0xFFA0A4AA.toInt(), lit)
-        Kit.textCentered(c, "RPM", r.right - W * 0.25f, r.top + H * 0.72f, tp)
+        Kit.textCentered(c, "km/h", cx + W * 0.15f, r.top + H * 0.84f, tp)
     }
 }
 

@@ -117,7 +117,7 @@
     "roughness": 0.05,
     "intake": 0.55,
     "mech": 0.35,
-    "shiftCrack": 0.2,
+    "shiftCrack": 0,
     "cabinBoomHz": 90,
     "volume": 1.2
   },

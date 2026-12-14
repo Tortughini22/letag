@@ -18,10 +18,11 @@
   "chassis": { "massKg": 1560, "cd": 0.457, "frontalArea": 1.95, "tyre": "305/30R20", "brakeDecel": 1.3, "mu": 1.45,
     "topSpeedKmh": 325, "zeroTo100": 2.9 },
   "sound": {
+    "firingAngles": [0, 90, 144, 234, 288, 378, 432, 522, 576, 666],
     "pulseWidthDeg": 150, "pipeLen": 1.55, "pipeLenR": 1.7, "pipeFeedback": 0.5,
     "formants": [[255, 1.2, 4], [1250, 1.2, 5], [3100, 2.0, 3]],
     "brightness": 0.78, "bass": 0.45, "roughness": 0.05, "intake": 0.5, "mech": 0.3,
-    "pops": 0.55, "shiftCrack": 0.45, "cabinBoomHz": 95, "gearWhine": 0.1, "volume": 1.23
+    "pops": 0, "shiftCrack": 0, "cabinBoomHz": 95, "gearWhine": 0.1, "volume": 1.08
   },
   "ui": {
     "cluster": "huracan", "accent": "#FFB400",
@@ -32,6 +33,8 @@
   },
   "photo": "photo.jpg", "photoCredit": "Matti Blume — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
+    "Intervalles d'allumage 90°/54° alternés (V10 90° à manetons décalés de 18°, ordre 1-6-5-10-2-7-3-8-4-9) : HYPOTHÈSE de travail issue du dossier V6, NON vérifiée sur une source primaire",
+    "Pétarades et claquements au passage de rapport : aucun comportement d'origine documenté, donc désactivés",
     "Cx (« cd ») recalé en simulation pour retrouver la vitesse maximale constructeur : il intègre la traînée des appuis aérodynamiques et les pertes non modélisées ; ce n'est pas le Cx officiel",
     "Puissance 640 CV/8000, couple 600 N·m/6500, LDF 7 rapports, transmission intégrale : lamborghini.com (Huracán Performante, page historique)",
     "0-100 km/h 2,9 s, Vmax 325 km/h : lamborghini.com",

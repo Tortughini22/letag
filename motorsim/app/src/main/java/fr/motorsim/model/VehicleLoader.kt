@@ -83,8 +83,8 @@ object VehicleLoader {
         val banks = s.str("banks", if (vlike) (0 until n).joinToString("") { if (it % 2 == 0) "L" else "R" } else "L".repeat(n))
         val sound = SoundSpec(
             cycleDeg = cycle, firingAngles = angles, banks = banks.padEnd(n, 'L'),
-            delaysMs = if (s.has("delaysMs")) s.floats("delaysMs") else FloatArray(n),
-            cylGains = if (s.has("cylGains")) s.floats("cylGains") else FloatArray(n) { 1f },
+            delaysMs = if (s.has("delaysMs")) s.floats("delaysMs") else FloatArray(n) { 0.12f * spread(it, 7) },
+            cylGains = if (s.has("cylGains")) s.floats("cylGains") else FloatArray(n) { 1f + 0.05f * spread(it, 3) },
             pulseWidthDeg = s.f("pulseWidthDeg", 170f),
             pipeLenL = s.f("pipeLen", 2.4f), pipeLenR = s.f("pipeLenR", s.f("pipeLen", 2.4f) * 1.07f),
             pipeFeedback = s.f("pipeFeedback", 0.45f),
@@ -130,6 +130,9 @@ object VehicleLoader {
      * Génère la grille du levier. Colonnes x : 0 = couloir 1-2 (ou couloir de la 1ère pour les dogleg),
      * y : -1 = haut, +1 = bas. La marche arrière est placée selon [reversePos].
      */
+    /** Dispersion déterministe dans [-1, 1] : chaque cylindre a une longueur de branche et un remplissage légèrement différents. */
+    private fun spread(i: Int, salt: Int): Float { val h = (i * 2654435761L + salt * 40503L) and 0xFFFF; return h / 32767.5f - 1f }
+
     fun buildGates(n: Int, pattern: String, reversePos: String): List<GatePos> {
         val g = ArrayList<GatePos>()
         if (pattern == "dogleg") {

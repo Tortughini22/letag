@@ -95,7 +95,7 @@ class MenuActivity : Activity() {
         body.addView(TextView(this).apply { text = v.trans.name; setTextColor(0xFFD0D2D8.toInt()); textSize = 11f; maxLines = 2 })
         val bespoke = ClusterRenderer.create(v).bespoke
         body.addView(TextView(this).apply {
-            text = (if (bespoke) "Compteur dédié" else "Compteur provisoire") + " · son de synthèse" +
+            text = (if (v.ui.cluster == "none") "Sans instruments (comme l'original)" else if (bespoke) "Compteur dédié" else "Compteur provisoire") + " · son de synthèse" +
                     (if (v.trans.type == TransType.MANUAL) " · levier en H" else " · palettes / sélecteur")
             setTextColor(if (bespoke) 0xFF7FD48A.toInt() else 0xFF8A8C92.toInt()); textSize = 10f; setPadding(0, (6 * dp).toInt(), 0, 0)
         })
