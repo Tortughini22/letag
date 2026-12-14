@@ -13,6 +13,8 @@ enum class SimEvent {
     IGNITION_ON, IGNITION_OFF, STARTER_ON, STARTER_OFF, FIRED, STALL, ENGINE_OFF, LIMITER,
     SHIFT_UP, SHIFT_DOWN, GEAR_IN, GEAR_OUT, GRIND, TORQUE_CUT, CLUTCH_JOLT, BOV, POP,
     START_DENIED, SELECTOR, PADDLE, BEEP, MODE,
+    /** Launch control : 0 = armé (régime de départ tenu), 1 = départ. */
+    LAUNCH,
 }
 
 /** Commandes discrètes envoyées par l'interface. */
@@ -25,6 +27,8 @@ sealed class Cmd {
     data class Selector(val pos: Char) : Cmd()             // P R N D
     object ToggleManual : Cmd()
     object NextMode : Cmd()
+    /** Commande d'un axe de mode : [dir] ±1, [long] = appui long (DSC OFF, ESP OFF…). */
+    data class Axis(val axis: Int, val dir: Int, val long: Boolean = false) : Cmd()
 }
 
 /** Ce que l'interface affiche, rafraîchi à chaque bloc audio. */
@@ -36,6 +40,18 @@ class SimSnapshot {
     @Volatile var selector = 'N'
     @Volatile var manualMode = false
     @Volatile var modeIndex = 0
+    @Volatile var modeName = ""
+    /** Axes secondaires (« P500 · MDM »). */
+    @Volatile var modeSummary = ""
+    @Volatile var modeVersion = 0
+    /** Antipatinage en action (voyant clignotant). */
+    @Volatile var tcActive = false
+    /** Contrôle de stabilité / antipatinage désactivé (voyant fixe). */
+    @Volatile var escOff = false
+    /** 0 = rien, 1 = launch control armé, 2 = départ en cours. */
+    @Volatile var launch = 0
+    @Volatile var message = ""
+    @Volatile var messageSeq = 0
     @Volatile var running = false
     @Volatile var ignition = false
     @Volatile var cranking = false

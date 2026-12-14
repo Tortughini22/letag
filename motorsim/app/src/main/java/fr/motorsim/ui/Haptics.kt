@@ -57,7 +57,8 @@ class Haptics(ctx: Context, private val spec: VehicleSpec) {
             SimEvent.GRIND -> { wave(longArrayOf(0, 15, 10, 15, 10, 15, 10, 15, 10, 15), intArrayOf(0, 255, 0, 255, 0, 255, 0, 255, 0, 255)); busy = 0.2f }
             SimEvent.SHIFT_UP, SimEvent.SHIFT_DOWN -> shot(22, (120 + 120 * x).toInt())
             SimEvent.TORQUE_CUT -> shot(30, (150 + 100 * x).toInt())
-            SimEvent.CLUTCH_JOLT -> shot(45, 255)
+            SimEvent.CLUTCH_JOLT -> shot(45, (120 + 135 * x).toInt())
+            SimEvent.LAUNCH -> if (x < 0.5f) wave(longArrayOf(0, 20, 40, 20), intArrayOf(0, 120, 0, 120)) else shot(60, 255)
             SimEvent.LIMITER -> { shot(14, 200); busy = 0.03f }
             SimEvent.PADDLE, SimEvent.SELECTOR, SimEvent.MODE -> shot(8, 140)
             SimEvent.BEEP, SimEvent.START_DENIED -> shot(12, 100)

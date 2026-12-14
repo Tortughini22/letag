@@ -75,7 +75,72 @@
       55,
       40
     ],
-    "clutchTorque": 800
+    "clutchTorque": 800,
+    "driveModes": {
+      "base": {
+        "tc": 8,
+        "autoUpAtLimiter": false
+      },
+      "axes": [
+        {
+          "id": "mode",
+          "name": "MODE",
+          "control": "main",
+          "default": 0,
+          "options": [
+            {
+              "name": "NORMAL",
+              "info": "PDK confort, en manuel le moteur reste au rupteur",
+              "shiftMs": 150,
+              "cutMs": 80,
+              "aggr": 0.3,
+              "kick": 0.3
+            },
+            {
+              "name": "SPORT",
+              "info": "passages plus hauts et plus rapides, rapports tenus",
+              "shiftMs": 90,
+              "cutMs": 55,
+              "aggr": 0.7,
+              "kick": 0.55,
+              "throttleExp": 0.9,
+              "holdOnLift": true,
+              "launch": true
+            },
+            {
+              "name": "TRACK",
+              "info": "réglages individuels, passages les plus rapides",
+              "shiftMs": 60,
+              "cutMs": 40,
+              "aggr": 1.0,
+              "kick": 0.75,
+              "throttleExp": 0.85,
+              "tc": 14,
+              "holdOnLift": true,
+              "launch": true
+            }
+          ]
+        },
+        {
+          "id": "psm",
+          "name": "PSM",
+          "control": "button",
+          "default": 0,
+          "options": [
+            {
+              "name": "PSM ON"
+            },
+            {
+              "name": "PSM OFF",
+              "info": "PSM désactivé (appui long)",
+              "tc": 0,
+              "escOff": true,
+              "long": true
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 1525,
@@ -137,12 +202,14 @@
     "shifter": {
       "style": "paddles_generic",
       "launchRpm": 4500,
-      "upLo": 3000
+      "upLo": 3000,
+      "autoAtStart": true
     },
     "ignition": "button",
     "handbrake": "epb"
   },
-  "photo": "photo.jpg", "photoCredit": "Alexander-93 — CC BY-SA 4.0 — Wikimedia Commons",
+  "photo": "photo.jpg",
+  "photoCredit": "Alexander-93 — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Porsche AG (fiche 911 GT3 RS 992)",
     "Rapports PDK : estimés",

@@ -54,6 +54,9 @@ class EngineSynth(private val v: VehicleSpec, private val sr: Int) {
     var interior = false
     /** Mis à 0 quand des enregistrements réels remplacent la synthèse de l'échappement. */
     var exhaustGain = 1f
+    /** Valve d'échappement pilotée par le mode (0 fermée … 1 ouverte, -1 = sans valve pilotée). */
+    var valve = -1f
+    private var valveGain = 1f
 
     // ---- impulsions ----
     private val maxP = 40
@@ -191,7 +194,10 @@ class EngineSynth(private val v: VehicleSpec, private val sr: Int) {
         vtecMix += (vtec - vtecMix) * 0.25f
         val bright = (650f + s.brightness * (1f + 0.5f * vtecMix) * 5200f) * (0.62f + 0.65f * loadB) * (if (e.turbo) 0.82f else 1f) * (if (interior) 0.42f else 1f) *
                 (0.8f + 0.4f * min(1f, p1.rpm / e.limiterRpm))
-        lpL.lowpass(sr, bright, 0.75f); lpR.lowpass(sr, bright * 1.05f, 0.75f)
+        // valve ouverte : silencieux court-circuité, échappement plus fort et plus riche en aigus
+        valveGain = if (valve < 0f) 1f else if (interior) 0.86f + 0.24f * valve else 0.7f + 0.48f * valve
+        val vb = if (valve < 0f) 1f else 0.85f + 0.3f * valve
+        lpL.lowpass(sr, bright * vb, 0.75f); lpR.lowpass(sr, bright * vb * 1.05f, 0.75f)
         val c2 = if (interior) 4200f else 11000f
         lp2L.lowpass(sr, c2); lp2R.lowpass(sr, c2)
         intakeBp.bandpass(sr, 250f + p1.rpm * 0.32f, 0.9f)
@@ -264,7 +270,7 @@ class EngineSynth(private val v: VehicleSpec, private val sr: Int) {
             delR.write(yR)
             var l = yL * (1f - stereo * 0.5f) + yR * stereo * 0.5f
             var r = yR * (1f - stereo * 0.5f) + yL * stereo * 0.5f
-            l *= cylNorm * exhaustGain; r *= cylNorm * exhaustGain
+            l *= cylNorm * exhaustGain * valveGain; r *= cylNorm * exhaustGain * valveGain
 
             // ---- bangs (pétarades) ----
             var bangSum = 0f

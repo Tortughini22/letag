@@ -88,7 +88,7 @@ class Peugeot208Cluster(spec: VehicleSpec) : ClusterRenderer(spec) {
             Triple(Icons.K.BATTERY, red, s.battWarn),
             Triple(Icons.K.OIL, red, s.oilWarn),
             Triple(Icons.K.ENGINE, 0xFFFFA000.toInt(), lit && !s.running && s.ignitionTime < 5f),
-            Triple(Icons.K.ESP, 0xFFFFA000.toInt(), check),
+            Triple(Icons.K.ESP, 0xFFFFA000.toInt(), check || s.running && (s.escOff || s.tcActive && (System.nanoTime() / 125_000_000L) % 2L == 0L)),
             Triple(Icons.K.SEATBELT, red, check),
         )
         var x = dr.centerX() - (icons.size - 1) * sz * 0.65f

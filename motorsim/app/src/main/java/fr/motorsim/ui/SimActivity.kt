@@ -40,6 +40,8 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
     private lateinit var pedals: PedalView
     private var shifter: ShifterView? = null
     private var console: ConsoleView? = null
+    private var modeStrip: ModeStripView? = null
+    private var lastMsgSeq = 0
     private var paddleL: PaddleView? = null
     private var paddleR: PaddleView? = null
     private lateinit var ignition: IgnitionControl
@@ -137,6 +139,11 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         root.add(lightBtn, 0.575f, 0.0f, 0.715f, 0.075f)
         root.add(soundBtn, 0.72f, 0.0f, 0.86f, 0.075f)
         root.add(vibBtn, 0.865f, 0.0f, 1f, 0.075f)
+        // commandes de mode secondaires (POWER, DSC, ESP, vitesse de passage…) ; l'axe principal a sa commande
+        // sur la console ou le clapet, sauf sur les boîtes manuelles (Mustang, Mégane RS)
+        ModeStripView(this, sim.box.modes, includeMain = manual, speed = { sim.snap.speedKmh }) { axis, long ->
+            sim.send(Cmd.Axis(axis, 1, long))
+        }.takeIf { !it.isEmpty }?.let { modeStrip = it; root.add(it, 0.125f, 0.0f, 0.57f, 0.075f) }
         refreshChips()
 
         hint = TextView(this).apply {
@@ -217,10 +224,13 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
                 })
                 SimEvent.GRIND -> showHint("Craquement : débrayez avant de passer le rapport", 1.5f)
                 SimEvent.BEEP -> if (!s.running) showHint("Démarrez le moteur d'abord", 1.5f)
-                SimEvent.MODE -> showHint(spec.trans.modes[s.modeIndex.coerceIn(0, spec.trans.modes.size - 1)] + if (s.manualMode) " · manuel" else " · auto", 1.2f)
+                SimEvent.MODE -> if (spec.trans.type != TransType.MANUAL) showHint(s.modeName + if (s.manualMode) " · manuel" else " · auto", 1.2f)
                 else -> {}
             }
         }
+        // explications des modes, refus (S6 sans DSC OFF, TOP SPEED en roulant…), launch control
+        if (s.messageSeq != lastMsgSeq) { lastMsgSeq = s.messageSeq; if (s.message.isNotEmpty()) showHint(s.message, 2.8f) }
+        modeStrip?.refresh()
         haptics.tick(dt, s)
         if (spec.id == "velosolex_3800") {
             // VéloSoleX : embrayage centrifuge automatique (pas de commande d'embrayage)
@@ -232,7 +242,8 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
 
         val cs = cluster.state
         cs.rpm = s.rpm; cs.speed = s.speedKmh; cs.gear = s.gearLabel; cs.selector = s.selector; cs.manual = s.manualMode
-        cs.mode = s.modeIndex; cs.modeName = spec.trans.modes.getOrElse(s.modeIndex) { "" }
+        cs.mode = s.modeIndex; cs.modeName = s.modeName; cs.modeSummary = s.modeSummary
+        cs.tcActive = s.tcActive; cs.escOff = s.escOff; cs.launch = s.launch
         cs.running = s.running; cs.ignition = s.ignition; cs.cranking = s.cranking; cs.coolant = s.coolant; cs.fuel = s.fuel
         cs.boost = s.boost; cs.odometer = s.odometer; cs.trip = s.trip; cs.glow = s.glow; cs.oilWarn = s.oilWarn; cs.battWarn = s.battWarn
         cs.handbrake = sim.inputs.handbrake; cs.parkLock = s.parkLock; cs.upHint = s.upHint; cs.downHint = s.downHint
@@ -245,8 +256,8 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         shifter?.syncGear(s.gear)
         shifter?.night = nightMode
         console?.let { c ->
-            if (c.selector != s.selector || c.manual != s.manualMode || c.mode != s.modeIndex) {
-                c.selector = s.selector; c.manual = s.manualMode; c.mode = s.modeIndex; c.invalidate()
+            if (c.selector != s.selector || c.manual != s.manualMode || c.mode != s.modeIndex || c.modeLabel != s.modeName) {
+                c.selector = s.selector; c.manual = s.manualMode; c.mode = s.modeIndex; c.modeLabel = s.modeName; c.invalidate()
             }
         }
         if (hintTimer > 0f) { hintTimer -= dt; if (hintTimer < 0.5f) hint.alpha = (hintTimer / 0.5f).coerceAtLeast(0f) }

@@ -219,7 +219,7 @@ class SimScenarioTest {
                     if (d.t - t0 < 40f) v40 = d.sim.pt.speedKmh
                     val pt = d.sim.pt; val inp = d.sim.inputs
                     if (r100 < 0 && pt.speedKmh >= 100f) r100 = d.t - t0
-                    if (trace && r100 < 0 && ((d.t - t0) * 1000).toInt() % 250 < 5) println(String.format("   t=%.2f v=%.1f rpm=%.0f g=%d clutch=%.2f slip=%.0f boost=%.2f ct=%.0f", d.t - t0, pt.speedKmh, pt.rpm, g, inp.clutch, pt.slipRpm, pt.boost, pt.clutchTorque))
+                    if (trace && r100 < 0 && ((d.t - t0) * 1000).toInt() % 250 < 5) println(String.format("   t=%.2f v=%.1f rpm=%.0f g=%d clutch=%.2f slip=%.0f boost=%.2f ct=%.0f ws=%.3f tc=%.2f", d.t - t0, pt.speedKmh, pt.rpm, g, inp.clutch, pt.slipRpm, pt.boost, pt.clutchTorque, pt.wheelSlip, pt.tcCut))
                     if (shiftT >= 0f) {
                         if (d.t - shiftT > 0.25f) { box.tryGear(g, inp); inp.clutch = (inp.clutch - 0.02f).coerceAtLeast(0f); if (inp.clutch < 0.05f) { shiftT = -1f } ; inp.throttle = if (inp.clutch < 0.5f) 1f else 0.25f }
                     } else if (g == 1 && inp.clutch > 0f) {

@@ -88,7 +88,7 @@ abstract class LamboTft(spec: VehicleSpec) : ClusterRenderer(spec) {
             Triple(Icons.K.BATTERY, 0xFFFF3020.toInt(), s.battWarn),
             Triple(Icons.K.OIL, 0xFFFF3020.toInt(), s.oilWarn),
             Triple(Icons.K.ENGINE, 0xFFFFA000.toInt(), s.ignition && !s.running && s.ignitionTime < 5f),
-            Triple(Icons.K.ESP, 0xFFFFA000.toInt(), check),
+            Triple(Icons.K.ESP, 0xFFFFA000.toInt(), check || s.running && (s.escOff || s.tcActive && (System.nanoTime() / 125_000_000L) % 2L == 0L)),
             Triple(Icons.K.SEATBELT, 0xFFFF3020.toInt(), check),
         )
         var x = cx - (list.size - 1) * sz * 0.7f

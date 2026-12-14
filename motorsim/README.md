@@ -15,7 +15,7 @@ MotorSim est une application Android hors ligne qui simule **le moteur, l'embray
 
 ## Installer
 
-- **APK prêt à installer** : `dist/MotorSim-0.6.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
+- **APK prêt à installer** : `dist/MotorSim-0.7.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
 - **Compilé par GitHub Actions** : le workflow `.github/workflows/motorsim-apk.yml` lance les tests puis produit l'APK à chaque push qui touche `motorsim/`. L'APK est dans l'onglet *Actions* → l'exécution → *Artifacts* → `motorsim-apk`.
 
 ## Compiler soi-même
@@ -41,7 +41,9 @@ Les tests écrivent :
 | Pédales | Glisser le doigt verticalement sur la pédale : course progressive de 0 à 100 %. Chaque pédale suit son propre doigt (multitouch). |
 | Levier en H | Faire glisser le pommeau dans la grille. Le levier ne passe que par les couloirs réels ; sans débrayer, la vitesse craque et le levier est repoussé. La marche arrière demande la manœuvre du modèle (bague à soulever, levier à enfoncer). |
 | Palettes (boîtes robotisées / double embrayage) | Palette droite : monter ; gauche : descendre ; les deux ensemble : point mort. |
-| Console | P / R / N / A-M (mode manuel) / MODE (modes de conduite réels du modèle) ; « + / − » pour les boîtes automatiques sans palettes. |
+| Console | P / R / N / A-M (mode manuel) / MODE (commande de mode principale du modèle : Drivelogic, manettino, ANIMA, drive select…) ; « + / − » pour les boîtes automatiques sans palettes. |
+| Commandes de mode secondaires (bandeau supérieur) | POWER, DSC/ESC/PSM/VSC/ESP, vitesse de passage, S tronic, échappement… Appui court : position suivante ; appui maintenu ≈0,9 s : appui long (DSC OFF, ESP OFF). Sur la Mustang et la Mégane RS (boîtes manuelles), toutes les commandes de mode sont dans ce bandeau. |
+| Launch control (modèles et modes qui l'ont) | À l'arrêt, frein enfoncé, accélérateur au plancher : le régime de départ est tenu ; relâcher le frein (ou l'embrayage sur la Mustang). |
 | Clé | Un appui : contact (autotest des témoins, montée de l'éclairage). Appui maintenu : démarreur. Appui moteur tournant : coupure. Sur les diesels, attendre l'extinction du témoin de préchauffage. |
 | Bouton START | Selon le modèle : pied sur le frein et/ou embrayage enfoncé, puis appui. Sur la Huracán, le bouton est sous un clapet rouge à relever. |
 | Frein de stationnement | Levier, tirette, pédale au pied ou bouton électrique selon le modèle (béquille pour le Solex). |
@@ -92,6 +94,84 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 | Quotidien / architecture particulière | VéloSoleX 3800 | Monocylindre 49 cm³ deux-temps, refroidi par air (3800) | 1 ch / 1.9 N·m | Galet sur pneu avant, levier de débrayage (galet relevé) | Aucun (comme l'original) |
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle (voir « Ce qui est vérifié, ce qui est supposé, véhicule par véhicule »).
+
+## Modes de conduite et de boîte (V10, version 0.7.0)
+
+Dans les versions précédentes, chaque véhicule avait une liste de modes réduite à un temps de passage et à une agressivité. En 0.7.0, un véhicule décrit ses **commandes de mode réelles**, chacune comme un axe indépendant (`transmission.driveModes` dans `vehicle.json`, voir `model/DriveModes.kt` et `sim/ModeState.kt`). Chaque position d'un axe peut régler :
+
+- le temps de passage et de coupure ;
+- la stratégie des passages automatiques (régimes de passage, rapport tenu au lever de pied, rétrogradage au freinage) ;
+- la dureté de l'enclenchement ;
+- le manuel imposé ou le retour en automatique ;
+- le passage automatique au rupteur en manuel, ou non ;
+- la cartographie de la pédale d'accélérateur ;
+- un plafond de puissance ;
+- le seuil de l'antipatinage, ou sa désactivation ;
+- le launch control ;
+- le rapport de départ ;
+- la valve d'échappement ;
+- une vitesse maximale propre au mode.
+
+Les règles entre commandes sont aussi décrites :
+
+- position accessible seulement si un autre axe est dans un état donné ;
+- appui long ;
+- position accessible seulement à l'arrêt ;
+- remise à zéro à chaque démarrage ;
+- mémoire séparée D/S.
+
+Nouveaux comportements physiques communs :
+
+- **Antipatinage** : la simulation calcule le glissement des roues motrices quand l'adhérence (et non l'embrayage) limite le couple transmis. La coupure de couple est régulée pour tenir ce glissement autour de la consigne du mode, et le témoin ESP clignote pendant l'intervention. Quand le système est désactivé, le témoin reste allumé.
+- **Pneu** : au-delà d'environ 12 % de glissement, l'adhérence décroît progressivement jusqu'à 80 % du pic. Un patinage franc fait donc perdre du temps, et l'antipatinage devient utile. *Modèle générique, non mesuré sur ces pneus.*
+- **Launch control** : à l'arrêt, frein enfoncé et pied au plancher dans une position qui l'autorise, la boîte tient le régime de départ. Au relâcher du frein, l'embrayage se referme en environ 0,3 s et l'antipatinage gère la motricité. Sans launch control, frein et accélérateur à l'arrêt brident le régime à 2 500 tr/min pour protéger l'embrayage. *Ce chiffre est une hypothèse.*
+- **Valve d'échappement** : niveau et brillance de l'échappement synthétisé selon la position (Mustang).
+
+Interface :
+
+- La console (ou le clapet des Lamborghini) garde la commande du mode principal.
+- Les autres commandes (POWER, DSC, ESC, PSM, VSC, vitesse de passage, EGO, S tronic, échappement) apparaissent en touches dans le bandeau supérieur : appui court pour la position suivante, appui maintenu environ 0,9 s pour l'appui long, avec une jauge de maintien.
+- Chaque changement affiche une phrase qui dit ce que fait réellement la position, ou pourquoi elle est refusée.
+- Le témoin ESP est animé sur les combinés de la M5, C 63, RS 3, 992, Chiron, Mégane RS, 458/812, Mustang, Huracán et Aventador (pas sur celui de la LFA). Le Mustang affiche son mode, la Mégane la position du bouton ESP. Le manettino 812 affiche ses cinq positions.
+
+### Ce qui est documenté, ce qui est supposé, véhicule par véhicule
+
+| Véhicule | Ce qui est appuyé sur une source | Ce qui est supposé |
+|---|---|---|
+| BMW M5 E60 (SMG III) | Programmes Drivelogic D1–D5 et S1–S6 ; programme 3 à chaque démarrage ; mémoire séparée D/S (le premier passage S→D donne 3) ; S6 seulement DSC OFF, retour en 5 au rallumage du DSC ; temps de passage 20 % plus courts que la SMG II ; POWER P400 à chaque démarrage (réponse douce, environ 400 ch) / P500 ; DSC ON / MDM (plus de glissement) / OFF ; MDM désactivé au démarrage ; launch control en S6 DSC OFF ([BMW, formation technique ST505 « M Drivetrain »](https://archive.org/download/BMWTechnicalTrainingDocuments/ST505%20E60%20M5%20Complete%20Vehicle/06_M%20Drivetrain.pdf) et [« M Performance Controls »](https://archive.org/download/BMWTechnicalTrainingDocuments/ST505%20E60%20M5%20Complete%20Vehicle/07_M%20Performance%20Controls.pdf)). D1 démarre en 2e (presse). | Durées exactes de chaque programme (seul S6 ≈ 65 ms est déduit du « −20 % » appliqué aux 80 ms de la SMG II) ; régime de launch control (4 000 tr/min) ; pas de passage automatique au rupteur en S ; appui long pour DSC OFF ; le launch control réel demande aussi de pousser le levier vers l'avant (non reproduit) ; P500 Sport (via MDrive) absent. |
+| Mercedes C 63 AMG W204 (7G-Tronic) | Programmes C / S / M ; C démarre en 2e ([mbworld](https://mbworld.org/forums/c63-amg-w204/665932-7g-trans-starting-2nd-gear-but-s-possible.html), [mbworld](https://mbworld.org/forums/c63-amg-w204/493543-drive-mode-d1-vs-m.html)) ; S environ 30 % et M environ 50 % plus rapides que C (communiqué C 63 AMG repris par [PakWheels](https://www.pakwheels.com/forums/t/mercedes-benz-c63-amg-2008/41196)) ; en M, pas de passage automatique au rupteur (communiqué AMG SPEEDSHIFT de la CLK 63 Black Series repris par [supercars.net](https://www.supercars.net/blog/2007-mercedes-benz-clk-63-amg-black-series)). | Durée de base en C (450 ms) ; retour automatique après 8 s quand on utilise les palettes en C/S ; touche ESP réduite à ON/OFF. |
+| Ferrari 458 Speciale | Manettino SPORT / RACE / CT OFF / ESC OFF ; en RACE et CT OFF, pas de passage automatique au rupteur ; boîte en automatique au démarrage, sortie par les palettes (« Auto easy exit ») ; launch control en RACE, à l'arrêt, en manuel ([manuel 458 Italia, extraits](https://manualzz.com/doc/o/1nl15u/ferrari-458-italia-owner-s-manual-driving-the-vehicle)) ; CT OFF coupe le F1-Trac en gardant l'ESC ([manuel 488](https://www.manualslib.com/manual/1208118/Ferrari-488gt.html?page=62)). | Seuils d'antipatinage, temps de passage par position, cartographie d'accélérateur plus vive en RACE. La procédure de la Speciale est supposée identique à celle de la 458 Italia. |
+| Ferrari 812 Superfast | Manettino WET / SPORT / RACE / CT OFF / ESC OFF ; RACE donne des passages plus rapides ([FerrariChat](https://www.ferrarichat.com/forum/posts/150217075)). | Même logique que la 458 (launch control en RACE, maintien au rupteur) ; réglages de WET. |
+| Lexus LFA (ASG) | AUTO (bouton A/M) passe les rapports seul ; WET / NORMAL / SPORT en manuel aux palettes ; 7 vitesses de passage sélectionnables, plus rapides = plus d'à-coup ([manuel LFA](https://www.manualslib.com/manual/1352013/Lexus-Lfa.html?page=43)). | Échelle des 7 vitesses (420 → 150 ms, interpolée) ; seuils VSC/TRC par mode ; VSC OFF par appui long. |
+| Porsche 911 GT3 RS (992) | Modes Normal / Sport / Track, réglages individuels seulement en Track ([Porsche Newsroom](https://newsroom.porsche.com/en/2022/products/porsche-911-gt3-rs-world-premiere-29177.html)) ; en manuel, le PDK ne passe pas seul au rupteur (forum de propriétaires). | Launch control en Sport/Track, durées de passage, PSM OFF par appui long. |
+| Porsche 911 Turbo S (992) | Normal / Sport / Sport Plus ; launch control en Sport Plus ([dossier de presse 992 Turbo](https://newsroom.porsche.com/dam/jcr%3A7757e681-a388-4c41-aef4-a81fefd6813a/Presskit%20-%20Type%20992%20Porsche%20911%20Turbo.pdf)). | Wet Mode non retenu (non trouvé pour la Turbo S) ; passage auto au rupteur en manuel ; durées. |
+| Bugatti Chiron | Modes EB / Handling / Top Speed ; Autobahn s'enclenche seul au-delà de 180 km/h ; Top Speed à l'arrêt avec la clé Speed Key, 420 km/h, sinon 380 km/h ([Bugatti Newsroom](https://newsroom.bugatti.com/press-releases/geneva-international-motor-show-2016), [Yahoo Autos](https://autos.yahoo.com/chiron-lock-top-speed-mode-160000202.html)) ; launch control en première, acquitté à l'écran ([Bugatti Newsroom](https://newsroom.bugatti.com/press-releases/0-400-0-km-h-in-42-seconds-bugatti-chiron-sets-world-record)). | Effets des modes sur la boîte (les sources parlent surtout de hauteur de caisse, d'amortissement et d'ESC) ; mode Lift non reproduit (pas de suspension simulée). |
+| Lamborghini Aventador Ultimae (ISR) | STRADA / SPORT / CORSA / EGO personnalisable ; STRADA en automatique par défaut ([Hagerty](https://hagerty.com/media/?p=319758)) ; CORSA en manuel imposé avec les passages les plus secs ; ISR jusqu'à environ 50 ms ([Lamborghini](https://lamborghini.com/en-en/history/aventador-lp-780-4-ultimae)). | Seuils d'antipatinage, launch control en CORSA, axe EGO limité au groupe motopropulseur. |
+| Lamborghini Huracán Performante (LDF) | ANIMA agit sur moteur, boîte, transmission intégrale et stabilité ([Lamborghini](https://www.lamborghini.com/en-en/history/huracan)) ; CORSA en manuel ([Autoblog](https://www.autoblog.com/2017/07/12/2018-lamborghini-huracan-performante-first-drive/)) ; en SPORT, montée automatique même en manuel (essai Tecnica, [Motor Authority](https://www.motorauthority.com/news/1137634_2023-lamborghini-hurac-n-tecnica-test-drive-review)). | Seuils, launch control en CORSA, ESC OFF par appui long. |
+| Audi RS 3 8V (S tronic) | drive select comfort / auto / dynamic + programme S ; launch control avec S ou dynamic, ESC sport ou off, pied gauche sur le frein ([Audiworld](https://audiworld.com/how-tos/a/audi-a3-how-to-perform-launch-control-421098)). ESC : appui court = sport, appui long = off. | Régime de launch control (3 500 tr/min), durées, passage au rupteur en tiptronic. |
+| Smart Fortwo 451 (Softouch) | Bouton A : automatique / manuel ([notice smart 451](https://moba.i.mercedes-benz.com/markets-smart/ece-row/baix/cars/smart-fortwo-ed-451/en_GB/downloads/BA_smart_451_ECE_ev_AEJ2014_en_GB.pdf)). Inchangé. | — |
+| Ford Mustang GT S550 (boîte manuelle) | Modes Normal / Sport+ / Track / Drag Strip / Snow-Wet : cartographie d'accélérateur, antipatinage, direction, échappement ([AmericanMuscle](https://americanmuscle.com/s550-mustang-driving-and-steering-modes.html), [Ford Media](https://media.ford.com/content/fordmedia/fna/us/en/products/icons/mustang/2018-mustang.html)) ; échappement actif Quiet / Normal / Sport / Track. | Valeurs des cartographies, launch control en Track et Drag Strip et son régime (3 000 tr/min) ; MyMode absent. |
+| Renault Mégane III RS | Bouton ESP : appui court = mode Sport (ESP/ASR actifs, seuil plus tardif, pédale plus incisive), appui long = ESP désactivé ([Planète Renault, RS Dynamic Management](https://www.planeterenault.com/1-gamme/40-technologie/5129-rs-dynamic-management-rs-monitor/), [L'Automobile Sportive](https://www.automobile-sportive.com/guide/renault/megane3rs.php)). | Seuils ; les 5 cartographies de pédale du RS Monitor ne sont pas reproduites. |
+
+Les autres véhicules n'ont pas de commande de mode : l'antipatinage n'y est pas simulé, ce qui correspond aux modèles anciens mais pas forcément aux versions récentes équipées d'ESP de série (Clio III, 208, Golf IV…).
+
+### Vérification réellement effectuée (V10)
+
+Tests JVM `DriveModesTest` (11 tests, tous passent ; chiffres de la simulation, pas mesurés sur une voiture) :
+
+- **M5** : D3 au démarrage ; S3 au premier passage en S ; S6 inaccessible DSC actif ; MDM par appui court, DSC OFF par appui long ; S6 alors disponible (65 ms) puis replié en S5 au rallumage du DSC ; retour en D3 ; D1 part en 2e ; au redémarrage, programme 3, P400 et DSC ON. 0-160 km/h : P400 10,6 s, P500 9,6 s.
+- **C 63** : C part en 2e, S en 1re ; en M, la boîte reste en 1re au rupteur (3,2 s au rupteur sur 6 s pied au plancher).
+- **458** : en manuel, passage automatique au rupteur en SPORT, pas en RACE. **GT3 RS** : pas de passage au rupteur en manuel.
+- **Turbo S** : en NORMAL, frein et accélérateur à l'arrêt brident le régime à environ 2 430 tr/min, sans launch control. En SPORT+, launch control armé (environ 4 420 tr/min), puis 0-100 en 3,2 s (constructeur 2,7 s).
+- **812** : glissement moyen des roues arrière sur 3 s pied au plancher : 13 % en SPORT (intervention de l'antipatinage), 59 % en ESC OFF.
+- **Chiron** : AUTOBAHN au-delà de 180 km/h ; TOP SPEED refusé en roulant ; 380 km/h maxi hors TOP SPEED.
+- **Mégane** : séquence du bouton ESP (court, court, long, court). **Aventador** : CORSA impose le manuel et refuse le retour en auto ; EGO fait apparaître son axe ; STRADA rétablit l'automatique.
+- **LFA** : passage 1→2 en 0,41 s en vitesse 1, 0,14 s en vitesse 7.
+- **Mustang** : 40 % de pédale donnent 0,40 d'ouverture en NORMAL et 0,26 en SNOW/WET ; launch control à environ 2 950 tr/min.
+
+Écran de conduite rendu sous Robolectric (rendu Skia natif) pour la M5, la Mustang, la Mégane RS, la RS 3, la LFA, la 812, la C 63 et l'Aventador avec plusieurs positions de mode. Rien n'a été essayé sur un téléphone réel.
+
+Effet sur le tableau de performances : le pilote automatique du test lâche l'embrayage franchement. Avec le nouveau modèle de pneu, ce patinage coûte de l'adhérence. Les 0-100 des boîtes manuelles sont donc plus longs qu'en 0.6.0, de 0,1 à 1 s, et ceux des voitures avec antipatinage actif par défaut aussi. La M5 part en P400 : elle n'a plus que 400 ch tant qu'on n'appuie pas sur POWER.
 
 ## Animations V9 : recherches en ligne et comportement physique
 
@@ -345,45 +425,45 @@ Tout est calculé à 1 kHz (pas de 1 ms) dans le fil audio, pour que le son suiv
 
 ### Performances obtenues en simulation
 
-Mesurées par le test `catalogPerformance` avec un pilote automatique simple : pédale à fond, passages au régime maxi, départ dosé à l'embrayage pour les manuelles. Ce pilote est moins bon qu'un pilote d'essai, surtout avec les boîtes manuelles, et les chiffres constructeur sont souvent obtenus avec un départ optimisé. Les écarts sont publiés tels quels.
+Mesurées par le test `catalogPerformance` avec un pilote automatique simple : pédale à fond, passages au régime maxi, départ dosé à l'embrayage pour les manuelles. Ce pilote est moins bon qu'un pilote d'essai, surtout avec les boîtes manuelles, et les chiffres constructeur sont souvent obtenus avec un départ optimisé. Les écarts sont publiés tels quels. Depuis la 0.7.0, chaque véhicule roule dans le mode actif au démarrage (M5 en P400 et D3, C 63 en C, Ferrari en SPORT, Chiron limitée à 380 km/h hors TOP SPEED…), sans launch control, et le patinage coûte de l'adhérence (voir « Modes de conduite et de boîte »).
 
 | Modèle | 0-100 simulé | 0-100 constructeur | Vitesse après 90 s | Vmax constructeur |
 |---|---|---|---|---|
-| Alfa Romeo 156 GTA * | 8.1 s | 6.3 s | 253 km/h | 250 km/h |
+| Alfa Romeo 156 GTA * | 8.6 s | 6.3 s | 253 km/h | 250 km/h |
 | Audi RS 3 (8V) | 4.0 s | 4.1 s | 249 km/h | 250 km/h (bridée) |
-| BMW 330d (E46) | 8.5 s | 6.9 s | 248 km/h | 250 km/h (bridée) |
-| BMW M5 (E60) | 4.9 s | 4.7 s | 250 km/h | 250 km/h (bridée) |
-| Bugatti Chiron | 2.6 s | 2.4 s | 404 km/h | 420 km/h (bridée) |
-| Citroën 2CV 6 | 41.5 s | 32 s | 109 km/h | 115 km/h |
-| Dodge Viper GTS | 5.2 s | 4.1 s | 297 km/h | 296 km/h |
-| Ferrari 458 Speciale * | 3.0 s | 3.0 s | 324 km/h | 325 km/h |
-| Ferrari 812 Superfast * | 3.4 s | 2.9 s | 341 km/h | 340 km/h |
-| Ferrari F40 | 4.5 s | 4.1 s | 318 km/h | 324 km/h |
-| Ferrari Testarossa | 5.7 s | 5.8 s | 286 km/h | 290 km/h |
-| Fiat 500 * | 13.8 s | 12.9 s | 161 km/h | 160 km/h |
-| Ford Mustang GT (S550) | 5.6 s | 4.6 s | 249 km/h | 250 km/h (bridée) |
-| Honda Civic Type R (EP3) * | 8.7 s | 6.8 s | 235 km/h | 235 km/h |
-| Honda S2000 (AP1) * | 7.6 s | 6.2 s | 243 km/h | 240 km/h |
+| BMW 330d (E46) | 8.9 s | 6.9 s | 248 km/h | 250 km/h (bridée) |
+| BMW M5 (E60) | 5.1 s | 4.7 s | 250 km/h | 250 km/h (bridée) |
+| Bugatti Chiron | 2.7 s | 2.4 s | 379 km/h | 420 km/h (bridée) |
+| Citroën 2CV 6 | 41.4 s | 32 s | 109 km/h | 115 km/h |
+| Dodge Viper GTS | 5.9 s | 4.1 s | 297 km/h | 296 km/h |
+| Ferrari 458 Speciale * | 3.2 s | 3.0 s | 324 km/h | 325 km/h |
+| Ferrari 812 Superfast * | 3.6 s | 2.9 s | 341 km/h | 340 km/h |
+| Ferrari F40 | 5.2 s | 4.1 s | 317 km/h | 324 km/h |
+| Ferrari Testarossa | 6.3 s | 5.8 s | 285 km/h | 290 km/h |
+| Fiat 500 * | 14.1 s | 12.9 s | 161 km/h | 160 km/h |
+| Ford Mustang GT (S550) | 6.5 s | 4.6 s | 249 km/h | 250 km/h (bridée) |
+| Honda Civic Type R (EP3) * | 9.2 s | 6.8 s | 235 km/h | 235 km/h |
+| Honda S2000 (AP1) * | 7.8 s | 6.2 s | 242 km/h | 240 km/h |
 | Lamborghini Aventador LP 780-4 Ultimae * | 3.5 s | 2.8 s | 355 km/h | 355 km/h |
 | Lamborghini Huracán Performante * | 3.6 s | 2.9 s | 327 km/h | 325 km/h |
 | Lancia Delta HF Integrale Evoluzione II * | 7.3 s | 5.7 s | 223 km/h | 220 km/h |
-| Lexus LFA * | 4.0 s | 3.7 s | 330 km/h | 325 km/h |
-| Mazda RX-8 * | 7.0 s | 6.4 s | 234 km/h | 235 km/h |
-| Mercedes-Benz C 63 AMG (W204) | 5.2 s | 4.5 s | 250 km/h | 250 km/h (bridée) |
-| Nissan 350Z | 6.8 s | 5.9 s | 249 km/h | 250 km/h (bridée) |
+| Lexus LFA * | 4.1 s | 3.7 s | 331 km/h | 325 km/h |
+| Mazda RX-8 * | 7.6 s | 6.4 s | 234 km/h | 235 km/h |
+| Mercedes-Benz C 63 AMG (W204) | 5.1 s | 4.5 s | 250 km/h | 250 km/h (bridée) |
+| Nissan 350Z | 7.4 s | 5.9 s | 249 km/h | 250 km/h (bridée) |
 | Nissan Skyline GT-R (R34) | 6.2 s | 4.9 s | 180 km/h | 180 km/h (bridée) |
-| Peugeot 208 * | 10.6 s | 9.6 s | 192 km/h | 190 km/h |
-| Porsche 911 GT3 RS (992) * | 3.0 s | 3.2 s | 294 km/h | 296 km/h |
-| Porsche 911 Turbo S (992) * | 3.0 s | 2.7 s | 328 km/h | 330 km/h |
-| Porsche Carrera GT | 4.3 s | 3.9 s | 322 km/h | 330 km/h |
-| Renault Clio III * | 13.4 s | 12.6 s | 175 km/h | 174 km/h |
-| Renault Clio III RS * | 8.7 s | 6.9 s | 218 km/h | 215 km/h |
-| Renault Mégane III RS * | 7.8 s | 6.0 s | 256 km/h | 255 km/h |
+| Peugeot 208 * | 11.0 s | 9.6 s | 192 km/h | 190 km/h |
+| Porsche 911 GT3 RS (992) * | 3.2 s | 3.2 s | 294 km/h | 296 km/h |
+| Porsche 911 Turbo S (992) * | 3.1 s | 2.7 s | 328 km/h | 330 km/h |
+| Porsche Carrera GT | 4.7 s | 3.9 s | 323 km/h | 330 km/h |
+| Renault Clio III * | 13.7 s | 12.6 s | 175 km/h | 174 km/h |
+| Renault Clio III RS * | 9.1 s | 6.9 s | 218 km/h | 215 km/h |
+| Renault Mégane III RS * | 8.9 s | 6.0 s | 256 km/h | 255 km/h |
 | Smart Fortwo (451) | 13.3 s | 13.3 s | 144 km/h | 145 km/h (bridée) |
 | Subaru Impreza WRX STI (GD) * | 6.7 s | 5.2 s | 257 km/h | 255 km/h |
-| Toyota Supra (A80) Turbo | 7.0 s | 4.6 s | 249 km/h | 250 km/h (bridée) |
-| Volkswagen Golf IV | 11.1 s | 9.0 s | 200 km/h | 205 km/h |
-| Volkswagen Golf IV R32 | 7.4 s | 6.6 s | 241 km/h | 247 km/h |
+| Toyota Supra (A80) Turbo | 7.6 s | 4.6 s | 249 km/h | 250 km/h (bridée) |
+| Volkswagen Golf IV | 11.4 s | 9.0 s | 200 km/h | 205 km/h |
+| Volkswagen Golf IV R32 | 7.5 s | 6.6 s | 241 km/h | 247 km/h |
 | VéloSoleX 3800 | -1.0 s | 99 s | 25 km/h | 25 km/h (bridée) |
 
 Pour les modèles marqués d'un astérisque, le Cx du fichier a été recalé pour retrouver la vitesse maximale officielle (voir les `sources` du véhicule). La valeur ne doit pas être lue comme le Cx officiel.
@@ -439,6 +519,7 @@ motorsim/app/src/main/
 - Son entièrement synthétisé, ressemblance non vérifiée à l'oreille.
 - Courbes de couple reconstituées entre les points constructeur. Rapports souvent estimés.
 - Pas de gestion de la température d'huile, de l'usure de l'embrayage ni de la consommation réelle.
+- Antipatinage simplifié : glissement longitudinal des roues motrices seulement (pas de dynamique latérale, donc pas de différence réelle entre CT OFF et ESC OFF hors du témoin). Pas de surface de route : les modes WET/Snow adoucissent la pédale et durcissent l'antipatinage, mais le sol reste sec.
 - Pas encore testé sur un appareil réel. Selon le téléphone, la latence audio et le rendu peuvent demander des réglages (taille du tampon dans `AudioEngine.kt`).
 - Clé de signature de débogage : pour une diffusion publique, signer avec votre propre clé.
 

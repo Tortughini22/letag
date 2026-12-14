@@ -342,6 +342,12 @@ fun mustangS550(spec: VehicleSpec): Design = Design(3.0f).apply {
             text(s.gear, 1.5f, 0.42f, 0.2f, withA(white, a), Fonts.teko)
             text("${s.speed.toInt()} km/h", 1.5f, 0.62f, 0.06f, withA(col(0xFFB8C4D0), a), Fonts.teko)
             text(km(s.odometer) + " km", 1.5f, 0.86f, 0.035f, withA(col(0xFF8A96A4), a), Fonts.din)
+            // mode de conduite sélectionné (affiché en couleur sur l'écran central)
+            if (s.modeName.isNotEmpty()) {
+                val mc = when (s.modeName) { "TRACK", "DRAG STRIP" -> redc; "SPORT+" -> col(0xFFFFB020); "SNOW/WET" -> blue; else -> white }
+                text(s.modeName, 1.5f, 0.2f, 0.05f, withA(mc, a), Fonts.teko)
+            }
+            if (s.launch == 1) text("LAUNCH CONTROL", 1.5f, 0.74f, 0.04f, withA(if (blink(3f)) redc else white, a), Fonts.teko)
         }
     }
     fun virt(d: Dial) = d.apply {
@@ -369,6 +375,6 @@ fun mustangS550(spec: VehicleSpec): Design = Design(3.0f).apply {
         text("KM/H", 0f, 0.42f, 0.08f, Fonts.teko)
     }
     lampRow(0.14f, 1.25f, 0.1f, 0.035f, Triple(Icons.K.TURN_L, GREENW, L_NONE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL),
-        Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.TURN_R, GREENW, L_NONE))
+        Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.ESP, AMBER, L_ESP), Triple(Icons.K.TURN_R, GREENW, L_NONE))
     startup = Startup(lampTest = 2.5f, lightFade = 0.9f, gaugeTau = 0.5f)
 }

@@ -79,7 +79,57 @@
       70,
       80
     ],
-    "clutchTorque": 2600
+    "clutchTorque": 2600,
+    "driveModes": {
+      "base": {
+        "tc": 6,
+        "vmax": 380,
+        "launchRpm": 3000
+      },
+      "axes": [
+        {
+          "id": "mode",
+          "name": "MODE",
+          "control": "main",
+          "default": 0,
+          "options": [
+            {
+              "name": "EB",
+              "info": "mode autonome ; AUTOBAHN s'enclenche seul au-delà de 180 km/h ; 380 km/h maxi",
+              "shiftMs": 200,
+              "cutMs": 100,
+              "aggr": 0.3,
+              "kick": 0.25,
+              "launch": true,
+              "aboveKmh": 180,
+              "aboveName": "AUTOBAHN"
+            },
+            {
+              "name": "HANDLING",
+              "info": "réglage piste : stratégie sportive, antipatinage plus permissif",
+              "shiftMs": 120,
+              "cutMs": 70,
+              "aggr": 0.85,
+              "kick": 0.5,
+              "tc": 12,
+              "throttleExp": 0.9,
+              "holdOnLift": true,
+              "launch": true
+            },
+            {
+              "name": "TOP SPEED",
+              "info": "uniquement à l'arrêt avec la clé Speed Key : 420 km/h",
+              "shiftMs": 150,
+              "cutMs": 80,
+              "aggr": 0.5,
+              "kick": 0.35,
+              "vmax": 420,
+              "needsStop": true
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 2070,
@@ -144,12 +194,14 @@
     "shifter": {
       "style": "paddles_generic",
       "launchRpm": 3000,
-      "upLo": 2200
+      "upLo": 2200,
+      "autoAtStart": true
     },
     "ignition": "button",
     "handbrake": "epb"
   },
-  "photo": "photo.jpg", "photoCredit": "Chiron Sport · Matti Blume — CC BY-SA 4.0 — Wikimedia Commons",
+  "photo": "photo.jpg",
+  "photoCredit": "Chiron Sport · Matti Blume — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Bugatti (fiche Chiron)",
     "Rapports de boîte : estimés",

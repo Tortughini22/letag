@@ -22,6 +22,8 @@ class SimCore(val spec: VehicleSpec) {
     var audioListener: ((SimEvent, Float) -> Unit)? = null
 
     private var limiterFlash = 0f
+    /** Le véhicule a-t-il un antipatinage débrayable (au moins une position avec, une sans) ? */
+    private val hasTc = spec.trans.driveModes.let { dm -> dm.base.tcSlip > 0f || dm.axes.any { a -> a.options.any { it.over.has("tc") && it.over.f("tc") > 0f } } }
     private var prevStarter = false
     private var acc = 0f
 
@@ -58,6 +60,8 @@ class SimCore(val spec: VehicleSpec) {
                     Thermal.save(spec.id, pt.coolant, pt.odometerKm)
                 }
             }
+            is Cmd.NextMode -> box.modeCommand(box.modes.mainAxis, 1, false)
+            is Cmd.Axis -> box.modeCommand(c.axis, c.dir, c.long)
             else -> box.command(c, inputs)
         }
     }
@@ -96,6 +100,15 @@ class SimCore(val spec: VehicleSpec) {
         snap.selector = box.selector
         snap.manualMode = box.manual
         snap.modeIndex = box.modeIndex
+        val m = box.modes
+        snap.modeName = if (m.mainAxis >= 0) m.label(m.mainAxis, abs(pt.speedKmh)) else ""
+        snap.modeSummary = m.summary(abs(pt.speedKmh))
+        snap.modeVersion = m.version
+        snap.tcActive = pt.tcIntervening
+        snap.escOff = box.profile.escOff || (hasTc && box.profile.tcSlip == 0f)
+        snap.launch = box.launchState
+        snap.message = box.message
+        snap.messageSeq = box.messageSeq
         snap.running = pt.running
         snap.ignition = pt.ignition
         snap.cranking = pt.cranking

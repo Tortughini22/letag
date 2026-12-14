@@ -153,7 +153,7 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
     class Btn(val id: String, val label: String, val r: RectF, val kind: Int)
     private val btns = ArrayList<Btn>()
     private var down: Btn? = null
-    var selector = 'N'; var manual = false; var mode = 0
+    var selector = 'N'; var manual = false; var mode = 0; var modeLabel = ""
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
 
@@ -161,7 +161,11 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
         btns.clear()
         val W = w.toFloat(); val H = h.toFloat()
         val ids = ArrayList<Pair<String, String>>()
-        if (spec.trans.type == TransType.AUTO) { ids += "P" to "P"; ids += "R" to "R"; ids += "N" to "N"; ids += "D" to "D"; ids += "AM" to "M" }
+        if (spec.trans.type == TransType.AUTO) {
+            ids += "P" to "P"; ids += "R" to "R"; ids += "N" to "N"; ids += "D" to "D"
+            // AMG : pas de touche M séparée, le manuel est la position M du sélecteur de programme C/S/M
+            if (!spec.ui.shifter.bool("noManualButton", false)) ids += "AM" to "M"
+        }
         else { ids += "R" to "R"; ids += "P" to "P"; ids += "N" to "N"; ids += "AM" to "A/M" }
         if (spec.trans.modes.size > 1) ids += "MODE" to spec.trans.modes.joinToString("/") { it.take(1) }
         if (!spec.ui.shifter.str("style").startsWith("paddles")) { ids += "UP" to "+"; ids += "DOWN" to "−" }
@@ -219,7 +223,7 @@ class ConsoleView(ctx: Context, private val spec: VehicleSpec, private val onCmd
             }
             tp.typeface = Kit.condensedBold; tp.textSize = minOf(r.height() * 0.42f, r.width() * (if (b.id == "MODE") 0.16f else 0.3f))
             tp.color = if (active) (if (b.id == "R") 0xFFFF6040.toInt() else 0xFFFFB000.toInt()) else 0xFFC9CBD1.toInt()
-            val label = if (b.id == "MODE") spec.trans.modes[mode.coerceIn(0, spec.trans.modes.size - 1)] else b.label
+            val label = if (b.id == "MODE") modeLabel.ifEmpty { spec.trans.modes[mode.coerceIn(0, spec.trans.modes.size - 1)] } else b.label
             if (b.kind == 1) Kit.textCentered(c, label, r.left + r.width() * 0.18f, r.centerY(), tp)
             else {
                 val dy = if (pressed) r.height() * 0.05f else 0f

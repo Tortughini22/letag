@@ -81,6 +81,8 @@ class TransmissionSpec(
     val selector: String,         // style du sélecteur
     val tcStallRpm: Float,        // convertisseur (boîte auto)
     val tcStallRatio: Float,
+    /** Modes de conduite / de boîte réels du véhicule (axes indépendants). */
+    val driveModes: DriveModes,
 ) {
     val gears: Int get() = ratios.size
     fun final(gear: Int): Float = if (finalDrive.size == 1 || gear <= 0) finalDrive[0] else finalDrive[(gear - 1).coerceAtMost(finalDrive.size - 1)]

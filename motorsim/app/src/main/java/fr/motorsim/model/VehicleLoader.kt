@@ -48,6 +48,12 @@ object VehicleLoader {
 
         val type = when (t.str("type", "manual")) { "dct" -> TransType.DCT; "amt" -> TransType.AMT; "auto" -> TransType.AUTO; else -> TransType.MANUAL }
         val ratios = t.floats("ratios")
+        val shiftMs = if (t.has("shiftMs")) t.floats("shiftMs") else floatArrayOf(250f, 150f, 80f)
+        val cutMs = if (t.has("cutMs")) t.floats("cutMs") else floatArrayOf(120f, 80f, 50f)
+        val driveModes = DriveModes.parse(t, u.obj("shifter"), type, t.strings("modes"), shiftMs, cutMs)
+        // liste historique des noms de l'axe principal (combinés, console)
+        val modes = driveModes.axes.firstOrNull { it.control == "main" }?.options?.map { it.name }
+            ?: t.strings("modes").ifEmpty { listOf("NORMAL") }
         val trans = TransmissionSpec(
             type = type, name = t.str("name"), ratios = ratios, reverse = t.f("reverse", 3.3f),
             finalDrive = if (t.list("final").isNotEmpty()) t.floats("final") else floatArrayOf(t.f("final", 3.5f)),
@@ -56,12 +62,11 @@ object VehicleLoader {
             bitePoint = t.f("bitePoint", 0.35f), biteWidth = t.f("biteWidth", 0.3f),
             gates = buildGates(ratios.size, t.str("pattern", "standard"), t.str("reversePos", "left-up")),
             reverseLockout = t.str("reverseLockout", "none"),
-            shiftMs = if (t.has("shiftMs")) t.floats("shiftMs") else floatArrayOf(250f, 150f, 80f),
-            cutMs = if (t.has("cutMs")) t.floats("cutMs") else floatArrayOf(120f, 80f, 50f),
-            modes = t.strings("modes").ifEmpty { listOf("NORMAL") },
+            shiftMs = shiftMs, cutMs = cutMs, modes = modes,
             hasManualMode = t.bool("manualMode", type != TransType.MANUAL),
             selector = t.str("selector", if (type == TransType.MANUAL) "h" else "generic"),
             tcStallRpm = t.f("tcStallRpm", 2200f), tcStallRatio = t.f("tcStallRatio", 2.0f),
+            driveModes = driveModes,
         )
 
         val tyre = c.str("tyre", "205/55R16")

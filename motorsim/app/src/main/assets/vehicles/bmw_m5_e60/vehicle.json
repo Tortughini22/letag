@@ -77,7 +77,170 @@
       80,
       60
     ],
-    "clutchTorque": 900
+    "clutchTorque": 900,
+    "driveModes": {
+      "base": {
+        "launchRpm": 4000,
+        "autoUpAtLimiter": false
+      },
+      "axes": [
+        {
+          "id": "drivelogic",
+          "name": "DRIVELOGIC",
+          "control": "main",
+          "resetAtStart": true,
+          "default": 2,
+          "defaultManual": 2,
+          "options": [
+            {
+              "name": "D1",
+              "info": "automatique : départ en 2e, passages précoces et très doux",
+              "shiftMs": 450,
+              "cutMs": 150,
+              "aggr": 0.0,
+              "kick": 0.1,
+              "startGear": 2,
+              "throttleExp": 1.1
+            },
+            {
+              "name": "D2",
+              "info": "automatique : passages doux",
+              "shiftMs": 380,
+              "cutMs": 130,
+              "aggr": 0.2,
+              "kick": 0.2
+            },
+            {
+              "name": "D3",
+              "info": "automatique : programme par défaut",
+              "shiftMs": 300,
+              "cutMs": 110,
+              "aggr": 0.45,
+              "kick": 0.3
+            },
+            {
+              "name": "D4",
+              "info": "automatique sportif : rapports tenus plus longtemps",
+              "shiftMs": 220,
+              "cutMs": 90,
+              "aggr": 0.7,
+              "kick": 0.45,
+              "holdOnLift": true
+            },
+            {
+              "name": "D5",
+              "info": "automatique le plus sportif",
+              "shiftMs": 160,
+              "cutMs": 80,
+              "aggr": 1.0,
+              "kick": 0.6,
+              "holdOnLift": true
+            }
+          ],
+          "manualOptions": [
+            {
+              "name": "S1",
+              "info": "séquentiel : passages les plus doux",
+              "shiftMs": 450,
+              "cutMs": 150,
+              "kick": 0.1
+            },
+            {
+              "name": "S2",
+              "info": "séquentiel",
+              "shiftMs": 360,
+              "cutMs": 130,
+              "kick": 0.2
+            },
+            {
+              "name": "S3",
+              "info": "séquentiel : programme par défaut",
+              "shiftMs": 280,
+              "cutMs": 110,
+              "kick": 0.35
+            },
+            {
+              "name": "S4",
+              "info": "séquentiel rapide",
+              "shiftMs": 200,
+              "cutMs": 90,
+              "kick": 0.5,
+              "aggr": 0.6
+            },
+            {
+              "name": "S5",
+              "info": "séquentiel très rapide (le plus rapide avec DSC actif)",
+              "shiftMs": 130,
+              "cutMs": 70,
+              "kick": 0.7,
+              "aggr": 0.8
+            },
+            {
+              "name": "S6",
+              "info": "le plus rapide (≈65 ms), seulement DSC OFF — launch control disponible",
+              "shiftMs": 65,
+              "cutMs": 55,
+              "kick": 1.0,
+              "aggr": 1.0,
+              "launch": true,
+              "requires": {
+                "axis": "dsc",
+                "in": [
+                  2
+                ]
+              },
+              "fallback": 4
+            }
+          ]
+        },
+        {
+          "id": "power",
+          "name": "POWER",
+          "control": "button",
+          "resetAtStart": true,
+          "default": 0,
+          "options": [
+            {
+              "name": "P400",
+              "info": "400 ch, réponse adoucie (position à chaque démarrage)",
+              "powerCapHp": 400,
+              "throttleExp": 1.25
+            },
+            {
+              "name": "P500",
+              "info": "507 ch, réponse spontanée",
+              "throttleExp": 0.85
+            }
+          ]
+        },
+        {
+          "id": "dsc",
+          "name": "DSC",
+          "control": "button",
+          "resetAtStart": true,
+          "default": 0,
+          "options": [
+            {
+              "name": "DSC ON",
+              "info": "stabilité et antipatinage complets",
+              "tc": 6
+            },
+            {
+              "name": "MDM",
+              "info": "M Dynamic Mode : patinage et dérive tolérés",
+              "tc": 18
+            },
+            {
+              "name": "DSC OFF",
+              "info": "DSC désactivé (appui long)",
+              "tc": 0,
+              "escOff": true,
+              "long": true
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 1905,
@@ -145,7 +308,8 @@
     "ignition": "button",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg", "photoCredit": "nakhon100 — CC BY 2.0 — Wikimedia Commons",
+  "photo": "photo.jpg",
+  "photoCredit": "nakhon100 — CC BY 2.0 — Wikimedia Commons",
   "sources": [
     "BMW M GmbH (fiche E60 M5)",
     "Rapports SMG III : documentation BMW (à vérifier)",

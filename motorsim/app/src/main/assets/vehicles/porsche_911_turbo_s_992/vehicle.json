@@ -82,7 +82,69 @@
       60,
       45
     ],
-    "clutchTorque": 1200
+    "clutchTorque": 1200,
+    "driveModes": {
+      "base": {
+        "tc": 8
+      },
+      "axes": [
+        {
+          "id": "mode",
+          "name": "MODE",
+          "control": "main",
+          "default": 0,
+          "options": [
+            {
+              "name": "NORMAL",
+              "info": "PDK confort",
+              "shiftMs": 160,
+              "cutMs": 80,
+              "aggr": 0.25,
+              "kick": 0.25
+            },
+            {
+              "name": "SPORT",
+              "info": "réponse plus vive, passages plus hauts",
+              "shiftMs": 100,
+              "cutMs": 60,
+              "aggr": 0.6,
+              "kick": 0.45,
+              "throttleExp": 0.92,
+              "holdOnLift": true
+            },
+            {
+              "name": "SPORT+",
+              "info": "accélérateur instantané, passages éclair, launch control",
+              "shiftMs": 70,
+              "cutMs": 45,
+              "aggr": 1.0,
+              "kick": 0.7,
+              "throttleExp": 0.85,
+              "holdOnLift": true,
+              "launch": true
+            }
+          ]
+        },
+        {
+          "id": "psm",
+          "name": "PSM",
+          "control": "button",
+          "default": 0,
+          "options": [
+            {
+              "name": "PSM ON"
+            },
+            {
+              "name": "PSM OFF",
+              "info": "PSM désactivé (appui long)",
+              "tc": 0,
+              "escOff": true,
+              "long": true
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 1715,
@@ -145,12 +207,14 @@
     "shifter": {
       "style": "paddles_generic",
       "launchRpm": 4500,
-      "upLo": 2200
+      "upLo": 2200,
+      "autoAtStart": true
     },
     "ignition": "button",
     "handbrake": "epb"
   },
-  "photo": "photo.jpg", "photoCredit": "Alexander Migl — CC BY-SA 4.0 — Wikimedia Commons",
+  "photo": "photo.jpg",
+  "photoCredit": "Alexander Migl — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Porsche AG (911 Turbo S 992, 2020)",
     "Rapports PDK 8 : estimés",

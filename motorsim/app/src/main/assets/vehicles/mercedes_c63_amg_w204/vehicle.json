@@ -70,7 +70,67 @@
       200
     ],
     "tcStallRpm": 2400,
-    "tcStallRatio": 2.0
+    "tcStallRatio": 2.0,
+    "driveModes": {
+      "base": {
+        "tc": 6
+      },
+      "axes": [
+        {
+          "id": "prog",
+          "name": "PROGRAMME",
+          "control": "main",
+          "default": 0,
+          "options": [
+            {
+              "name": "C",
+              "info": "Controlled Efficiency : départ en 2e, passages précoces et doux",
+              "shiftMs": 450,
+              "aggr": 0.0,
+              "kick": 0.1,
+              "startGear": 2,
+              "manual": "auto",
+              "throttleExp": 1.1
+            },
+            {
+              "name": "S",
+              "info": "Sport : passages ≈30 % plus rapides et plus haut dans les tours",
+              "shiftMs": 315,
+              "aggr": 0.6,
+              "kick": 0.35,
+              "manual": "auto",
+              "holdOnLift": true
+            },
+            {
+              "name": "M",
+              "info": "Manuel : passages ≈50 % plus rapides, la boîte ne passe pas le rapport au rupteur",
+              "shiftMs": 225,
+              "aggr": 1.0,
+              "kick": 0.6,
+              "manual": "force",
+              "autoUpAtLimiter": false
+            }
+          ]
+        },
+        {
+          "id": "esp",
+          "name": "ESP",
+          "control": "button",
+          "default": 0,
+          "options": [
+            {
+              "name": "ESP ON"
+            },
+            {
+              "name": "ESP OFF",
+              "info": "ESP désactivé",
+              "tc": 0,
+              "escOff": true
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 1805,
@@ -132,12 +192,16 @@
     },
     "shifter": {
       "style": "console",
-      "keyLogo": "MB"
+      "keyLogo": "MB",
+      "tempManual": true,
+      "tempManualSec": 8,
+      "noManualButton": true
     },
     "ignition": "key",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg", "photoCredit": "C 63 AMG (W204), capot ouvert · Kev22 — CC BY-SA 4.0 — Wikimedia Commons",
+  "photo": "photo.jpg",
+  "photoCredit": "C 63 AMG (W204), capot ouvert · Kev22 — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Mercedes-AMG (fiche C 63 AMG 2007)",
     "Ordre d'allumage M156 1-5-4-2-6-3-7-8 ; rapports 7G-TRONIC (722.9)",

@@ -74,7 +74,118 @@
       80,
       60
     ],
-    "clutchTorque": 850
+    "clutchTorque": 850,
+    "driveModes": {
+      "base": {
+        "tc": 8
+      },
+      "axes": [
+        {
+          "id": "mode",
+          "name": "MODE",
+          "control": "main",
+          "default": 1,
+          "options": [
+            {
+              "name": "WET",
+              "info": "sol mouillé : pédale adoucie, VSC/TRC au plus tôt",
+              "aggr": 0.1,
+              "tc": 4,
+              "throttleExp": 1.35
+            },
+            {
+              "name": "NORMAL",
+              "info": "réglage routier",
+              "aggr": 0.4,
+              "tc": 8
+            },
+            {
+              "name": "SPORT",
+              "info": "réponse vive, antipatinage plus permissif",
+              "aggr": 0.9,
+              "tc": 15,
+              "throttleExp": 0.9,
+              "holdOnLift": true
+            }
+          ]
+        },
+        {
+          "id": "speed",
+          "name": "VITESSE",
+          "control": "button",
+          "default": 3,
+          "options": [
+            {
+              "name": "1",
+              "info": "vitesse de passage 1/7 : douce",
+              "shiftMs": 420,
+              "cutMs": 130,
+              "kick": 0.1
+            },
+            {
+              "name": "2",
+              "info": "vitesse de passage 2/7 : douce",
+              "shiftMs": 375,
+              "cutMs": 118,
+              "kick": 0.25
+            },
+            {
+              "name": "3",
+              "info": "vitesse de passage 3/7 : intermédiaire",
+              "shiftMs": 330,
+              "cutMs": 107,
+              "kick": 0.4
+            },
+            {
+              "name": "4",
+              "info": "vitesse de passage 4/7 : intermédiaire",
+              "shiftMs": 285,
+              "cutMs": 95,
+              "kick": 0.55
+            },
+            {
+              "name": "5",
+              "info": "vitesse de passage 5/7 : plus rapide, plus d'à-coup",
+              "shiftMs": 240,
+              "cutMs": 83,
+              "kick": 0.7
+            },
+            {
+              "name": "6",
+              "info": "vitesse de passage 6/7 : plus rapide, plus d'à-coup",
+              "shiftMs": 195,
+              "cutMs": 72,
+              "kick": 0.85
+            },
+            {
+              "name": "7",
+              "info": "vitesse de passage 7/7 : plus rapide, plus d'à-coup",
+              "shiftMs": 150,
+              "cutMs": 60,
+              "kick": 1.0
+            }
+          ]
+        },
+        {
+          "id": "vsc",
+          "name": "VSC",
+          "control": "button",
+          "default": 0,
+          "options": [
+            {
+              "name": "VSC ON"
+            },
+            {
+              "name": "VSC OFF",
+              "info": "VSC et TRC désactivés (appui long)",
+              "tc": 0,
+              "escOff": true,
+              "long": true
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 1555,

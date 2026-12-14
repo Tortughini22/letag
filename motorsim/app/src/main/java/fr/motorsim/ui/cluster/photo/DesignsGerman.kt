@@ -73,7 +73,7 @@ fun bmwM5(spec: VehicleSpec): Design = Design(2.7f).apply {
     lamp(Icons.K.TURN_R, 1.53f, 0.15f, 0.05f, GREENW, on = L_NONE)
     lampRow(0.27f, 1.17f, 0.09f, 0.045f,
         Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.ENGINE, AMBER, L_ENGINE),
-        Triple(Icons.K.ABS, AMBER, L_NONE), Triple(Icons.K.AIRBAG, REDW, L_NONE))
+        Triple(Icons.K.ABS, AMBER, L_NONE), Triple(Icons.K.AIRBAG, REDW, L_NONE), Triple(Icons.K.ESP, AMBER, L_ESP))
     screen(1.14f, 0.35f, 0.42f, 0.17f, ScreenKind.LCD_NEG, lcd, 0.012f) { r ->
         if (rt.b > 0f) {
             val cc = withA(lcd, rt.b)
@@ -86,8 +86,8 @@ fun bmwM5(spec: VehicleSpec): Design = Design(2.7f).apply {
             val cc = withA(lcd, rt.b)
             val g = if (s.gear == "N" || s.gear == "R") s.gear else if (s.manual) s.gear else "D"
             text(g, 1.28f, 0.66f, 0.15f, cc, Fonts.dinCondBold, glow = glowOf(lcd))
-            // niveau Drivelogic : barres croissantes (S1 → S6)
-            val lvl = when (s.modeName) { "S1" -> 1; "S3" -> 3; "S5" -> 5; "S6" -> 6; else -> 3 }
+            // niveau Drivelogic : barres croissantes (D1 → D5, S1 → S6)
+            val lvl = s.modeName.drop(1).toIntOrNull() ?: 3
             for (k in 0 until 6) {
                 val h = 0.025f + k * 0.012f
                 rr(rect(1.4f + k * 0.022f, 0.71f - h, 0.015f, h), 0.002f, if (k < lvl) cc else withA(lcd, 0.12f * rt.b))
@@ -143,7 +143,7 @@ fun bmw330dE46(spec: VehicleSpec): Design = Design(2.55f).apply {
     lampRow(0.24f, 1.1f, 0.09f, 0.045f, Triple(Icons.K.TURN_L, GREENW, L_NONE), Triple(Icons.K.HIGHBEAM, BLUEW, L_NONE), Triple(Icons.K.BRAKE, REDW, L_BRAKE),
         Triple(Icons.K.TURN_R, GREENW, L_NONE))
     lampRow(0.4f, 1.1f, 0.09f, 0.045f, Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.GLOW, AMBER, L_GLOW), Triple(Icons.K.ENGINE, AMBER, L_ENGINE))
-    lampRow(0.56f, 1.15f, 0.12f, 0.045f, Triple(Icons.K.ABS, AMBER, L_NONE), Triple(Icons.K.AIRBAG, REDW, L_NONE), Triple(Icons.K.ESP, AMBER, L_NONE))
+    lampRow(0.56f, 1.15f, 0.12f, 0.045f, Triple(Icons.K.ABS, AMBER, L_NONE), Triple(Icons.K.AIRBAG, REDW, L_NONE), Triple(Icons.K.ESP, AMBER, L_ESP))
     startup = Startup(lampTest = 3f, lightFade = 0.3f, gaugeTau = 0.8f)
 }
 
@@ -212,7 +212,7 @@ fun mercedesC63(spec: VehicleSpec): Design = Design(2.9f).apply {
     }
     lamp(Icons.K.TURN_L, 1.1f, 0.88f, 0.04f, GREENW, on = L_NONE); lamp(Icons.K.TURN_R, 1.8f, 0.88f, 0.04f, GREENW, on = L_NONE)
     lampRow(0.84f, 0.47f, 0.08f, 0.04f, Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.ABS, AMBER, L_NONE))
-    lampRow(0.84f, 2.13f, 0.08f, 0.04f, Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.ESP, AMBER, L_NONE))
+    lampRow(0.84f, 2.13f, 0.08f, 0.04f, Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.ESP, AMBER, L_ESP))
     startup = Startup(lampTest = 2.5f, lightFade = 0.6f, sweep = 0f, home = 4f, gaugeTau = 0.7f)
 }
 
@@ -371,7 +371,7 @@ fun porsche992(spec: VehicleSpec, gt3: Boolean): Design = Design(3.3f).apply {
         }
     }
     lamp(Icons.K.TURN_L, 1.27f, 0.1f, 0.035f, GREENW, on = L_NONE); lamp(Icons.K.TURN_R, 2.03f, 0.1f, 0.035f, GREENW, on = L_NONE)
-    lampRow(0.92f, 1.4f, 0.085f, 0.035f, Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.ESP, AMBER, L_NONE))
+    lampRow(0.92f, 1.4f, 0.085f, 0.035f, Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.ESP, AMBER, L_ESP))
     startup = Startup(lampTest = 2.5f, lightFade = 0.8f, sweep = 1.9f, sweepDelay = 0.35f, gaugeTau = 0.6f)
 }
 
@@ -535,7 +535,7 @@ fun bugattiChiron(spec: VehicleSpec): Design = Design(3.0f).apply {
             text("${s.outsideTemp}.0°C", 2.78f, 0.88f, 0.035f, withA(white, a), Fonts.din, android.graphics.Paint.Align.RIGHT)
         }
     }
-    lampRow(0.12f, 1.2f, 0.6f, 0.04f, Triple(Icons.K.HIGHBEAM, BLUEW, L_NONE), Triple(Icons.K.ESP, AMBER, L_NONE))
+    lampRow(0.12f, 1.2f, 0.6f, 0.04f, Triple(Icons.K.HIGHBEAM, BLUEW, L_NONE), Triple(Icons.K.ESP, AMBER, L_ESP))
     startup = Startup(lampTest = 2f, lightFade = 1.0f, gaugeTau = 0.6f)
 }
 
@@ -621,6 +621,6 @@ fun audiRs3(spec: VehicleSpec): Design = Design(2.9f).apply {
     }
     lampRow(0.12f, 1.1f, 0.7f, 0.035f, Triple(Icons.K.TURN_L, GREENW, L_NONE), Triple(Icons.K.TURN_R, GREENW, L_NONE))
     lampRow(0.9f, 1.25f, 0.1f, 0.035f, Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL),
-        Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.ESP, AMBER, L_NONE))
+        Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.ESP, AMBER, L_ESP))
     startup = Startup(lampTest = 2.5f, lightFade = 1.2f, gaugeTau = 0.4f)
 }

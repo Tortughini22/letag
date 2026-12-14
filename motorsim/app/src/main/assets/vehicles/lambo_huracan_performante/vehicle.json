@@ -102,7 +102,75 @@
       45
     ],
     "clutchTorque": 1100,
-    "selector": "lambo_huracan"
+    "selector": "lambo_huracan",
+    "driveModes": {
+      "base": {
+        "tc": 5
+      },
+      "axes": [
+        {
+          "id": "anima",
+          "name": "ANIMA",
+          "control": "main",
+          "default": 0,
+          "options": [
+            {
+              "name": "STRADA",
+              "info": "boîte en automatique, passages doux, contrôles au plus tôt",
+              "shiftMs": 190,
+              "aggr": 0.1,
+              "kick": 0.25,
+              "tc": 5,
+              "throttleExp": 1.15,
+              "manual": "auto",
+              "cutMs": 110,
+              "autoUpAtLimiter": true
+            },
+            {
+              "name": "SPORT",
+              "info": "passages plus rapides, patinage et glissement du train arrière tolérés",
+              "aggr": 0.7,
+              "kick": 0.7,
+              "tc": 20,
+              "holdOnLift": true,
+              "shiftMs": 120,
+              "cutMs": 75,
+              "autoUpAtLimiter": true
+            },
+            {
+              "name": "CORSA",
+              "info": "manuel imposé, passages les plus rapides et les plus secs, launch control",
+              "aggr": 1.0,
+              "kick": 1.0,
+              "tc": 10,
+              "manual": "force",
+              "autoUpAtLimiter": false,
+              "holdOnLift": true,
+              "launch": true,
+              "shiftMs": 65,
+              "cutMs": 45
+            }
+          ]
+        },
+        {
+          "id": "esc",
+          "name": "ESC",
+          "control": "button",
+          "options": [
+            {
+              "name": "ESC ON"
+            },
+            {
+              "name": "ESC OFF",
+              "info": "contrôle de stabilité et antipatinage désactivés",
+              "tc": 0,
+              "escOff": true,
+              "long": true
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 1560,
@@ -173,10 +241,7 @@
     "shifter": {
       "style": "paddles_lambo",
       "launchRpm": 4300,
-      "upLo": 2600,
-      "forceManualModes": [
-        2
-      ]
+      "upLo": 2600
     },
     "ignition": "flap",
     "handbrake": "epb"

@@ -39,6 +39,12 @@ class ClusterState {
     var manual = false
     var mode = 0
     var modeName = ""
+    /** Positions des autres commandes de mode (« P500 · MDM »). */
+    var modeSummary = ""
+    var tcActive = false
+    var escOff = false
+    /** 0 = rien, 1 = launch control armé, 2 = départ. */
+    var launch = 0
     var running = false
     var ignition = false
     var cranking = false

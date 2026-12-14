@@ -79,7 +79,10 @@ class ScreenshotTest {
     }
 
     private fun shootRunning(idMode: String) {
-        val id = idMode.substringBefore(":"); val modeN = idMode.substringAfter(":", "0").toInt()
+        // format : id[:nombre d'appuis MODE[:axe+axe…]] (ex. bmw_m5_e60:0:power+dsc)
+        val parts = idMode.split(":")
+        val id = parts[0]; val modeN = parts.getOrNull(1)?.toInt() ?: 0
+        val extra = parts.getOrNull(2)?.split("+")?.filter { it.isNotBlank() } ?: emptyList()
         org.robolectric.shadows.ShadowChoreographer.setPaused(true)
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         val ctl = Robolectric.buildActivity(SimActivity::class.java, Intent().putExtra("vehicle", id)).setup()
@@ -93,10 +96,11 @@ class ScreenshotTest {
         sim.inputs.starter = false
         repeat(100) { sim.advance(0.01f) }
         repeat(modeN) { sim.send(Cmd.NextMode) }
+        for (ax in extra) sim.send(Cmd.Axis(sim.box.modes.axes.indexOfFirst { it.id == ax }, 1))
         sim.inputs.throttle = 0.6f
         repeat(40) { sim.advance(0.01f) }
         frames(1.5f)
-        save(a.window.decorView, "cat_${id}_m$modeN")
+        save(a.window.decorView, "cat_${id}_m$modeN" + if (extra.isEmpty()) "" else "_" + extra.joinToString("_"))
         ctl.pause().stop().destroy()
     }
 

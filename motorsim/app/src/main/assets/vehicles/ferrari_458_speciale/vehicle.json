@@ -71,7 +71,70 @@
       45,
       40
     ],
-    "clutchTorque": 1000
+    "clutchTorque": 1000,
+    "driveModes": {
+      "base": {
+        "tc": 8
+      },
+      "axes": [
+        {
+          "id": "manettino",
+          "name": "MANETTINO",
+          "control": "main",
+          "default": 0,
+          "options": [
+            {
+              "name": "SPORT",
+              "info": "F1-Trac et ESC en réglage sport ; en manuel, passage auto au rupteur",
+              "shiftMs": 120,
+              "cutMs": 70,
+              "aggr": 0.5,
+              "kick": 0.45,
+              "tc": 8
+            },
+            {
+              "name": "RACE",
+              "info": "moteur et boîte plus vifs, glissement toléré, launch control ; en manuel le moteur reste au rupteur",
+              "shiftMs": 70,
+              "cutMs": 45,
+              "aggr": 0.85,
+              "kick": 0.75,
+              "tc": 14,
+              "throttleExp": 0.9,
+              "autoUpAtLimiter": false,
+              "launch": true,
+              "launchManual": true,
+              "holdOnLift": true
+            },
+            {
+              "name": "CT OFF",
+              "info": "antipatinage F1-Trac coupé, ESC encore actif",
+              "shiftMs": 60,
+              "cutMs": 40,
+              "aggr": 1.0,
+              "kick": 0.85,
+              "tc": 0,
+              "throttleExp": 0.9,
+              "autoUpAtLimiter": false,
+              "holdOnLift": true
+            },
+            {
+              "name": "ESC OFF",
+              "info": "tous les contrôles coupés",
+              "shiftMs": 60,
+              "cutMs": 40,
+              "aggr": 1.0,
+              "kick": 0.85,
+              "tc": 0,
+              "escOff": true,
+              "throttleExp": 0.9,
+              "autoUpAtLimiter": false,
+              "holdOnLift": true
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 1470,
@@ -135,15 +198,13 @@
       "style": "paddles_generic",
       "launchRpm": 4000,
       "upLo": 3000,
-      "forceManualModes": [
-        1,
-        2
-      ]
+      "autoAtStart": true
     },
     "ignition": "button",
     "handbrake": "epb"
   },
-  "photo": "photo.jpg", "photoCredit": "MotorBlog — CC BY 2.0 — Wikimedia Commons",
+  "photo": "photo.jpg",
+  "photoCredit": "MotorBlog — CC BY 2.0 — Wikimedia Commons",
   "sources": [
     "Ferrari (fiche 458 Speciale)",
     "Rapports : valeurs de la boîte 7DCL750 publiées par la presse (à vérifier)",

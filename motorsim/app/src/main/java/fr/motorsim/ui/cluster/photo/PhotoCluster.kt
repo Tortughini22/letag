@@ -153,7 +153,8 @@ class PhotoCluster(spec: VehicleSpec, private val d: Design) : ClusterRenderer(s
         rt.dim += (dimT - rt.dim) * min(1f, dt / (if (s.cranking) 0.07f else 0.25f))
         rt.b = rt.bRaw * rt.dim
         rt.lampTest = s.ignition && rt.ignT < d.startup.lampTest
-        if (s.mode != rt.mode) { if (rt.mode >= 0) rt.modeAge = 0f; rt.mode = s.mode } else rt.modeAge += dt
+        val mk = s.mode * 7919 + s.modeSummary.hashCode() and 0x7FFFFFFF
+        if (mk != rt.mode) { if (rt.mode >= 0) rt.modeAge = 0f; rt.mode = mk } else rt.modeAge += dt
         if (s.gear != lastGear) { lastGear = s.gear; rt.gearAge = 0f } else rt.gearAge += dt
         rt.limiterBlink = s.limiter && ((rt.t * 8f).toInt() % 2 == 0)
         oilT += ((if (s.running) s.coolant * 1.03f + s.throttle * 6f else s.coolant) - oilT) * min(1f, dt / 25f)

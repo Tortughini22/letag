@@ -178,9 +178,10 @@ fun ferrariV12V8(spec: VehicleSpec, f812: Boolean): Design = Design(3.1f).apply 
             val modes = spec.trans.modes
             for ((i, m) in modes.withIndex()) {
                 val on = i == s.mode
-                val y = 0.28f + i * 0.1f
-                rr(rect(0.3f, y - 0.035f, 0.42f, 0.07f), 0.02f, withA(if (on) (if (f812) redc else yellow) else col(0xFF1E1F22), a * (if (on && rt.modeAge < 1.5f && blink(4f)) 0.6f else 1f)))
-                text(m, 0.51f, y, 0.038f, withA(if (on) (if (f812) white else blk) else col(0xFF9A9A9E), a), Fonts.dinCondBold)
+                val step = minOf(0.1f, 0.34f / maxOf(1, modes.size - 1))
+                val y = 0.28f + i * step
+                rr(rect(0.3f, y - step * 0.36f, 0.42f, step * 0.72f), 0.02f, withA(if (on) (if (f812) redc else yellow) else col(0xFF1E1F22), a * (if (on && rt.modeAge < 1.5f && blink(4f)) 0.6f else 1f)))
+                text(m, 0.51f, y, minOf(0.038f, step * 0.42f), withA(if (on) (if (f812) white else blk) else col(0xFF9A9A9E), a), Fonts.dinCondBold)
             }
             icon(Icons.K.COOLANT, 0.3f, 0.7f, 0.04f, wc, false); text("${s.coolant.toInt()}°", 0.37f, 0.7f, 0.035f, wc, Fonts.dinCond, android.graphics.Paint.Align.LEFT)
             icon(Icons.K.OIL, 0.56f, 0.7f, 0.04f, wc, false); text("${(rt.vals["oilT"] ?: 20f).toInt()}°", 0.63f, 0.7f, 0.035f, wc, Fonts.dinCond, android.graphics.Paint.Align.LEFT)
@@ -201,7 +202,7 @@ fun ferrariV12V8(spec: VehicleSpec, f812: Boolean): Design = Design(3.1f).apply 
         }
     }
     lampRow(0.1f, 1.22f, 0.66f, 0.035f, Triple(Icons.K.TURN_L, GREENW, L_NONE), Triple(Icons.K.TURN_R, GREENW, L_NONE))
-    lampRow(0.92f, 1.37f, 0.09f, 0.035f, Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.BRAKE, REDW, L_BRAKE))
+    lampRow(0.92f, 1.37f, 0.09f, 0.035f, Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL), Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.ESP, AMBER, L_ESP))
     startup = Startup(lampTest = 2.5f, lightFade = 0.6f, gaugeTau = 0.5f, milAfterStart = if (f812) 0f else 25f)
 }
 

@@ -103,6 +103,8 @@ val L_BATT: (ClusterState, Rt) -> Boolean = { s, _ -> s.battWarn || !s.running |
 val L_ENGINE: (ClusterState, Rt) -> Boolean = { s, r -> !s.running && r.ignT < 6f }
 val L_GLOW: (ClusterState, Rt) -> Boolean = { s, _ -> s.glow }
 val L_NONE: (ClusterState, Rt) -> Boolean = { _, _ -> false }
+/** Témoin ESP/ASR : clignote pendant une intervention de l'antipatinage, fixe quand il est désactivé. */
+val L_ESP: (ClusterState, Rt) -> Boolean = { s, r -> s.running && (s.escOff || (s.tcActive && (r.t * 4f) % 1f < 0.5f)) || !s.running && r.ignT < 3f }
 val L_PARK: (ClusterState, Rt) -> Boolean = { s, _ -> s.parkLock }
 val L_REV: (ClusterState, Rt) -> Boolean = { s, _ -> s.limiter || s.upHint }
 

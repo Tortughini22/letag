@@ -60,7 +60,85 @@
     "reversePos": "left-up",
     "reverseLockout": "lift",
     "bitePoint": 0.35,
-    "biteWidth": 0.25
+    "biteWidth": 0.25,
+    "driveModes": {
+      "base": {
+        "tc": 6,
+        "launchRpm": 3000
+      },
+      "axes": [
+        {
+          "id": "drive",
+          "name": "MODE",
+          "control": "main",
+          "default": 0,
+          "options": [
+            {
+              "name": "NORMAL",
+              "info": "réglage routier",
+              "tc": 6
+            },
+            {
+              "name": "SPORT+",
+              "info": "accélérateur plus incisif, échappement ouvert",
+              "tc": 10,
+              "throttleExp": 0.85,
+              "exhaust": 0.7
+            },
+            {
+              "name": "TRACK",
+              "info": "contrôles relâchés, launch control",
+              "tc": 18,
+              "throttleExp": 0.8,
+              "exhaust": 1.0,
+              "launch": true
+            },
+            {
+              "name": "DRAG STRIP",
+              "info": "départs arrêtés : launch control, antipatinage optimisé",
+              "tc": 10,
+              "throttleExp": 0.8,
+              "exhaust": 1.0,
+              "launch": true
+            },
+            {
+              "name": "SNOW/WET",
+              "info": "accélérateur très adouci, antipatinage au plus tôt",
+              "tc": 3,
+              "throttleExp": 1.45,
+              "exhaust": 0.0
+            }
+          ]
+        },
+        {
+          "id": "exhaust",
+          "name": "ÉCHAPPEMENT",
+          "control": "button",
+          "default": 1,
+          "options": [
+            {
+              "name": "QUIET",
+              "info": "valves fermées",
+              "exhaust": 0.0
+            },
+            {
+              "name": "NORMAL",
+              "info": "valves pilotées"
+            },
+            {
+              "name": "SPORT",
+              "info": "valves ouvertes plus tôt",
+              "exhaust": 0.7
+            },
+            {
+              "name": "TRACK",
+              "info": "valves grandes ouvertes",
+              "exhaust": 1.0
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 1795,
@@ -122,7 +200,8 @@
     "ignition": "button",
     "handbrake": "lever"
   },
-  "photo": "photo.jpg", "photoCredit": "Vauxford — CC BY-SA 4.0 — Wikimedia Commons",
+  "photo": "photo.jpg",
+  "photoCredit": "Vauxford — CC BY-SA 4.0 — Wikimedia Commons",
   "sources": [
     "Ford (fiche Mustang GT 2018 Europe)",
     "Ordre d'allumage Coyote 1-5-4-8-6-3-7-2 ; rapports MT82",

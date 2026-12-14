@@ -11,8 +11,8 @@ android {
         applicationId = "fr.motorsim"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
     }
 
     buildTypes {
@@ -28,7 +28,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     androidResources { noCompress += listOf("wav", "json") }
-    testOptions { unitTests.isIncludeAndroidResources = true; unitTests.all { it.maxHeapSize = "2g"; it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"); listOf("motorsim.shots", "motorsim.vw", "motorsim.flapframes").forEach { k -> System.getProperty(k)?.let { v -> it.systemProperty(k, v) } }; it.testLogging { showStandardStreams = true } } }
+    testOptions { unitTests.isIncludeAndroidResources = true; unitTests.all { it.maxHeapSize = "2g"; it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"); listOf("motorsim.shots", "motorsim.vw", "motorsim.flapframes", "motorsim.trace").forEach { k -> System.getProperty(k)?.let { v -> it.systemProperty(k, v) } }; it.testLogging { showStandardStreams = true } } }
 }
 
 dependencies {

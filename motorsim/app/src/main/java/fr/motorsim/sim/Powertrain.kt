@@ -58,6 +58,16 @@ class Powertrain(val v: VehicleSpec) {
     var throttleOverride = -1f  // coup de gaz automatique au rétrogradage
     var tcActive = false        // convertisseur hydraulique actif (boîte auto)
     var lockup = false
+    /** Profil du mode actif (cartographie de pédale, puissance, antipatinage, vitesse maxi). */
+    var mode: fr.motorsim.model.DriveProfile = fr.motorsim.model.DriveProfile(tcSlip = 0f, autoUpAtLimiter = false)
+    /** Limiteur de régime temporaire (launch control, protection frein + gaz), 0 = aucun. */
+    var revCap = 0f
+
+    // --- antipatinage ---
+    /** Glissement des roues motrices (0..1) quand l'adhérence est la limite. */
+    var wheelSlip = 0f
+    var tcCut = 0f
+    val tcIntervening: Boolean get() = tcCut > 0.04f
 
     // --- sorties ---
     var combustion = 0f         // N·m de combustion
@@ -95,13 +105,27 @@ class Powertrain(val v: VehicleSpec) {
         return fr + pump + coldDrag
     }
 
+    private var spinNow = 0f
+
+    /**
+     * Pneu : au-delà du pic d'adhérence (≈ 8–10 % de glissement), le coefficient décroît progressivement vers sa valeur
+     * de glissement pur (≈ 80 % du pic, roues qui patinent franchement). C'est ce qui rend l'antipatinage utile : tenir le glissement près du pic donne plus de motricité.
+     */
+    private fun gripFactor(): Float {
+        val x = ((wheelSlip - 0.12f) / 0.6f).coerceIn(0f, 1f)
+        return 1f - 0.2f * x * x * (3f - 2f * x)
+    }
+
     private val starterTorque: Float by lazy { lossTorque(e.starterRpm, 0f) * 1.35f / 0.25f }
 
     fun step(dt: Float, inp: SimInputs, canCrank: Boolean) {
         val rpm0 = rpm
 
         // ---------- accélérateur ----------
-        var ped = inp.throttle.coerceIn(0f, 1f)
+        // cartographie de pédale du mode (WET / P400 progressives, SPORT+ incisive)
+        var ped = inp.throttle.coerceIn(0f, 1f).let { if (mode.throttleExp != 1f && it > 0f) it.pow(mode.throttleExp) else it }
+        // limiteur de régime temporaire : launch control (régime de départ), protection d'embrayage
+        if (revCap > 0f) ped *= ((revCap - rpm0) / 250f).coerceIn(0f, 1f)
         if (throttleOverride >= 0f) ped = max(ped, throttleOverride)
         throttleAct += (ped - throttleAct) * min(1f, dt / e.throttleLag)
 
@@ -134,8 +158,11 @@ class Powertrain(val v: VehicleSpec) {
         // de quoi vaincre les frottements internes, si bien qu'à pleine charge le couple net = courbe.
         val fric = lossTorque(rpm0, 1f)
         // limiteur de vitesse électronique (250 km/h des allemandes, 180 km/h des japonaises JDM…)
-        val vmaxCut = if (ch.speedLimiterKmh > 0f) ((speed * 3.6f - ch.speedLimiterKmh + 2f) / 4f).coerceIn(0f, 1f) else 0f
-        combustion = if (running && !fuelCut) thr.pow(1.1f) * (full * boostFac + fric) * (1f - torqueCut) * (1f - vmaxCut) else 0f
+        val vLim = if (mode.vmaxKmh > 0f) mode.vmaxKmh else ch.speedLimiterKmh
+        val vmaxCut = if (vLim > 0f) ((speed * 3.6f - vLim + 2f) / 4f).coerceIn(0f, 1f) else 0f
+        combustion = if (running && !fuelCut) thr.pow(1.1f) * (full * boostFac + fric) * (1f - torqueCut) * (1f - vmaxCut) * (1f - tcCut) else 0f
+        // puissance plafonnée par le mode (BMW M5 : P400 à chaque démarrage)
+        if (mode.powerCapHp > 0f && omega > 50f) combustion = min(combustion, mode.powerCapHp * 745.7f / omega + fric)
         load = if (full > 1f) (combustion / (full + fric)).coerceIn(0f, 1f) else 0f
 
         // ---------- démarreur ----------
@@ -180,8 +207,9 @@ class Powertrain(val v: VehicleSpec) {
             if (omega < 0f) omega = 0f
             // couple aux roues limité par l'adhérence (au-delà : patinage, énergie dissipée)
             val tw = gr * tp * (if (tp > 0) trq else 1f)
-            val twMax = ch.mu * ch.massKg * G * (ch.driveLoad + loadTransfer()).coerceIn(0.3f, 1f) * ch.tyreRadius
+            val twMax = ch.mu * gripFactor() * ch.massKg * G * (ch.driveLoad + loadTransfer()).coerceIn(0.3f, 1f) * ch.tyreRadius
             ww += tw.coerceIn(-twMax, twMax) / iv * dt
+            spinNow = if (tw > twMax) ((tw - twMax) / twMax * 0.25f).coerceIn(0f, 1f) else 0f
             clutchTorque = tp
             slipRpm = (omega - wt) / RPM2RAD
             locked = false
@@ -192,7 +220,7 @@ class Powertrain(val v: VehicleSpec) {
         val brakeT = (inp.brake.coerceIn(0f, 1f).pow(1.2f) * ch.brakeDecel * ch.massKg * G +
                 (if (inp.handbrake) 0.32f * ch.massKg * G else 0f)) * r
         val brakeCap = if (parkLock && abs(speed) < 1.2f) 1e7f else brakeT
-        val tractionT = ch.mu * ch.massKg * G * (ch.driveLoad + loadTransfer()).coerceIn(0.3f, 1f) * r
+        val tractionT = ch.mu * gripFactor() * ch.massKg * G * (ch.driveLoad + loadTransfer()).coerceIn(0.3f, 1f) * r
         val useClutch = gr != 0f && (!tcActive || lockup)
         val capC = if (useClutch) min(clutchCap, tractionT / abs(gr)) else 0f
         var jc = 0f; var jb = 0f
@@ -216,11 +244,24 @@ class Powertrain(val v: VehicleSpec) {
             clutchTorque = jc / dt
             locked = capC > 0f && abs(jc) < capC * dt * 0.995f
             slipRpm = (omega - gr * ww) / RPM2RAD
-        } else if (!tcActive || gr == 0f) {
+            // l'adhérence (et non l'embrayage) limite : le glissement est celui des roues motrices
+            val tractionLimited = clutchCap > tractionT / abs(gr) * 1.001f
+            spinNow = if (tractionLimited && !locked && slipRpm > 0f) (slipRpm * RPM2RAD / max(omega, 1f)).coerceIn(0f, 1f) else 0f
+        } else if (!tcActive) spinNow = 0f else if (!tcActive || gr == 0f) {
             clutchTorque = 0f; locked = false; slipRpm = 0f
         }
         if (omega < 0f) omega = 0f
         omega = min(omega, e.limiterRpm * 1.45f * RPM2RAD)
+
+        // ---------- antipatinage (ASR / F1-Trac / PTM…) ----------
+        wheelSlip = spinNow
+        val allow = mode.tcSlip
+        // régulation intégrale : la coupure monte tant que le glissement dépasse la consigne du mode et se relâche
+        // dès qu'il repasse dessous (≈0,2 s pour rendre tout le couple), ce qui tient les roues près du pic d'adhérence
+        tcCut = if (allow > 0f && running && gear != 0) {
+            val err = wheelSlip - allow
+            (tcCut + dt * (if (err > 0f) 1.5f + 18f * err else -5f)).coerceIn(0f, 0.85f)
+        } else max(0f, tcCut - dt * 5f)
 
         val newSpeed = ww * r
         val a = (newSpeed - speed) / dt

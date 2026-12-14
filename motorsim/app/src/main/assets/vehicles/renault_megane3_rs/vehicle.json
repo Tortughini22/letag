@@ -68,7 +68,39 @@
     "reversePos": "left-up",
     "reverseLockout": "lift",
     "bitePoint": 0.36,
-    "biteWidth": 0.25
+    "biteWidth": 0.25,
+    "driveModes": {
+      "base": {
+        "tc": 6
+      },
+      "axes": [
+        {
+          "id": "esp",
+          "name": "ESP",
+          "control": "button",
+          "default": 0,
+          "options": [
+            {
+              "name": "ESP ON",
+              "info": "ESP et ASR actifs"
+            },
+            {
+              "name": "SPORT",
+              "info": "ESP/ASR au seuil plus tardif, pédale d'accélérateur plus incisive (appui court)",
+              "tc": 15,
+              "throttleExp": 0.85
+            },
+            {
+              "name": "ESP OFF",
+              "info": "ESP et ASR désactivés (appui long)",
+              "tc": 0,
+              "escOff": true,
+              "long": true
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 1462,

@@ -115,6 +115,8 @@ fun megane3Rs(spec: VehicleSpec): Design = Design(2.8f).apply {
             rr(rect(1.97f, 0.465f, 0.36f, 0.17f), 0.01f, withA(col(0xFF2A4A8A), a * 0.55f))
             text(km(s.odometer, 5) + " km", 2.15f, 0.52f, 0.045f, withA(white, a), Fonts.din)
             text(String.format("%.1f km", s.trip % 1000.0), 2.15f, 0.585f, 0.04f, withA(white, a), Fonts.din)
+            // mode du bouton ESP (RS Dynamic Management)
+            if (s.modeSummary.isNotEmpty() && (rt.modeAge < 3f || s.modeSummary != "ESP ON")) text(s.modeSummary, 2.15f, 0.625f, 0.03f, withA(if (s.modeSummary == "ESP ON") white else col(0xFFFFB020), a), Fonts.din)
         }
     }
     dynExtra = {
@@ -125,7 +127,7 @@ fun megane3Rs(spec: VehicleSpec): Design = Design(2.8f).apply {
         }
     }
     lampRow(0.92f, 1.13f, 0.09f, 0.035f, Triple(Icons.K.TURN_L, GREENW, L_NONE), Triple(Icons.K.BATTERY, REDW, L_BATT), Triple(Icons.K.OIL, REDW, L_OIL),
-        Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.TURN_R, GREENW, L_NONE))
+        Triple(Icons.K.ENGINE, AMBER, L_ENGINE), Triple(Icons.K.BRAKE, REDW, L_BRAKE), Triple(Icons.K.ESP, AMBER, L_ESP), Triple(Icons.K.TURN_R, GREENW, L_NONE))
     startup = Startup(lampTest = 3f, lightFade = 0.3f, gaugeTau = 0.8f)
 }
 

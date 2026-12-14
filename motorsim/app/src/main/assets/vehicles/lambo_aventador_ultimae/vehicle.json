@@ -105,7 +105,125 @@
       70
     ],
     "clutchTorque": 1300,
-    "selector": "lambo_aventador"
+    "selector": "lambo_aventador",
+    "driveModes": {
+      "base": {
+        "tc": 5
+      },
+      "axes": [
+        {
+          "id": "anima",
+          "name": "ANIMA",
+          "control": "main",
+          "default": 0,
+          "options": [
+            {
+              "name": "STRADA",
+              "info": "boîte en automatique, passages doux, contrôles au plus tôt",
+              "shiftMs": 320,
+              "aggr": 0.1,
+              "kick": 0.25,
+              "tc": 5,
+              "throttleExp": 1.15,
+              "manual": "auto",
+              "cutMs": 120
+            },
+            {
+              "name": "SPORT",
+              "info": "passages plus rapides, patinage et glissement du train arrière tolérés",
+              "aggr": 0.7,
+              "kick": 0.7,
+              "tc": 20,
+              "holdOnLift": true,
+              "shiftMs": 150,
+              "cutMs": 80
+            },
+            {
+              "name": "CORSA",
+              "info": "manuel imposé, passages les plus rapides et les plus secs, launch control",
+              "aggr": 1.0,
+              "kick": 1.0,
+              "tc": 10,
+              "manual": "force",
+              "autoUpAtLimiter": false,
+              "holdOnLift": true,
+              "launch": true,
+              "shiftMs": 50,
+              "cutMs": 50
+            },
+            {
+              "name": "EGO",
+              "info": "personnalisé : réglez la boîte avec EGO"
+            }
+          ]
+        },
+        {
+          "id": "ego",
+          "name": "EGO",
+          "control": "button",
+          "default": 1,
+          "visibleIf": {
+            "axis": "anima",
+            "in": [
+              3
+            ]
+          },
+          "options": [
+            {
+              "name": "STRADA",
+              "info": "EGO · boîte en automatique, passages doux, contrôles au plus tôt",
+              "shiftMs": 320,
+              "aggr": 0.1,
+              "kick": 0.25,
+              "tc": 5,
+              "throttleExp": 1.15,
+              "manual": "auto",
+              "cutMs": 120
+            },
+            {
+              "name": "SPORT",
+              "info": "EGO · passages plus rapides, patinage et glissement du train arrière tolérés",
+              "aggr": 0.7,
+              "kick": 0.7,
+              "tc": 20,
+              "holdOnLift": true,
+              "shiftMs": 150,
+              "cutMs": 80
+            },
+            {
+              "name": "CORSA",
+              "info": "EGO · manuel imposé, passages les plus rapides et les plus secs, launch control",
+              "aggr": 1.0,
+              "kick": 1.0,
+              "tc": 10,
+              "manual": "force",
+              "autoUpAtLimiter": false,
+              "holdOnLift": true,
+              "launch": true,
+              "shiftMs": 50,
+              "cutMs": 50
+            }
+          ]
+        },
+        {
+          "id": "esc",
+          "name": "ESC",
+          "control": "button",
+          "options": [
+            {
+              "name": "ESC ON"
+            },
+            {
+              "name": "ESC OFF",
+              "info": "contrôle de stabilité et antipatinage désactivés",
+              "tc": 0,
+              "escOff": true,
+              "long": true
+            }
+          ]
+        }
+      ]
+    }
   },
   "chassis": {
     "massKg": 1700,
@@ -165,9 +283,7 @@
       "style": "paddles_lambo",
       "launchRpm": 4200,
       "upLo": 2700,
-      "forceManualModes": [
-        2
-      ]
+      "autoAtStart": false
     },
     "ignition": "flap",
     "handbrake": "epb"
