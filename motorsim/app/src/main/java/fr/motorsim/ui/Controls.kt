@@ -516,10 +516,10 @@ class IgnitionView(ctx: Context, private val spec: VehicleSpec, private val list
             p.color = 0xFF3A3A3E.toInt(); for (k in -2..2) c.drawRect(ex + k * R * 0.12f - R * 0.02f, ey - R * 0.1f, ex + k * R * 0.12f + R * 0.02f, ey + R * 0.1f, p)
         }
         p.shader = RadialGradient(cx - R * 0.05f, cy - R * 0.05f, R * 0.2f, 0xFFE0E2E6.toInt(), 0xFF303236.toInt(), Shader.TileMode.CLAMP); c.drawCircle(cx, cy, R * 0.14f, p); p.shader = null
-        tp.typeface = fr.motorsim.ui.cluster.Fonts.dinCond; tp.textSize = W * 0.075f
+        tp.typeface = fr.motorsim.ui.cluster.Fonts.dinCond; tp.textSize = W * 0.068f
         val running = listener.isRunning()
         tp.color = if (running) 0xFFE8E8E8.toInt() else 0xFF9A9CA2.toInt()
-        c.drawText(if (running) "Moteur tournant : appui = décompresseur" else "Maintenir pour pédaler", cx, H * 0.93f, tp)
+        c.drawText(if (running) "Appui : décompresseur" else "Maintenir pour pédaler", cx, H * 0.93f, tp)
     }
 }
 
