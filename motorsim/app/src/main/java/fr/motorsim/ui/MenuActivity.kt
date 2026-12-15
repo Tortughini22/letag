@@ -171,6 +171,15 @@ class MenuActivity : Activity() {
         val ok = st == "chargé"
         return text("Combiné CORSA du mod BeamNG : $st · importer…", if (ok) 8.5f else 10f, if (ok) 0xFF9A9CA2.toInt() else 0xFFFFB21A.toInt(), Fonts.dinCond).apply {
             gravity = Gravity.CENTER; setPadding(0, (2 * dp).toInt(), 0, (2 * dp).toInt())
+            // chargement en arrière-plan : le lien se met à jour seul une fois l'état connu
+            fun refresh(): Unit = run {
+                val now = fr.motorsim.ui.cluster.HuracanPack.status
+                if (now == "chargement…") { postDelayed({ refresh() }, 500); return@run }
+                val loaded = now == "chargé"
+                text = "Combiné CORSA du mod BeamNG : $now · importer…"
+                textSize = if (loaded) 8.5f else 10f; setTextColor(if (loaded) 0xFF9A9CA2.toInt() else 0xFFFFB21A.toInt())
+            }
+            if (st == "chargement…") postDelayed({ refresh() }, 500)
             setOnClickListener {
                 val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                 try { @Suppress("DEPRECATION") startActivityForResult(i, REQ_HURACAN) } catch (e: Exception) { android.util.Log.w("MotorSim", "sélecteur indisponible", e) }
