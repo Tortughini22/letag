@@ -43,7 +43,8 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
         val H = r.height(); val W = r.width()
         val lit = power.update(s.ignition, dt)
         fade.update(s.mode.coerceIn(0, 2), dt)
-        phase += dt
+        phase += dt; gearT += dt; badgeT += dt
+        if (fade.to != lastMode) { if (lastMode != -1 && fade.to == 2) badgeT = 0f; lastMode = fade.to }
         // statistiques de roulage pour V MAX / V MED et g longitudinal
         if (s.running) { vmax = max(vmax, s.speed); if (s.speed > 2f) { vsum += s.speed; vn++ } }
         if (dt > 0f) gLong += ((s.speed - lastSpeed) / 3.6f / dt / 9.81f - gLong) * min(1f, dt * 4f)
@@ -513,8 +514,77 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
         Scr.text(c, "0.0", cx, cy + H * 0.12f, H * 0.032f, col, tf = Fonts.exoItalic)
     }
 
-    // ------------------------------------------------------------------ vue CORSA
+    // ------------------------------------------------------------------ vue CORSA (ressources du mod BeamNG)
+    private var beam: HuracanBeamCorsa? = null
+    private var beamFor: HuracanPack.Data? = null
+    private var shownGear = ""; private var prevGear = ""; private var gearT = 1f
+    private var lastMode = -1; private var badgeT = 9f
+
+    /**
+     * Vue CORSA à partir du maillage et des textures du mod fournis par l'utilisateur (voir [HuracanPack]) :
+     * façade, tuiles, aiguille comète, chiffres de rapport et témoins viennent de ses fichiers ; MotorSim n'ajoute
+     * que les valeurs vivantes (vitesse, odomètre, heure, autonomie, température, chrono, V MED / V MAX).
+     */
+    private fun corsaPack(c: Canvas, r: RectF, s: ClusterState, a: Float, d: HuracanPack.Data) {
+        if (beamFor !== d) { beam = HuracanBeamCorsa(d); beamFor = d }
+        val b = beam ?: return
+        p.style = Paint.Style.FILL; p.shader = null; p.color = Scr.a(0xFF030304.toInt(), a); c.drawRect(r, p)
+        b.layout(r)
+        val rpm = nR.pos * 1000f
+        val oilT = s.coolant + if (s.running) 8f else 0f
+        val oilP = if (s.running) (1.5f + s.rpm / 1000f).coerceAtMost(6.5f) else 0f
+        b.drawDial(c, rpm, a, floatArrayOf((oilT - 50f) / 120f, oilP / 10f, s.fuel, (s.coolant - 50f) / 80f))
+        b.drawShiftLights(c, rpm, a, (phase * 9f).toInt() % 2 == 0)
+        // rapport : une rangée de la texture par rapport (display.lua), apparition en 0,18 s
+        val g = when {
+            s.selector == 'P' || s.gear == "P" -> "P"
+            s.gear == "R" -> "R"; s.gear == "N" || s.gear.isEmpty() -> "N"
+            s.gear.toIntOrNull() != null -> s.gear
+            else -> "D"
+        }
+        if (g != shownGear) { prevGear = shownGear; shownGear = g; gearT = 0f }
+        val badge = badgeT < 1.6f
+        val badgeA = if (!badge) 0f else (badgeT / 0.15f).coerceIn(0f, 1f) * (1f - ((badgeT - 1.25f) / 0.35f).coerceIn(0f, 1f))
+        val ge = Kit.easeInOut((gearT / 0.18f).coerceIn(0f, 1f))
+        if (ge < 1f && prevGear.isNotEmpty()) b.drawGear(c, prevGear, a * (1f - ge) * (1f - badgeA), 1f - 0.06f * ge)
+        b.drawGear(c, g, a * ge * (1f - badgeA), 1.12f - 0.12f * ge)
+        if (badgeA > 0f) b.drawBadge(c, a * badgeA, 1.08f - 0.08f * Kit.easeInOut((badgeT / 0.3f).coerceIn(0f, 1f)))
+        // pictogrammes et témoins (contrôle des ampoules contact mis, moteur arrêté)
+        val bulb = s.ignition && !s.running
+        val early = bulb && s.ignitionTime < 4.5f
+        val blink = (phase * 3f).toInt() % 2 == 0
+        if (s.fuel < 0.12f || early) b.drawIcon(c, "fuel", a)
+        if (s.night || early) b.drawIcon(c, "headlight", a)
+        if (s.battWarn || bulb) b.drawLamp(c, "battery", "bat", a)
+        if (bulb) b.drawLamp(c, "checkengine", "eng", a)
+        if (s.handbrake) b.drawLamp(c, "parkingbrake", "ebrake", a)
+        if (s.escOff || (s.tcActive && blink) || early) b.drawLamp(c, "esc", "esc", a)
+        if (early) {
+            b.drawLamp(c, "lowpressure", "tire", a); b.drawLamp(c, "highbeam", "fbeam", a)
+            b.drawLamp(c, "signal_L", "turn", a); b.drawLamp(c, "signal_R", "turn", a, mirror = true)
+        }
+        // valeurs vivantes, aux emplacements laissés libres par la texture
+        val u = b.scale() / 4000f
+        val ink = Scr.a(0xFF17181C.toInt(), a); val white = Scr.a(0xFFF2F3F5.toInt(), a)
+        Scr.text(c, "%06d".format(s.odometer.toLong()), b.rx(372f), b.ry(371f), 29f * u, ink, Paint.Align.RIGHT, tf = Fonts.exoItalic, weight = 0.03f)
+        Scr.text(c, "${(s.fuel * range).toInt()}", b.rx(494f), b.ry(372f), 26f * u, ink, Paint.Align.RIGHT, tf = Fonts.exoItalic, weight = 0.03f)
+        Scr.text(c, s.clock, b.rx(372f), b.ry(404f), 25f * u, ink, tf = Fonts.exoItalic, weight = 0.03f)
+        Scr.text(c, "%.1f".format(s.outsideTemp.toFloat()), b.rx(545f), b.ry(405f), 22f * u, ink, Paint.Align.RIGHT, tf = Fonts.exoItalic, weight = 0.03f)
+        Scr.text(c, "%03d".format(s.speed.toInt().coerceIn(0, 999)), b.rx(982f), b.ry(386f), 52f * u, ink, Paint.Align.RIGHT, tf = Fonts.exoItalic, weight = 0.04f)
+        val lap = s.runTime
+        Scr.text(c, if (s.running) "%d:%02d.%d".format((lap / 60).toInt(), (lap % 60).toInt(), ((lap * 10) % 10).toInt()) else "-:--.-", b.rx(483f), b.ry(315f), 20f * u, white, tf = Fonts.exoItalic)
+        val vmed = if (vn > 0) (vsum / vn).toInt() else 0
+        Scr.text(c, "$vmed", b.rx(851f), b.ry(320f), 17f * u, white, Paint.Align.RIGHT, tf = Fonts.exoItalic)
+        Scr.text(c, "${vmax.toInt()}", b.rx(928f), b.ry(320f), 17f * u, white, Paint.Align.RIGHT, tf = Fonts.exoItalic)
+        Scr.text(c, "%.1f".format(abs(gLong)), b.rx(660f), b.ry(336f), 16f * u, white, tf = Fonts.exoItalic)
+        if (s.manual && s.running && s.rpm > (redFrom - 0.4f) * 1000f && (phase * 8f).toInt() % 2 == 0) {
+            p.color = Scr.a(0x30FF2A14, a); c.drawRect(r, p)
+        }
+    }
+
+    // ------------------------------------------------------------------ vue CORSA dessinée (sans ressources)
     private fun corsa(c: Canvas, r: RectF, s: ClusterState, a: Float) {
+        HuracanPack.data?.let { corsaPack(c, r, s, a, it); return }
         val W = r.width(); val H = r.height()
         p.style = Paint.Style.FILL
         p.shader = LinearGradient(0f, r.top, 0f, r.bottom, intArrayOf(Scr.a(0xFF141619.toInt(), a), Scr.a(0xFF08090B.toInt(), a)), null, Shader.TileMode.CLAMP)

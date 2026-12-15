@@ -112,6 +112,41 @@ class VisualTest {
         run(0.3f); shot("7_shutdown03")
     }
 
+    /**
+     * Vue CORSA de la Huracán avec les ressources du mod BeamNG (dossier donné par -Dmotorsim.huracanDir ; ces
+     * fichiers ne sont pas dans le dépôt, le test ne fait rien sans eux). Images clés + séquence à 20 i/s.
+     */
+    @Test fun huracanBeam() {
+        val dir = System.getProperty("motorsim.huracanDir") ?: return
+        fr.motorsim.ui.cluster.Fonts.init(ctx.assets)
+        val pack = fr.motorsim.ui.cluster.HuracanPack.load(File(dir)) ?: error("ressources incomplètes dans $dir")
+        fr.motorsim.ui.cluster.HuracanPack.install(pack)
+        try {
+            val spec = VehicleRepository.byId(ctx, "lambo_huracan_performante")
+            val rnd = ClusterRenderer.create(spec)
+            val w = (System.getProperty("motorsim.vw") ?: "1400").toInt(); val h = (w / rnd.aspect).toInt()
+            val st = ClusterState().apply { odometer = 12480.4; fuel = 0.64f; coolant = 22f; clock = "21:47"; outsideTemp = 9; selector = 'N'; gear = "N"; mode = 0 }
+            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val rect = RectF(0f, 0f, w.toFloat(), h.toFloat())
+            val rec = (System.getProperty("motorsim.flapframes") ?: "").isNotBlank()
+            var fi = 0; var frameNo = 0
+            fun run(sec: Float, f: (Float) -> Unit = {}) { var t = 0f; while (t < sec) { f(t); if (st.ignition) st.ignitionTime += 1f / 60f; if (st.running) st.runTime += 1f / 60f
+                val cv = Canvas(b); cv.drawColor(0xFF050506.toInt()); rnd.draw(cv, rect, st, 1f / 60f); t += 1f / 60f
+                if (rec && frameNo++ % 3 == 0) { val sm = Bitmap.createScaledBitmap(b, w / 2 * 2 / 2, h / 2 * 2 / 2, true); FileOutputStream(File(out, "anim_hb_%03d.png".format(fi++))).use { sm.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
+            fun shot(n: String) { FileOutputStream(File(out, "hb_$n.png")).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            st.mode = 2; run(0.2f)
+            st.ignition = true; run(3.2f); shot("1_contact")
+            st.cranking = true; st.rpm = 250f; run(0.5f); st.cranking = false; st.running = true
+            run(1.2f) { t -> st.rpm = 1000f + 1400f * kotlin.math.exp(-((t - 0.35f) * (t - 0.35f)) / 0.05f) }
+            st.rpm = 1000f; st.coolant = 88f; run(1.5f); shot("2_ralenti")
+            st.selector = 'D'; st.gear = "1"; st.manual = true; run(0.5f)
+            run(2.2f) { t -> st.rpm = 1000f + 7600f * (t / 2.2f); st.speed = 60f * t / 2.2f }
+            shot("3_8600")
+            st.gear = "2"; st.rpm = 6300f; st.speed = 68f; run(0.12f); shot("4_passage"); run(1.0f) { t -> st.rpm = 6300f + 1800f * t; st.speed = 68f + 30f * t }
+            st.night = true; st.rpm = 4200f; st.speed = 96f; run(1.0f); shot("5_4200")
+            st.mode = 1; run(1.4f); st.mode = 2; run(0.5f); shot("6_badge"); run(1.6f); shot("7_apres")
+        } finally { fr.motorsim.ui.cluster.HuracanPack.install(null) }
+    }
+
     @Test fun clusters() {
         val w = (System.getProperty("motorsim.vw") ?: "1400").toInt()
         val only = System.getProperty("motorsim.shots")

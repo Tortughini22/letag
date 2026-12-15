@@ -95,6 +95,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         fr.motorsim.ui.cluster.Fonts.init(assets)
         spec = VehicleRepository.byId(this, intent.getStringExtra("vehicle") ?: "vw_golf4_tdi130")
+        if (spec.id == "lambo_huracan_performante") fr.motorsim.ui.cluster.HuracanPack.init(this)
         sim = SimCore(spec)
         audio = AudioEngine(this, sim)
         VehicleRepository.samplesManifest(this, spec)?.let { m ->

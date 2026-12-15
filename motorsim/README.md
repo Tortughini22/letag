@@ -15,7 +15,7 @@ MotorSim est une application Android hors ligne qui simule **le moteur, l'embray
 
 ## Installer
 
-- **APK prêt à installer** : `dist/MotorSim-0.11.0.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
+- **APK prêt à installer** : `dist/MotorSim-0.11.1.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
 - **Compilé par GitHub Actions** : le workflow `.github/workflows/motorsim-apk.yml` lance les tests puis produit l'APK à chaque push qui touche `motorsim/`. L'APK est dans l'onglet *Actions* → l'exécution → *Artifacts* → `motorsim-apk`.
 
 ## Compiler soi-même
@@ -97,6 +97,22 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 | Quotidien / architecture particulière | VéloSoleX 3800 | Monocylindre 49 cm³ deux-temps, refroidi par air (3800) | 1 ch / 1.9 N·m | Galet sur pneu avant, levier de débrayage (galet relevé) | Aucun (comme l'original) |
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle (voir « Ce qui est vérifié, ce qui est supposé, véhicule par véhicule »).
+
+## Version 0.11.1 : vue CORSA de la Huracán à partir des ressources BeamNG de l'utilisateur
+
+La vue CORSA de la Huracán peut désormais être rendue avec le **maillage COLLADA et les textures d'un mod
+BeamNG** extraits par l'utilisateur : façade, tuiles en relief, aiguille en bande, chiffres de rapport, voyants de
+régime et témoins. Les tuiles s'éclairent jusqu'à l'aiguille, et le rapport engagé est affiché par sa rangée de
+texture.
+
+**Ces fichiers ne sont ni dans le dépôt ni dans l'APK**, car l'archive ne donne aucune licence de
+redistribution. On les importe sur l'appareil depuis la fiche Huracán du menu (« importer… », ZIP ou `.txt`
+Base64), ou on les dépose dans `Android/data/fr.motorsim/files/huracan_beamng/`. Sans eux, la vue CORSA dessinée
+de la 0.11.0 reste en place.
+
+Rien d'autre n'a changé : simulation, audio et autres véhicules sont identiques. Le détail (analyse du maillage,
+ordre des calques, loi angle/régime mesurée, écarts assumés, ce qui n'est pas vérifié) est dans
+[`docs/V11_1_huracan_beamng.md`](docs/V11_1_huracan_beamng.md).
 
 ## Version 0.11.0 : les deux Lamborghini en priorité, plus des éléments manquants
 

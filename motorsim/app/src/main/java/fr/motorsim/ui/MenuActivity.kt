@@ -48,12 +48,13 @@ class MenuActivity : Activity() {
     private var current: VehicleSpec? = null
     private val prefs by lazy { getSharedPreferences("motorsim", Context.MODE_PRIVATE) }
 
-    private companion object { const val STRIP = 86; const val THUMB_W = 92; const val THUMB_H = 52 }
+    private companion object { const val REQ_HURACAN = 41; const val STRIP = 86; const val THUMB_W = 92; const val THUMB_H = 52 }
     private val catNames = linkedMapOf("atmo" to "Atmosphériques", "turbo" to "Suralimentés", "quotidien" to "Quotidien & architectures particulières")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Fonts.init(assets)
+        fr.motorsim.ui.cluster.HuracanPack.init(this)
         list = VehicleRepository.all(this)
         val root = FrameLayout(this).apply { setBackgroundColor(0xFF050506.toInt()) }
 
@@ -157,6 +158,37 @@ class MenuActivity : Activity() {
             setOnClickListener { drive(v) }
         }
         panel.addView(go, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (32 * dp).toInt()).apply { topMargin = (8 * dp).toInt(); bottomMargin = (4 * dp).toInt() })
+        if (v.id == "lambo_huracan_performante") panel.addView(huracanImport())
+    }
+
+    /**
+     * Huracán : import des ressources du combiné extraites par l'utilisateur d'un mod BeamNG (ZIP ou .txt Base64).
+     * Elles restent sur l'appareil (dossier privé), elles ne sont ni livrées ni versionnées avec MotorSim.
+     */
+    private fun huracanImport(): TextView {
+        val st = fr.motorsim.ui.cluster.HuracanPack.status
+        return text("Combiné CORSA du mod BeamNG : $st · importer…", 8.5f, 0xFF9A9CA2.toInt(), Fonts.dinCond).apply {
+            gravity = Gravity.CENTER; setPadding(0, (2 * dp).toInt(), 0, (2 * dp).toInt())
+            setOnClickListener {
+                val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                try { @Suppress("DEPRECATION") startActivityForResult(i, REQ_HURACAN) } catch (e: Exception) { android.util.Log.w("MotorSim", "sélecteur indisponible", e) }
+            }
+        }
+    }
+
+    @Deprecated("API Activity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (requestCode != REQ_HURACAN || resultCode != RESULT_OK || uri == null) return
+        Thread {
+            val n = try { contentResolver.openInputStream(uri)?.use { fr.motorsim.ui.cluster.HuracanPack.importArchive(this, it) } ?: 0 } catch (e: Exception) { android.util.Log.w("MotorSim", "import Huracán", e); 0 }
+            runOnUiThread {
+                android.widget.Toast.makeText(this, if (n > 0) "$n fichiers du combiné importés" else "Aucun fichier du combiné trouvé dans l'archive", android.widget.Toast.LENGTH_LONG).show()
+                fr.motorsim.ui.cluster.HuracanPack.reload(this)
+                panel.postDelayed({ current?.let { if (it.id == "lambo_huracan_performante") fillPanel(it) } }, 1500)
+            }
+        }.start()
     }
 
     private fun rapportLabel(v: VehicleSpec) = when {
