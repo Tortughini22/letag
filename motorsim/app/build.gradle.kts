@@ -3,6 +3,20 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+/**
+ * Commit Git du code compilé, inscrit dans l'APK (BuildConfig.GIT_COMMIT) et affiché en mode diagnostic.
+ * « -modifié » si des fichiers suivis diffèrent du commit ; « -Pmotorsim.commit=… » force la valeur
+ * (export `git archive` sans dossier .git).
+ */
+fun git(vararg a: String): String? = try {
+    val p = ProcessBuilder("git", *a).directory(rootDir).redirectErrorStream(true).start()
+    val out = p.inputStream.bufferedReader().readText().trim()
+    if (p.waitFor() == 0) out else null
+} catch (e: Exception) { null }
+val gitCommit: String = (findProperty("motorsim.commit") as String?)
+    ?: git("rev-parse", "--short=10", "HEAD")?.let { h -> h + if (git("status", "--porcelain", "--untracked-files=no").isNullOrEmpty()) "" else "-modifié" }
+    ?: "inconnu"
+
 android {
     namespace = "fr.motorsim"
     compileSdk = 34
@@ -11,9 +25,11 @@ android {
         applicationId = "fr.motorsim"
         minSdk = 26
         targetSdk = 34
-        versionCode = 13
-        versionName = "0.11.2"
+        versionCode = 14
+        versionName = "0.11.3"
+        buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
     }
+    buildFeatures { buildConfig = true }
 
     buildTypes {
         release {

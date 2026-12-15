@@ -167,7 +167,9 @@ class MenuActivity : Activity() {
      */
     private fun huracanImport(): TextView {
         val st = fr.motorsim.ui.cluster.HuracanPack.status
-        return text("Combiné CORSA du mod BeamNG : $st · importer…", 8.5f, 0xFF9A9CA2.toInt(), Fonts.dinCond).apply {
+        // sans ressources, le lien est mis en évidence : sinon le combiné CORSA de secours passe inaperçu
+        val ok = st == "chargé"
+        return text("Combiné CORSA du mod BeamNG : $st · importer…", if (ok) 8.5f else 10f, if (ok) 0xFF9A9CA2.toInt() else 0xFFFFB21A.toInt(), Fonts.dinCond).apply {
             gravity = Gravity.CENTER; setPadding(0, (2 * dp).toInt(), 0, (2 * dp).toInt())
             setOnClickListener {
                 val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
@@ -182,9 +184,11 @@ class MenuActivity : Activity() {
         val uri = data?.data
         if (requestCode != REQ_HURACAN || resultCode != RESULT_OK || uri == null) return
         Thread {
-            val n = try { contentResolver.openInputStream(uri)?.use { fr.motorsim.ui.cluster.HuracanPack.importArchive(this, it) } ?: 0 } catch (e: Exception) { android.util.Log.w("MotorSim", "import Huracán", e); 0 }
+            var err: String? = null
+            val n = try { contentResolver.openInputStream(uri)?.use { fr.motorsim.ui.cluster.HuracanPack.importArchive(this, it) } ?: 0 } catch (e: Exception) { err = e.toString(); android.util.Log.w("MotorSim", "import Huracán", e); 0 }
             runOnUiThread {
-                android.widget.Toast.makeText(this, if (n > 0) "$n fichiers du combiné importés" else "Aucun fichier du combiné trouvé dans l'archive", android.widget.Toast.LENGTH_LONG).show()
+                val detail = err ?: fr.motorsim.ui.cluster.HuracanPack.lastImport
+                android.widget.Toast.makeText(this, (if (n > 0) "$n fichiers du combiné importés" else "Aucun fichier du combiné trouvé dans l'archive") + "\n" + detail, android.widget.Toast.LENGTH_LONG).show()
                 fr.motorsim.ui.cluster.HuracanPack.reload(this)
                 panel.postDelayed({ current?.let { if (it.id == "lambo_huracan_performante") fillPanel(it) } }, 1500)
             }

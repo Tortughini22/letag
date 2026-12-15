@@ -95,7 +95,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         fr.motorsim.ui.cluster.Fonts.init(assets)
         spec = VehicleRepository.byId(this, intent.getStringExtra("vehicle") ?: "vw_golf4_tdi130")
-        if (spec.id == "lambo_huracan_performante") fr.motorsim.ui.cluster.HuracanPack.init(this)
+        if (huracan) fr.motorsim.ui.cluster.HuracanPack.init(this)
         sim = SimCore(spec)
         audio = AudioEngine(this, sim)
         VehicleRepository.samplesManifest(this, spec)?.let { m ->
@@ -221,7 +221,8 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         diagOn = intent.getBooleanExtra("diag", prefs.getBoolean("diagnostic", false))
         diag.visibility = if (diagOn) View.VISIBLE else View.GONE
         sim.telemetryOn = diagOn
-        root.add(diag, 0.21f, 0.085f, 0.79f, 0.33f)
+        // Huracán : panneau agrandi (rapport du combiné BeamNG), posé sous le combiné pour ne pas le masquer
+        if (huracan) root.add(diag, 0.205f, 0.64f, 0.795f, 0.985f) else root.add(diag, 0.21f, 0.085f, 0.79f, 0.33f)
         back.setOnLongClickListener {
             diagOn = !diagOn; prefs.edit().putBoolean("diagnostic", diagOn).apply()
             diag.visibility = if (diagOn) View.VISIBLE else View.GONE
@@ -263,6 +264,17 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         if (other?.pressed == true) sim.send(Cmd.PaddlesBoth) else sim.send(if (up) Cmd.PaddleUp else Cmd.PaddleDown)
     }
 
+    private val huracan get() = spec.id == "lambo_huracan_performante"
+    /** Huracán sans ressources BeamNG : un avertissement visible remplace le repli silencieux (une fois par ouverture). */
+    private var packWarned = false
+    private var startT = 0f
+    /** Version et commit inscrits dans l'APK (vérification que l'APK installé est bien celui attendu). */
+    private val build by lazy {
+        val pi = packageManager.getPackageInfo(packageName, 0)
+        @Suppress("DEPRECATION") val code = if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
+        "MotorSim ${pi.versionName} (code $code) · commit ${fr.motorsim.BuildConfig.GIT_COMMIT} · ${if (fr.motorsim.BuildConfig.DEBUG) "debug" else "release"} · Android ${android.os.Build.VERSION.RELEASE} / API ${android.os.Build.VERSION.SDK_INT} · ${android.os.Build.MODEL}"
+    }
+
     private lateinit var diag: DiagnosticView
     private var diagOn = false
     private var diagLog = 0f
@@ -273,7 +285,10 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         val heap = (rt.totalMemory() - rt.freeMemory()) / 1048576f
         val native = android.os.Debug.getNativeHeapAllocatedSize() / 1048576f
         val a = audio
-        diag.lines = listOf(
+        val hr = (cluster.renderer as? fr.motorsim.ui.cluster.HuracanCluster)
+        val head = listOf("$build · combiné ${cluster.renderer.javaClass.simpleName}") +
+            (if (hr != null) hr.report() + fr.motorsim.ui.cluster.HuracanPack.report() else emptyList())
+        diag.lines = head + listOf(
             s.telemetry.ifEmpty { "—" },
             "moteur ${s.rpm.toInt()} tr/min  ·  pédale ${(sim.inputs.throttle * 100).toInt()} %  ·  frein ${(sim.inputs.brake * 100).toInt()} %  ·  liquide ${s.coolant.toInt()} °C",
             "affichage ${"%.0f".format(diag.fps)} i/s  ·  95e centile ${"%.1f".format(diag.p95)} ms  ·  pire ${"%.0f".format(diag.worst)} ms  ·  images > 25 ms : ${diag.late}/${diag.frames}",
@@ -282,7 +297,7 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         )
         diag.invalidate()
         diagLog += dt
-        if (diagLog > 2f) { diagLog = 0f; android.util.Log.i("MotorSimDiag", diag.lines.drop(2).joinToString("  |  ")) }
+        if (diagLog > 2f) { diagLog = 0f; android.util.Log.i("MotorSimDiag", diag.lines.drop(head.size + 2).joinToString("  |  ")); head.forEach { android.util.Log.i("MotorSimDiag", it) } }
     }
     /** Nombre de doigts posés sur l'écran (vérification du multitouch). */
     private var touches = 0
@@ -376,6 +391,16 @@ class SimActivity : Activity(), Choreographer.FrameCallback, IgnitionView.Listen
         }
         diag.frame(dt)
         if (diagOn) diagnostic(s, dt)
+        if (huracan && !packWarned) {
+            startT += dt
+            val P = fr.motorsim.ui.cluster.HuracanPack
+            if (startT > 1.5f && !P.isLoading && P.data == null) {
+                packWarned = true
+                val why = if (P.status == "absent") "ressources BeamNG non importées" else "ressources BeamNG : ${P.status}"
+                showHint("CORSA : combiné de secours ($why)", 6f)
+                android.util.Log.w("MotorSimDiag", "Huracán : combiné CORSA de secours — $why · ${P.report().joinToString(" | ")}")
+            } else if (P.data != null) packWarned = true
+        }
         if (hintTimer > 0f) { hintTimer -= dt; if (hintTimer < 0.5f) hint.alpha = (hintTimer / 0.5f).coerceAtLeast(0f) }
         Choreographer.getInstance().postFrameCallback(this)
     }

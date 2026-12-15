@@ -109,7 +109,19 @@ class HuracanBeamCorsa(private val d: HuracanPack.Data) {
             val s = sprite(part, gearsX2, orange, pad = (bh * 0.03f).toInt() + 2)
             sprites[key] = s; glows[key] = glow(s)
         }
+        bakes++
+        bakeInfo = "façade ${bw}×${bh} px (cuisson n° $bakes) : tuiles ${opaque(back)} %, trame+face ${opaque(front)} %, comète ${opaque(comet)} % de pixels visibles · ${sprites.size} sprites"
     }
+
+    /** Auto-contrôle (mode diagnostic) : part des pixels non transparents d'une image cuite, sur un pixel sur 16. */
+    private fun opaque(b: Bitmap?): String {
+        b ?: return "—"
+        var n = 0; var tot = 0; var y = 0
+        while (y < b.height) { var x = 0; while (x < b.width) { tot++; if (b.getPixel(x, y) ushr 24 > 8) n++; x += 4 }; y += 4 }
+        return "%.1f".format(java.util.Locale.ROOT, n * 100f / maxOf(1, tot))
+    }
+    var bakeInfo = "pas encore cuite"; private set
+    private var bakes = 0
 
     /** Texture des rapports agrandie ×2 avec filtrage : liseré net une fois le chiffre affiché en grand. */
     private val gearsX2: Bitmap by lazy { Bitmap.createScaledBitmap(d.gears, d.gears.width * 2, d.gears.height * 2, true) }

@@ -142,20 +142,24 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
 
         frame(r)
         HuracanPack.data?.let { d ->
-            if (beamFor !== d) { beam = HuracanBeamCorsa(d); beamFor = d }
-            beam?.place(q, qx, qy)
+            if (beamFor !== d) { beamFor = d; beam = null; beamError = null
+                beam = try { HuracanBeamCorsa(d) } catch (e: Throwable) { beamError = e.toString(); android.util.Log.w("MotorSim", "combiné BeamNG", e); null } }
+            try { beam?.place(q, qx, qy) } catch (e: Throwable) { beamError = e.toString(); beam = null; android.util.Log.w("MotorSim", "cuisson BeamNG", e) }
         }
         if (HuracanPack.data == null) { beam = null; beamFor = null }
+        canvasInfo = "${if (c.isHardwareAccelerated) "accélération matérielle" else "canevas logiciel"} · ${r.width().toInt()}×${r.height().toInt()} px · écran ${sr.width().toInt()}×${sr.height().toInt()} px"
+        drawn++
 
         // ---- visière noire et écran
         binnacle(c, r)
         p.style = Paint.Style.FILL; p.shader = null; p.color = 0xFF010102.toInt(); c.drawPath(opening, p)
 
+        if (lit <= 0f) view = "écran éteint (contact coupé)"
         if (lit > 0f) {
             c.save(); c.clipPath(opening)
             val t = s.ignitionTime
             val intro = !s.running && t < 2.2f && power.offFor == 0f
-            if (intro) welcome(c, sr, t, lit)
+            if (intro) { view = "accueil"; welcome(c, sr, t, lit) }
             else {
                 // apparition des éléments après l'accueil, balayage de l'aiguille
                 val build = if (s.running) 1f else ((t - 2.2f) / 0.6f).coerceIn(0f, 1f)
@@ -259,6 +263,7 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
 
     private fun layout(c: Canvas, r: RectF, s: ClusterState, mode: Int, a: Float) {
         if (a <= 0.002f) return
+        view = when (mode) { 2 -> if (beam != null) "CORSA · ressources BeamNG" else "CORSA · dessin de SECOURS"; 0 -> "STRADA (dessiné)"; else -> "SPORT (dessiné)" }
         when (mode) { 2 -> corsa(c, r, s, a); 0 -> strada(c, r, s, a); else -> round(c, r, s, mode, a) }
     }
 
@@ -661,6 +666,29 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
     // ------------------------------------------------------------------ vue CORSA (ressources du mod BeamNG)
     private var beam: HuracanBeamCorsa? = null
     private var beamFor: HuracanPack.Data? = null
+
+    // ---- mode diagnostic (temporaire) : chemin de rendu réellement emprunté sur l'appareil ----
+    private var beamError: String? = null
+    private var view = "aucune vue dessinée"
+    private var canvasInfo = "jamais dessiné"
+    private var drawn = 0L
+
+    /** Moteur de rendu actif et raison d'un éventuel retour au combiné de secours. */
+    fun report(): List<String> {
+        val why = when {
+            beam != null -> null
+            beamError != null -> "échec de la cuisson : $beamError"
+            HuracanPack.data != null -> "ressources chargées, cuisson pas encore faite"
+            HuracanPack.isLoading -> "ressources en cours de chargement"
+            HuracanPack.status.startsWith("incomplet") -> "fichiers manquants : ${HuracanPack.missing.joinToString()}"
+            HuracanPack.status.startsWith("erreur") -> HuracanPack.status
+            else -> "aucune ressource importée (menu Huracán → « importer… »)"
+        }
+        return listOf(
+            "rendu : HuracanCluster · vue $view · $canvasInfo · images ${drawn}",
+            "combiné CORSA : " + (beam?.let { "BeamNG actif · ${it.bakeInfo} · chiffres : ${if (it.digits != null) "glyphes du mod" else "Exo (repli : ${HuracanDigits.why})"}" } ?: "SECOURS · raison : $why"),
+        )
+    }
     private var shownGear = ""; private var prevGear = ""; private var gearT = 1f
 
     /**

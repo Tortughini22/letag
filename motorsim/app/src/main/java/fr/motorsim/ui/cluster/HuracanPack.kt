@@ -69,27 +69,70 @@ object HuracanPack {
     )
 
     @Volatile var data: Data? = null; private set
+    /** État court affiché dans le menu : « absent », « chargement… », « chargé », « incomplet : … », « erreur : … ». */
     @Volatile var status: String = "absent"; private set
     @Volatile private var loading = false
+
+    // ---- rapport de chargement (mode diagnostic, temporaire) ----
+    /** Dossiers examinés : chemin, existence, nombre de fichiers utiles présents. */
+    @Volatile var dirsSeen: List<String> = emptyList(); private set
+    /** Fichiers indispensables absents du dossier retenu. */
+    @Volatile var missing: List<String> = emptyList(); private set
+    /** Résultat du dernier import de cette session (menu ou dépôt dans Android/data). */
+    @Volatile var lastImport: String = "aucun pendant cette session"; private set
+    /** Contenu de `import.txt`, écrit à l'import : prouve que les fichiers ont survécu à une mise à jour. */
+    @Volatile var importRecord: String = "—"; private set
+    /** Images décodées, pictogrammes, pièces et triangles du maillage, durée du chargement. */
+    @Volatile var textures = 0; private set
+    @Volatile var decalCount = 0; private set
+    @Volatile var partCount = 0; private set
+    @Volatile var triangles = 0; private set
+    @Volatile var loadMs = 0L; private set
+    @Volatile var error: String? = null; private set
+    @Volatile var initCalls = 0; private set
+    /** Version de l'application, renseignée par [init] (inscrite dans import.txt). */
+    private var appVersion = "?"
 
     fun dirs(ctx: Context): List<File> = listOfNotNull(File(ctx.filesDir, DIR), ctx.getExternalFilesDir(DIR))
 
     /** Chargement en arrière-plan (une seule fois) ; le combiné procédural sert en attendant. */
     fun init(ctx: Context) {
+        initCalls++
         if (data != null || loading) return
-        loading = true
+        loading = true; status = "chargement…"; error = null
         val app = ctx.applicationContext
+        appVersion = try { app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }
         Thread({
+            val t0 = System.nanoTime()
             try {
                 importDropped(app)
-                val root = dirs(app).firstOrNull { find(it, "gauge.dae") != null }
-                data = root?.let { load(it) }
-                status = if (data != null) "chargé" else "absent"
+                val all = dirs(app)
+                dirsSeen = all.map { d -> val n = NEEDED.count { find(d, it) != null }; "${d.path} : " + if (!d.exists()) "inexistant" else "$n/${NEEDED.size} fichiers utiles" }
+                importRecord = File(app.filesDir, "$DIR/$RECORD").takeIf { it.isFile }?.readText()?.trim()?.replace('\n', ' ') ?: "—"
+                val root = all.firstOrNull { find(it, "gauge.dae") != null }
+                if (root == null) {
+                    missing = REQUIRED; status = "absent"
+                    Log.i(TAG, "Huracán : aucune ressource BeamNG (dossiers ${dirsSeen.joinToString(" ; ")})")
+                } else {
+                    val d = load(root)
+                    data = d
+                    status = if (d != null) "chargé" else "incomplet : ${missing.size} fichier(s) manquant(s)"
+                    if (d == null) Log.w(TAG, "Huracán : fichiers manquants ${missing.joinToString()} dans $root")
+                }
             } catch (e: Throwable) {
-                status = "erreur : ${e.message}"; Log.w(TAG, "ressources Huracán ignorées", e)
-            } finally { loading = false }
+                error = e.toString(); status = "erreur : ${e.message ?: e.javaClass.simpleName}"; Log.w(TAG, "ressources Huracán ignorées", e)
+            } finally { loadMs = (System.nanoTime() - t0) / 1_000_000; loading = false }
         }, "huracan-pack").start()
     }
+
+    val isLoading get() = loading
+
+    /** Lignes du mode diagnostic (temporaire) : tout ce qui explique pourquoi le combiné BeamNG est ou n'est pas utilisé. */
+    fun report(): List<String> = listOf(
+        "ressources BeamNG : $status  ·  ${textures} images, ${decalCount} pictogrammes, ${partCount} pièces / ${triangles} triangles  ·  chargement ${loadMs} ms  ·  init ×$initCalls",
+        "dossiers : " + dirsSeen.joinToString("  |  ").ifEmpty { "—" },
+        "import : $lastImport  ·  trace d'import : $importRecord" + if (missing.isNotEmpty() && status != "chargé") "  ·  manquants : ${missing.joinToString()}" else "",
+    ) + listOfNotNull(error?.let { "erreur : $it" })
 
     /** Données déjà chargées (rendus de contrôle, tests) ; null pour revenir au combiné dessiné. */
     fun install(d: Data?) { data = d; status = if (d != null) "chargé" else "absent" }
@@ -102,7 +145,7 @@ object HuracanPack {
         val ext = ctx.getExternalFilesDir(DIR) ?: return
         if (find(File(ctx.filesDir, DIR), "gauge.dae") != null || find(ext, "gauge.dae") != null) return
         ext.listFiles()?.filter { it.isFile && (it.name.endsWith(".zip", true) || it.name.endsWith(".txt", true)) }?.forEach { f ->
-            try { f.inputStream().use { importArchive(ctx, it) } } catch (e: Exception) { Log.w(TAG, "import ${f.name}", e) }
+            try { f.inputStream().use { importArchive(ctx, it, "dépôt ${f.name}") } } catch (e: Exception) { lastImport = "échec ${f.name} : $e"; Log.w(TAG, "import ${f.name}", e) }
         }
     }
 
@@ -110,7 +153,7 @@ object HuracanPack {
      * Importe une archive (ZIP brut ou Base64 d'un ZIP) : seuls les fichiers de [NEEDED] sont extraits, à plat,
      * dans le dossier privé de l'application. Renvoie le nombre de fichiers écrits.
      */
-    fun importArchive(ctx: Context, input: InputStream): Int {
+    fun importArchive(ctx: Context, input: InputStream, origin: String = "menu"): Int {
         val raw = input.readBytes()
         val zipBytes = if (raw.size > 2 && raw[0] == 'P'.code.toByte() && raw[1] == 'K'.code.toByte()) raw else {
             val txt = String(raw, Charsets.US_ASCII).filter { it.isLetterOrDigit() || it == '+' || it == '/' || it == '=' }
@@ -128,8 +171,13 @@ object HuracanPack {
                 File(out, name).writeBytes(bytes); n++
             }
         }
+        val req = REQUIRED.count { File(out, it).isFile }
+        lastImport = "$origin : ${raw.size} octets lus, $n fichiers écrits ($req/${REQUIRED.size} indispensables)"
+        if (n > 0) File(out, RECORD).writeText("importé le ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT).format(java.util.Date())} par la version $appVersion ($origin, $n fichiers)\n")
+        Log.i(TAG, "Huracán : $lastImport")
         return n
     }
+    private const val RECORD = "import.txt"
 
     private fun find(root: File?, name: String): File? =
         root?.takeIf { it.exists() }?.walkTopDown()?.maxDepth(8)?.firstOrNull { it.isFile && it.name == name }
@@ -137,11 +185,14 @@ object HuracanPack {
     /** Chargement synchrone depuis un dossier (contenu de l'archive, à plat ou arborescent). */
     fun load(root: File): Data? {
         val files = REQUIRED.associateWith { find(root, it) }
-        if (files.values.any { it == null }) return null
+        missing = files.filterValues { it == null }.keys.toList()
+        if (missing.isNotEmpty()) return null
         fun f(n: String) = files[n]!!
         val parts = parseDae(f("gauge.dae").readText())
+        partCount = parts.size; triangles = parts.values.sumOf { it.count } / 3
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
-        fun dec(file: File): Bitmap = BitmapFactory.decodeFile(file.path, opts) ?: error("image illisible : ${file.name}")
+        var nTex = 0
+        fun dec(file: File): Bitmap = (BitmapFactory.decodeFile(file.path, opts) ?: error("image illisible : ${file.name}")).also { nTex++ }
         val mask2 = dec(f("gauge_opcaity_new2.png"))
         val atlas = withMask(dec(f("INT_Display.png")), mask2)
         val needle = withMask(dec(f("INT_Display_new.png")), mask2)
@@ -151,6 +202,7 @@ object HuracanPack {
         val light = lightMap(needle)
         val decals = HashMap<String, Bitmap>()
         for (k in listOf("bat", "ebrake", "eng", "esc", "fbeam", "tire", "turn")) find(root, "decals_gauges_$k.png")?.let { file -> BitmapFactory.decodeFile(file.path, opts)?.let { decals[k] = it } }
+        textures = nTex; decalCount = decals.size
         return Data(parts, atlas, needle, light, red, icons, gears, decals, root.path)
     }
 
