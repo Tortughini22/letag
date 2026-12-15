@@ -3,6 +3,7 @@ package fr.motorsim.ui.cluster
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.ColorFilter
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
@@ -11,8 +12,10 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -28,10 +31,15 @@ import kotlin.math.min
  *  5. chiffres de rapport (huracan_display, une rangée par rapport, comme display.lua du mod), voyants de
  *     régime (seuils de rpmlight.lua), pictogrammes essence / feux, témoins.
  *
+ * Toutes les pièces sont précalculées en images à la taille d'affichage : au dessin, il n'y a plus que des
+ * drawBitmap, que les découpes (transition alvéolaire entre vues) respectent partout.
+ *
  * Écarts assumés par rapport au mod : dans BeamNG la comète est opaque (alpha test) et recouvre les tuiles ;
  * ici elle module leur éclairage, ce qui garde le relief et les tuiles rouges rouges, comme sur la photo de
  * l'écran réel (img004). La loi angle/régime est mesurée sur les chiffres de l'atlas (0 à 149,8°, 10 à 31,3°)
  * et non reprise du JBeam (rotation −0,011°/tr/min autour d'un axe redressé par le moteur de BeamNG).
+ * Réglages d'image propres à MotorSim (hyp., d'après les photos de l'écran réel) : tuiles métalliques
+ * éclaircies, liseré du rapport viré du rouge à l'orange et doté d'un halo, jauges latérales éclaircies.
  */
 class HuracanBeamCorsa(private val d: HuracanPack.Data) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -42,12 +50,17 @@ class HuracanBeamCorsa(private val d: HuracanPack.Data) {
         val b = face.bounds(); val t = d.parts["tiles"]?.bounds() ?: b
         bx0 = min(b[0], t[0]); by0 = min(b[1], t[1]); bx1 = max(b[2], t[2]); by1 = max(b[3], t[3])
     }
-    val aspect get() = (bx1 - bx0) / (by1 - by0)
+
+    /** Chiffres « Lamborghini » tirés des grands chiffres de rapport du mod (null si impossible). */
+    val digits: HuracanDigits? by lazy { HuracanDigits.from(d) }
 
     // cache à la taille d'affichage
     private var k = 0f; private var bw = 0; private var bh = 0
     private var back: Bitmap? = null; private var front: Bitmap? = null; private var comet: Bitmap? = null
     private var cometR = 0
+    private class Sprite(val bmp: Bitmap, val left: Float, val top: Float)
+    private val sprites = HashMap<String, Sprite>()
+    private val glows = HashMap<String, Sprite>()
     private val tipAngle: Float
     init {
         val tip = d.parts["tip"]
@@ -59,7 +72,7 @@ class HuracanBeamCorsa(private val d: HuracanPack.Data) {
         } else 110f
     }
 
-    /** Origine de la façade à l'écran et échelle (px/m), mises à jour par [layout]. */
+    /** Origine de la façade à l'écran et échelle (px/m), mises à jour par [place]. */
     var ox = 0f; private set
     var oy = 0f; private set
 
@@ -74,21 +87,37 @@ class HuracanBeamCorsa(private val d: HuracanPack.Data) {
     fun ry(py: Float) = sy(0.13f - py / 4000f)
     fun scale() = k
 
-    fun layout(r: RectF) {
-        val kk = min(r.width() * 0.985f / (bx1 - bx0), r.height() * 0.97f / (by1 - by0))
-        val w = ceil((bx1 - bx0) * kk).toInt(); val h = ceil((by1 - by0) * kk).toInt()
-        ox = r.centerX() - w / 2f; oy = r.centerY() - h / 2f
-        if (w == bw && h == bh && back != null) { k = kk; return }
-        k = kk; bw = w; bh = h
-        back = bake(listOf("tiles"))
-        front = bake(listOf("lattice", "face")).also { patchOdometer(it) }
+    /**
+     * Place la façade : [q] px écran par px de référence, ([x0], [y0]) = position écran du point de référence (0, 0).
+     * Les images ne sont recalculées que si l'échelle change.
+     */
+    fun place(q: Float, x0: Float, y0: Float) {
+        val kk = q * 4000f
+        ox = x0 + (bx0 + 0.165f) * kk; oy = y0 + (0.13f - by1) * kk
+        if (back != null && abs(kk - k) < 0.01f) return
+        k = kk
+        bw = ceil((bx1 - bx0) * k).toInt(); bh = ceil((by1 - by0) * k).toInt()
+        back = filtered(bake(listOf("tiles")), tilesBase)
+        front = bake(listOf("lattice", "face")).also { patchOdometer(it); brightenSideGauges(it) }
         bakeComet()
+        sprites.clear(); glows.clear()
+        d.parts["tip"]?.let { sprites["tip"] = sprite(it, d.needle) }
+        for (i in 1..3) d.parts["rpm$i"]?.let { sprites["rpm$i"] = sprite(it, d.needle) }
+        d.parts["rpm4"]?.let { sprites["rpm4"] = sprite(it, d.red) }
+        for (key in listOf("fuel", "headlight")) d.parts[key]?.let { sprites[key] = sprite(it, d.icons) }
+        for ((key, part) in d.parts) if (key.startsWith("gear_")) {
+            val s = sprite(part, gearsX2, orange, pad = (bh * 0.03f).toInt() + 2)
+            sprites[key] = s; glows[key] = glow(s)
+        }
     }
+
+    /** Texture des rapports agrandie ×2 avec filtrage : liseré net une fois le chiffre affiché en grand. */
+    private val gearsX2: Bitmap by lazy { Bitmap.createScaledBitmap(d.gears, d.gears.width * 2, d.gears.height * 2, true) }
 
     private fun shader(b: Bitmap) = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
 
     /** Dessine une pièce : positions en px locaux (origine = coin haut-gauche de la façade). */
-    private fun mesh(c: Canvas, part: HuracanPack.Part, tex: Bitmap, dx: Float = 0f, dy: Float = 0f, upright: Boolean = false, alpha: Int = 255) {
+    private fun mesh(c: Canvas, part: HuracanPack.Part, tex: Bitmap, dx: Float = 0f, dy: Float = 0f, upright: Boolean = false) {
         val n = part.count
         val v = FloatArray(n * 2); val t = FloatArray(n * 2)
         for (i in 0 until n) {
@@ -97,9 +126,9 @@ class HuracanBeamCorsa(private val d: HuracanPack.Data) {
             t[i * 2] = part.uv[i * 2] * tex.width
             t[i * 2 + 1] = part.uv[i * 2 + 1] * tex.height
         }
-        p.shader = shader(tex); p.alpha = alpha
+        p.shader = shader(tex)
         c.drawVertices(Canvas.VertexMode.TRIANGLES, v.size, v, 0, t, 0, null, 0, null, 0, 0, p)
-        p.shader = null; p.alpha = 255
+        p.shader = null
     }
 
     private fun bake(keys: List<String>): Bitmap {
@@ -107,6 +136,51 @@ class HuracanBeamCorsa(private val d: HuracanPack.Data) {
         val c = Canvas(b)
         for (key in keys) d.parts[key]?.let { mesh(c, it, d.atlas) }
         return b
+    }
+
+    /** Copie filtrée d'une image (les filtres de couleur sont appliqués sur image, jamais sur drawVertices). */
+    private fun filtered(src: Bitmap, f: ColorFilter): Bitmap {
+        val o = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        Canvas(o).drawBitmap(src, 0f, 0f, Paint().apply { colorFilter = f })
+        src.recycle()
+        return o
+    }
+
+    /** Pièce précalculée dans sa propre image (coordonnées locales de la façade). */
+    private fun sprite(part: HuracanPack.Part, tex: Bitmap, filter: ColorFilter? = null, pad: Int = 2): Sprite {
+        val b = part.bounds()
+        val l = floor((b[0] - bx0) * k) - pad; val t = floor((by1 - b[3]) * k) - pad
+        val w = ceil((b[2] - b[0]) * k).toInt() + 2 * pad + 2; val h = ceil((b[3] - b[1]) * k).toInt() + 2 * pad + 2
+        val bmp = Bitmap.createBitmap(max(1, w), max(1, h), Bitmap.Config.ARGB_8888)
+        mesh(Canvas(bmp), part, tex, -l, -t)
+        return Sprite(if (filter != null) filtered(bmp, filter) else bmp, l, t)
+    }
+
+    /**
+     * Halo du liseré : alpha = saturation orange du chiffre, flouté par réduction puis agrandissement filtrés.
+     */
+    private fun glow(s: Sprite): Sprite {
+        val w = s.bmp.width; val h = s.bmp.height
+        val px = IntArray(w * h); s.bmp.getPixels(px, 0, w, 0, 0, w, h)
+        for (i in px.indices) {
+            val c = px[i]; val a = c ushr 24; val r = (c shr 16) and 255; val bl = c and 255
+            val sat = ((r - bl).coerceAtLeast(0) * a / 255).coerceIn(0, 255)
+            px[i] = (sat shl 24) or 0xFF8A1E
+        }
+        val sharp = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+        val f = 5
+        val small = Bitmap.createScaledBitmap(sharp, max(1, w / f), max(1, h / f), true)
+        val tiny = Bitmap.createScaledBitmap(small, max(1, w / (f * 2)), max(1, h / (f * 2)), true)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out); val q = Paint(Paint.FILTER_BITMAP_FLAG)
+        c.drawBitmap(tiny, null, Rect(0, 0, w, h), q)
+        c.drawBitmap(small, null, Rect(0, 0, w, h), q)
+        return Sprite(out, s.left, s.top)
+    }
+
+    private fun draw(c: Canvas, s: Sprite?, al: Int) {
+        s ?: return
+        p.alpha = al; c.drawBitmap(s.bmp, ox + s.left, oy + s.top, p); p.alpha = 255
     }
 
     /** Masque de lumière de la comète, au repos, centré sur l'axe. */
@@ -126,17 +200,48 @@ class HuracanBeamCorsa(private val d: HuracanPack.Data) {
      */
     private fun patchOdometer(b: Bitmap) {
         val c = Canvas(b)
-        fun lx(px: Float) = (px / 4000f - 0.165f - bx0) * k
-        fun ly(py: Float) = (by1 - (0.13f - py / 4000f)) * k
         val src = Rect(lx(428f).toInt(), ly(353f).toInt(), lx(490f).toInt(), ly(389f).toInt())
         val dst = RectF(lx(286f), ly(353f), lx(376f), ly(389f))
         val copy = Bitmap.createBitmap(b, src.left, src.top, max(1, src.width()), max(1, src.height()))
         c.drawBitmap(copy, null, dst, p)
     }
 
-    private val litTiles = ColorMatrixColorFilter(ColorMatrix().apply { setScale(2.7f, 2.7f, 2.7f, 1f) })
+    private fun lx(px: Float) = (px / 4000f - 0.165f - bx0) * k
+    private fun ly(py: Float) = (by1 - (0.13f - py / 4000f)) * k
+
+    /**
+     * Lisibilité des jauges latérales : libellés, graduations et hachures éteintes de la façade éclaircis
+     * (zones relevées sur le rendu déplié, hors fenêtre des tuiles).
+     */
+    private fun brightenSideGauges(b: Bitmap) {
+        // courbe par pixel : seuls les tracés clairs (chiffres, libellés, hachures) sont relevés, le fond reste noir
+        for (z in arrayOf(floatArrayOf(84f, 176f, 330f, 344f), floatArrayOf(1088f, 176f, 1240f, 344f))) {
+            val x0 = lx(z[0]).toInt().coerceIn(0, b.width - 1); val x1 = lx(z[2]).toInt().coerceIn(x0 + 1, b.width)
+            val y0 = ly(z[1]).toInt().coerceIn(0, b.height - 1); val y1 = ly(z[3]).toInt().coerceIn(y0 + 1, b.height)
+            val w = x1 - x0; val h = y1 - y0
+            val px = IntArray(w * h); b.getPixels(px, 0, w, x0, y0, w, h)
+            for (i in px.indices) {
+                val c = px[i]; val r = (c shr 16) and 255; val g = (c shr 8) and 255; val bl = c and 255
+                val l = max(r, max(g, bl))
+                val t = ((l - 55f) / 90f).coerceIn(0f, 1f)
+                val f = 1f + 0.75f * t * t * (3 - 2 * t)
+                px[i] = (c and 0xFF000000.toInt()) or ((r * f).toInt().coerceAtMost(255) shl 16) or
+                    ((g * f).toInt().coerceAtMost(255) shl 8) or (bl * f).toInt().coerceAtMost(255)
+            }
+            b.setPixels(px, 0, w, x0, y0, w, h)
+        }
+    }
+
+    /** Tuiles éteintes : métal brossé éclairci (l'atlas brut est sombre une fois sur fond noir). */
+    private val tilesBase = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
+        1.42f, 0f, 0f, 0f, 6f, 0f, 1.42f, 0f, 0f, 6f, 0f, 0f, 1.42f, 0f, 8f, 0f, 0f, 0f, 1f, 0f)))
+    private val litTiles = ColorMatrixColorFilter(ColorMatrix().apply { setScale(2.05f, 2.05f, 2.1f, 1f) })
     private val litBars = ColorMatrixColorFilter(ColorMatrix().apply { setScale(2.1f, 2.1f, 2.1f, 1f) })
+    /** Liseré rouge des chiffres de rapport → orange (le gris et le noir sont inchangés). */
+    private val orange = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
+        1.05f, 0f, 0f, 0f, 0f, 0.50f, 0.50f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
     private val dstIn = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+    private val add = PorterDuffXfermode(PorterDuff.Mode.ADD)
 
     /**
      * Façade, tuiles éclairées et aiguille. [rpm] en tr/min (déjà amorti), [a] opacité globale.
@@ -163,9 +268,7 @@ class HuracanBeamCorsa(private val d: HuracanPack.Data) {
         }
         c.restore()
         // trait rouge
-        d.parts["tip"]?.let { tip ->
-            c.save(); c.rotate(-rot, pvx, pvy); mesh(c, tip, d.needle, pvx, pvy, upright = true, alpha = al); c.restore()
-        }
+        c.save(); c.rotate(-rot, pvx, pvy); draw(c, sprites["tip"], al); c.restore()
         p.alpha = al
         c.drawBitmap(front, ox, oy, p)
         // jauges hachurées : les hachures s'allument jusqu'à la valeur (barres relevées sur la façade)
@@ -187,50 +290,40 @@ class HuracanBeamCorsa(private val d: HuracanPack.Data) {
 
     /** Voyants de régime du mod : bleus à 4 500 / 7 500 / 8 000 tr/min, bandeau rouge à 8 500 (rpmlight.lua). */
     fun drawShiftLights(c: Canvas, rpm: Float, a: Float, flash: Boolean) {
-        val al = (a * 255).toInt()
-        c.save(); c.translate(ox, oy)
-        if (rpm > 8500f) { if (flash) d.parts["rpm4"]?.let { mesh(c, it, d.red, alpha = al) } }
+        val al = (a * 255).toInt().coerceIn(0, 255)
+        if (rpm > 8500f) { if (flash) draw(c, sprites["rpm4"], al) }
         else {
-            if (rpm > 4500f) d.parts["rpm1"]?.let { mesh(c, it, d.needle, alpha = al) }
-            if (rpm > 7500f) d.parts["rpm2"]?.let { mesh(c, it, d.needle, alpha = al) }
-            if (rpm > 8000f) d.parts["rpm3"]?.let { mesh(c, it, d.needle, alpha = al) }
+            if (rpm > 4500f) draw(c, sprites["rpm1"], al)
+            if (rpm > 7500f) draw(c, sprites["rpm2"], al)
+            if (rpm > 8000f) draw(c, sprites["rpm3"], al)
+        }
+    }
+
+    /**
+     * Rangée de chiffres de rapport (P, R, N, 1–7, D = « A ») ; [scale] et [a] pour l'animation, [glow] = intensité
+     * du halo orange du liseré.
+     */
+    fun drawGear(c: Canvas, gear: String, a: Float, scale: Float = 1f, glow: Float = 1f) {
+        val key = if (sprites.containsKey("gear_$gear")) "gear_$gear" else "gear_N"
+        val s = sprites[key] ?: return
+        val cx = ox + s.left + s.bmp.width / 2f; val cy = oy + s.top + s.bmp.height / 2f
+        c.save(); c.scale(scale, scale, cx, cy)
+        val al = (a * 255).toInt().coerceIn(0, 255)
+        glows[key]?.let { g ->
+            p.xfermode = add
+            draw(c, g, (al * 0.85f * glow).toInt())
+            p.xfermode = null
+        }
+        draw(c, s, al)
+        glows[key]?.let { g ->
+            p.xfermode = add
+            draw(c, g, (al * 0.30f * glow).toInt())
+            p.xfermode = null
         }
         c.restore()
     }
 
-    /** Rangée de chiffres de rapport (P, R, N, 1–7, D = « A ») ; [scale] et [alpha] pour l'animation. */
-    fun drawGear(c: Canvas, gear: String, a: Float, scale: Float = 1f) {
-        val part = d.parts["gear_$gear"] ?: d.parts["gear_N"] ?: return
-        val b = part.bounds()
-        val cx = sx((b[0] + b[2]) / 2); val cy = sy((b[1] + b[3]) / 2)
-        c.save(); c.scale(scale, scale, cx, cy); c.translate(ox, oy)
-        mesh(c, part, d.gears, alpha = (a * 255).toInt().coerceIn(0, 255))
-        c.restore()
-    }
-
-    fun gearCenter(): FloatArray {
-        val b = (d.parts["gear_N"] ?: face).bounds()
-        return floatArrayOf(sx((b[0] + b[2]) / 2), sy((b[1] + b[3]) / 2), (b[3] - b[1]) * k)
-    }
-
-    /** Bandeau « CORSA » en fibre (pièce du mod placée hors écran) ramené sur la ligne des rapports. */
-    fun drawBadge(c: Canvas, a: Float, scale: Float) {
-        val part = d.parts["badge"] ?: return
-        val b = part.bounds()
-        val g = gearCenter()
-        val w = (b[2] - b[0]) * k; val h = (b[3] - b[1]) * k
-        val gb = (d.parts["gear_N"] ?: face).bounds()
-        val s = scale * min(1f, (gb[2] - gb[0]) * k * 1.05f / w)
-        c.save()
-        c.translate(g[0], g[1]); c.scale(s, s); c.translate(-w / 2 - (b[0] - bx0) * k, -h / 2 - (by1 - b[3]) * k)
-        mesh(c, part, d.atlas, alpha = (a * 255).toInt().coerceIn(0, 255))
-        c.restore()
-    }
-
-    fun drawIcon(c: Canvas, key: String, a: Float) {
-        val part = d.parts[key] ?: return
-        c.save(); c.translate(ox, oy); mesh(c, part, d.icons, alpha = (a * 255).toInt().coerceIn(0, 255)); c.restore()
-    }
+    fun drawIcon(c: Canvas, key: String, a: Float) = draw(c, sprites[key], (a * 255).toInt().coerceIn(0, 255))
 
     /** Témoin : pictogramme du mod centré dans le quadrilatère de la pièce « lamp_<nom> ». */
     fun drawLamp(c: Canvas, lamp: String, decal: String, a: Float, mirror: Boolean = false) {
@@ -243,5 +336,4 @@ class HuracanBeamCorsa(private val d: HuracanPack.Data) {
         c.drawBitmap(bmp, null, RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), p)
         c.restore(); p.alpha = 255
     }
-
 }

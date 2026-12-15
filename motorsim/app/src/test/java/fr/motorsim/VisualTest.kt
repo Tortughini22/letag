@@ -121,17 +121,19 @@ class VisualTest {
         fr.motorsim.ui.cluster.Fonts.init(ctx.assets)
         val pack = fr.motorsim.ui.cluster.HuracanPack.load(File(dir)) ?: error("ressources incomplètes dans $dir")
         fr.motorsim.ui.cluster.HuracanPack.install(pack)
+        println("chiffres : " + (fr.motorsim.ui.cluster.HuracanDigits.from(pack)?.let { "ok, inclinaison ${it.slant}" } ?: fr.motorsim.ui.cluster.HuracanDigits.why))
         try {
             val spec = VehicleRepository.byId(ctx, "lambo_huracan_performante")
             val rnd = ClusterRenderer.create(spec)
-            val w = (System.getProperty("motorsim.vw") ?: "1400").toInt(); val h = (w / rnd.aspect).toInt()
+            val w = (System.getProperty("motorsim.vw") ?: "1400").toInt() / 2 * 2; val h = (w / rnd.aspect).toInt() / 2 * 2
             val st = ClusterState().apply { odometer = 12480.4; fuel = 0.64f; coolant = 22f; clock = "21:47"; outsideTemp = 9; selector = 'N'; gear = "N"; mode = 0 }
             val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val rect = RectF(0f, 0f, w.toFloat(), h.toFloat())
             val rec = (System.getProperty("motorsim.flapframes") ?: "").isNotBlank()
             var fi = 0; var frameNo = 0
             fun run(sec: Float, f: (Float) -> Unit = {}) { var t = 0f; while (t < sec) { f(t); if (st.ignition) st.ignitionTime += 1f / 60f; if (st.running) st.runTime += 1f / 60f
                 val cv = Canvas(b); cv.drawColor(0xFF050506.toInt()); rnd.draw(cv, rect, st, 1f / 60f); t += 1f / 60f
-                if (rec && frameNo++ % 3 == 0) { val sm = Bitmap.createScaledBitmap(b, w / 2 * 2 / 2, h / 2 * 2 / 2, true); FileOutputStream(File(out, "anim_hb_%03d.png".format(fi++))).use { sm.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
+                // images pleine définition, une sur deux (vidéo à 30 i/s)
+                if (rec && frameNo++ % 2 == 0) FileOutputStream(File(out, "anim_hb_%03d.jpg".format(fi++))).use { b.compress(Bitmap.CompressFormat.JPEG, 96, it) } } }
             fun shot(n: String) { FileOutputStream(File(out, "hb_$n.png")).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             st.mode = 2; run(0.2f)
             st.ignition = true; run(3.2f); shot("1_contact")
@@ -143,7 +145,10 @@ class VisualTest {
             shot("3_8600")
             st.gear = "2"; st.rpm = 6300f; st.speed = 68f; run(0.12f); shot("4_passage"); run(1.0f) { t -> st.rpm = 6300f + 1800f * t; st.speed = 68f + 30f * t }
             st.night = true; st.rpm = 4200f; st.speed = 96f; run(1.0f); shot("5_4200")
-            st.mode = 1; run(1.4f); st.mode = 2; run(0.5f); shot("6_badge"); run(1.6f); shot("7_apres")
+            st.mode = 1; run(0.2f); shot("6a_vers_sport"); run(0.3f); shot("6b_vers_sport"); run(1.0f); shot("6c_sport")
+            st.mode = 2; run(0.3f); shot("7a_vers_corsa"); run(0.3f); shot("7b_vers_corsa"); run(1.2f); shot("7c_corsa")
+            st.mode = 0; run(1.6f); shot("8_strada")
+            st.mode = 2; run(1.6f)
         } finally { fr.motorsim.ui.cluster.HuracanPack.install(null) }
     }
 

@@ -29,9 +29,10 @@ import kotlin.math.sin
  * l'animation d'accueil exacte (logo non reproduit : texte HURACÁN), le menu du panneau central.
  */
 class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
-    override val aspect = 2.9f
+    // 0.11.2 : combiné agrandi (le cadre épouse l'écran au lieu d'occuper un quart de la surface)
+    override val aspect = 2.70f
     private val power = ScreenPower()
-    private val fade = Crossfade(0.7f)   // durée allongée : l'onde alvéolaire doit se lire
+    private val fade = Crossfade(0.8f)   // deux temps de 0,4 s : effacement par alvéoles puis apparition
     private var phase = 0f
     private var vmax = 0f; private var vsum = 0.0; private var vn = 0
     private var lastSpeed = 0f; private var gLong = 0f
@@ -39,30 +40,119 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
 
     private fun accent(m: Int) = when (m) { 0 -> 0xFFF2F4F8.toInt(); 1 -> 0xFFFFC21A.toInt(); else -> 0xFFFF4A1A.toInt() }
 
+    // ---- repère commun : px du rendu déplié de la façade du mod (4000 px/m), boîte utile 99..1220 × 21..424.
+    // Toutes les vues (et le cadre) s'y rapportent, qu'il y ait ou non les fichiers du mod.
+    private var q = 1f; private var qx = 0f; private var qy = 0f
+    private val frameR = RectF(); private var opening = Path(); private val sr = RectF()
+    private fun X(px: Float) = qx + px * q
+    private fun Y(py: Float) = qy + py * q
+
+    private fun frame(r: RectF) {
+        if (frameR == r) return
+        frameR.set(r)
+        q = min(r.width() * 0.95f / 1121f, r.height() * 0.865f / 403f)
+        qx = r.centerX() - 659.5f * q
+        qy = r.centerY() - 220.5f * q
+        sr.set(X(99f), Y(21f), X(1220f), Y(424f))
+        opening = openingPath()
+    }
+
+    /**
+     * Ouverture de la visière = forme visible de l'écran. Dessin d'après la texture de référence de l'archive
+     * (Huracan_compteur_circulaire_texture_originale.png : partie centrale haute, épaules obliques, ailes latérales
+     * plus basses, coins inférieurs chanfreinés), élargie juste assez pour contenir la façade CORSA du mod.
+     */
+    private fun openingPath(): Path {
+        val pts = Path()
+        fun half(m: Boolean) {
+            fun x(v: Float) = X(if (m) 1319f - v else v)
+            if (!m) pts.moveTo(X(659.5f), Y(7f))
+            if (!m) {
+                pts.lineTo(x(435f), Y(7f))
+                pts.cubicTo(x(362f), Y(7f), x(298f), Y(30f), x(267f), Y(61f))
+                pts.lineTo(x(205f), Y(166f))
+                pts.cubicTo(x(192f), Y(189f), x(132f), Y(196f), x(104f), Y(196f))
+                pts.quadTo(x(86f), Y(196f), x(86f), Y(214f))
+                pts.lineTo(x(86f), Y(360f))
+                pts.quadTo(x(86f), Y(370f), x(95f), Y(376f))
+                pts.lineTo(x(178f), Y(428f))
+                pts.quadTo(x(186f), Y(434f), x(198f), Y(434f))
+                pts.lineTo(X(659.5f), Y(434f))
+            } else {
+                pts.lineTo(x(198f), Y(434f))
+                pts.quadTo(x(186f), Y(434f), x(178f), Y(428f))
+                pts.lineTo(x(95f), Y(376f))
+                pts.quadTo(x(86f), Y(370f), x(86f), Y(360f))
+                pts.lineTo(x(86f), Y(214f))
+                pts.quadTo(x(86f), Y(196f), x(104f), Y(196f))
+                pts.cubicTo(x(132f), Y(196f), x(192f), Y(189f), x(205f), Y(166f))
+                pts.lineTo(x(267f), Y(61f))
+                pts.cubicTo(x(298f), Y(30f), x(362f), Y(7f), x(435f), Y(7f))
+                pts.close()
+            }
+        }
+        half(false); half(true)
+        return pts
+    }
+
+    /**
+     * Visière noire : bandeau d'Alcantara qui épouse l'ouverture, paroi intérieure qui plonge vers l'écran
+     * (ombre portée par la visière en haut, plus claire en bas), lèvre de plastique noir brillant avec un
+     * reflet fin, puis l'écran lui-même (noir profond).
+     */
+    private fun binnacle(c: Canvas, r: RectF) {
+        val u = q
+        p.style = Paint.Style.STROKE; p.strokeJoin = Paint.Join.ROUND; p.strokeCap = Paint.Cap.ROUND; p.shader = null
+        // ombre portée sur la planche
+        for (k in 3 downTo 1) { p.strokeWidth = u * (64f + 14f * k); p.color = 0x22000000; c.drawPath(opening, p) }
+        // arête extérieure à peine éclairée puis bandeau d'Alcantara noir
+        p.strokeWidth = u * 66f
+        p.shader = LinearGradient(0f, Y(-30f), 0f, Y(470f), intArrayOf(0xFF3A3B40.toInt(), 0xFF1A1B1E.toInt(), 0xFF0C0C0D.toInt()), floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP)
+        c.drawPath(opening, p)
+        p.strokeWidth = u * 62f
+        p.shader = Materials.shader(Materials.Kind.ALCANTARA, r.height() / 900f, 0f, 0xFF0F0F11.toInt()); c.drawPath(opening, p)
+        p.shader = LinearGradient(0f, Y(-30f), 0f, Y(470f), intArrayOf(0x2AFFFFFF, 0x08FFFFFF, 0x00000000, 0x70000000), floatArrayOf(0f, 0.18f, 0.5f, 1f), Shader.TileMode.CLAMP)
+        c.drawPath(opening, p)
+        // paroi intérieure (profondeur) : noire sous la visière, grise en bas où la lumière l'atteint
+        p.strokeWidth = u * 30f
+        p.shader = LinearGradient(0f, Y(0f), 0f, Y(440f), intArrayOf(0xFF000000.toInt(), 0xFF050506.toInt(), 0xFF141518.toInt(), 0xFF26272B.toInt()), floatArrayOf(0f, 0.45f, 0.85f, 1f), Shader.TileMode.CLAMP)
+        c.drawPath(opening, p)
+        // lèvre en plastique noir brillant
+        p.strokeWidth = u * 11f
+        p.shader = LinearGradient(0f, Y(0f), 0f, Y(440f), intArrayOf(0xFF1C1D20.toInt(), 0xFF070708.toInt(), 0xFF040405.toInt(), 0xFF2A2B2F.toInt()), floatArrayOf(0f, 0.3f, 0.8f, 1f), Shader.TileMode.CLAMP)
+        c.drawPath(opening, p)
+        p.strokeWidth = u * 6.6f
+        p.shader = LinearGradient(0f, Y(0f), 0f, Y(440f), intArrayOf(0x50FFFFFF, 0x10FFFFFF, 0x00FFFFFF, 0x18FFFFFF), floatArrayOf(0f, 0.25f, 0.7f, 1f), Shader.TileMode.CLAMP)
+        c.drawPath(opening, p)
+        p.strokeWidth = u * 5f; p.shader = null; p.color = 0xFF050506.toInt(); c.drawPath(opening, p)
+        p.style = Paint.Style.FILL; p.strokeCap = Paint.Cap.BUTT; p.strokeJoin = Paint.Join.MITER
+        // touches CHK et 0.0 en plastique noir dans les coins bas de la visière
+        smallKey(c, X(122f), Y(431f), u, "CHK")
+        smallKey(c, X(1197f), Y(431f), u, "0.0")
+    }
+
     override fun draw(c: Canvas, r: RectF, s: ClusterState, dt: Float) {
-        val H = r.height(); val W = r.width()
         val lit = power.update(s.ignition, dt)
         fade.update(s.mode.coerceIn(0, 2), dt)
-        phase += dt; gearT += dt; badgeT += dt
-        if (fade.to != lastMode) { if (lastMode != -1 && fade.to == 2) badgeT = 0f; lastMode = fade.to }
+        phase += dt; gearT += dt
         // statistiques de roulage pour V MAX / V MED et g longitudinal
         if (s.running) { vmax = max(vmax, s.speed); if (s.speed > 2f) { vsum += s.speed; vn++ } }
         if (dt > 0f) gLong += ((s.speed - lastSpeed) / 3.6f / dt / 9.81f - gLong) * min(1f, dt * 4f)
         lastSpeed = s.speed
 
-        // ---- visière en Alcantara et cadre
-        val hood = Scr.poly(r, 0.0f, 0.30f, 0.07f, 0.0f, 0.93f, 0.0f, 1.0f, 0.30f, 0.985f, 0.78f, 0.86f, 1.0f, 0.14f, 1.0f, 0.015f, 0.78f)
-        Scr.hood(c, hood, r, Materials.Kind.ALCANTARA, 0xFF1E1E21.toInt(), H / 900f)
-        val sr = RectF(r.left + W * 0.07f, r.top + H * 0.13f, r.right - W * 0.07f, r.bottom - H * 0.10f)
-        val screen = Scr.poly(sr, 0.0f, 0.42f, 0.05f, 0.0f, 0.95f, 0.0f, 1.0f, 0.42f, 0.975f, 0.82f, 0.86f, 1.0f, 0.14f, 1.0f, 0.025f, 0.82f)
-        p.style = Paint.Style.FILL; p.shader = null; p.color = 0xFF020203.toInt(); c.drawPath(screen, p)
-        Scr.lip(c, screen, sr, H * 0.025f)
-        // boutons CHK et 0.0 sous l'écran (plastique noir)
-        smallKey(c, r.left + W * 0.11f, r.bottom - H * 0.05f, H, "CHK")
-        smallKey(c, r.right - W * 0.11f, r.bottom - H * 0.05f, H, "0.0")
+        frame(r)
+        HuracanPack.data?.let { d ->
+            if (beamFor !== d) { beam = HuracanBeamCorsa(d); beamFor = d }
+            beam?.place(q, qx, qy)
+        }
+        if (HuracanPack.data == null) { beam = null; beamFor = null }
+
+        // ---- visière noire et écran
+        binnacle(c, r)
+        p.style = Paint.Style.FILL; p.shader = null; p.color = 0xFF010102.toInt(); c.drawPath(opening, p)
 
         if (lit > 0f) {
-            c.save(); c.clipPath(screen)
+            c.save(); c.clipPath(opening)
             val t = s.ignitionTime
             val intro = !s.running && t < 2.2f && power.offFor == 0f
             if (intro) welcome(c, sr, t, lit)
@@ -79,21 +169,23 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
             }
             c.restore()
         }
-        Scr.glass(c, screen, sr)
+        Scr.glass(c, opening, sr, 0.8f)
     }
 
     /**
-     * Changement de mode ANIMA : la nouvelle vue se découvre par alvéoles hexagonales qui naissent au centre et
-     * grossissent vers les bords ; un liseré ambre court sur le front de l'onde. Animation originale (la vraie
-     * transition n'a pas pu être relevée image par image : téléchargement des vidéos impossible ici).
+     * Changement de mode ANIMA, en deux temps qui ne superposent jamais les deux vues : des alvéoles hexagonales
+     * noires naissent au centre et recouvrent l'ancienne vue, puis la nouvelle vue se découvre par des alvéoles
+     * qui grossissent depuis le centre ; un liseré de la couleur du mode court sur le front de l'onde.
+     * Animation originale (la vraie transition n'a pas pu être relevée image par image).
      */
     private fun hexWipe(c: Canvas, r: RectF, s: ClusterState, from: Int, to: Int, k: Float, a: Float) {
-        val e = Kit.easeInOut(k.coerceIn(0f, 1f))
-        layout(c, r, s, from, a * (1f - 0.6f * e))
+        val e = k.coerceIn(0f, 1f)
+        val first = e < 0.5f
+        val t = Kit.easeInOut(if (first) e * 2f else (e - 0.5f) * 2f)
         val cell = r.height() * 0.085f
         val dx = cell * 1.5f; val dy = cell * 1.7320508f
-        val maxD = kotlin.math.hypot(r.width() / 2, r.height() / 2) + cell
-        val front = e * maxD * 1.25f
+        val maxD = kotlin.math.hypot(r.width() / 2, r.height() / 2 * 1.6f) + cell * 3f
+        val front = t * maxD
         val mask = Path(); val edge = Path()
         var col = 0; var x = r.left - cell
         while (x < r.right + cell) {
@@ -109,20 +201,29 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
             }
             x += dx; col++
         }
-        c.save(); c.clipPath(mask)
-        p.style = Paint.Style.FILL; p.shader = null; p.color = Scr.a(0xFF050507.toInt(), a); c.drawRect(r, p)
-        layout(c, r, s, to, a)
-        c.restore()
-        p.style = Paint.Style.STROKE; p.strokeWidth = cell * 0.06f; p.color = Scr.a(accent(to), a * (1f - e) * 0.9f)
+        p.style = Paint.Style.FILL; p.shader = null
+        if (first) {
+            layout(c, r, s, from, a)
+            p.color = 0xFF010102.toInt(); c.drawPath(mask, p)
+        } else {
+            c.save(); c.clipPath(mask)
+            layout(c, r, s, to, a)
+            c.restore()
+        }
+        p.style = Paint.Style.STROKE; p.strokeWidth = cell * 0.06f
+        p.color = Scr.a(accent(if (first) from else to), a * 0.9f * (1f - 0.6f * t))
         c.drawPath(edge, p); p.style = Paint.Style.FILL
     }
 
-    private fun smallKey(c: Canvas, x: Float, y: Float, H: Float, s: String) {
-        val w = H * 0.11f; val h = H * 0.055f
+    private fun smallKey(c: Canvas, x: Float, y: Float, u: Float, s: String) {
+        val w = u * 30f; val h = u * 11f
         p.style = Paint.Style.FILL
-        p.shader = LinearGradient(0f, y - h, 0f, y + h, 0xFF2A2B2F.toInt(), 0xFF0B0B0C.toInt(), Shader.TileMode.CLAMP)
-        c.drawRoundRect(x - w, y - h, x + w, y + h, h * 0.5f, h * 0.5f, p); p.shader = null
-        Scr.text(c, s, x, y, h * 0.9f, 0xFFB8BAC0.toInt(), bold = true)
+        p.color = 0x66000000; c.drawRoundRect(x - w - u, y - h + u * 1.5f, x + w + u, y + h + u * 2.5f, h * 0.6f, h * 0.6f, p)
+        p.shader = LinearGradient(0f, y - h, 0f, y + h, intArrayOf(0xFF2E2F33.toInt(), 0xFF141416.toInt(), 0xFF0A0A0B.toInt()), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+        c.drawRoundRect(x - w, y - h, x + w, y + h, h * 0.55f, h * 0.55f, p); p.shader = null
+        p.style = Paint.Style.STROKE; p.strokeWidth = u * 0.8f; p.color = 0x40FFFFFF
+        c.drawLine(x - w + h * 0.5f, y - h + u * 0.6f, x + w - h * 0.5f, y - h + u * 0.6f, p); p.style = Paint.Style.FILL
+        Scr.text(c, s, x, y, h * 0.95f, 0xFFA8AAB0.toInt(), bold = true)
     }
 
     /** Accueil : hexagones qui s'allument depuis le centre puis inscription HURACÁN. */
@@ -214,17 +315,20 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
         Scr.text(c, "ANIMA  ${if (mode == 1) "SPORT" else "STRADA"}", (px0 + px1) / 2, py1 - H * 0.06f, H * 0.045f, Scr.a(0xFFDDE2EA.toInt(), a))
 
         // ---- colonne droite : heure, autonomie, température extérieure
-        val rx = r.left + W * 0.90f
-        Scr.text(c, s.clock, rx, r.top + H * 0.42f, H * 0.085f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
-        Icons.draw(c, Icons.K.FUEL, rx - W * 0.045f, r.top + H * 0.545f, H * 0.05f, Scr.a(0xFFFFFFFF.toInt(), a))
-        Scr.text(c, "${(s.fuel * range).toInt()} km", rx + W * 0.008f, r.top + H * 0.545f, H * 0.075f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
-        Scr.text(c, "%.1f °C".format(s.outsideTemp.toFloat()), rx, r.top + H * 0.66f, H * 0.06f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        val rx = r.left + W * 0.885f
+        num(c, s.clock, rx, r.top + H * 0.465f, H * 0.062f, Scr.a(0xFFFFFFFF.toInt(), a))
+        Icons.draw(c, Icons.K.FUEL, rx - W * 0.072f, r.top + H * 0.585f, H * 0.05f, Scr.a(0xFFFFFFFF.toInt(), a))
+        num(c, "${(s.fuel * range).toInt()}", rx + W * 0.012f, r.top + H * 0.585f, H * 0.055f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.RIGHT)
+        Scr.text(c, "km", rx + W * 0.018f, r.top + H * 0.592f, H * 0.045f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.LEFT, italic = true)
+        num(c, "%.1f".format(java.util.Locale.ROOT, s.outsideTemp.toFloat()), rx + W * 0.012f, r.top + H * 0.695f, H * 0.045f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.RIGHT)
+        Scr.text(c, "°C", rx + W * 0.018f, r.top + H * 0.70f, H * 0.042f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.LEFT)
 
         // ---- bas : odomètre et vitesse
-        Scr.text(c, "%06d km".format(s.odometer.toLong()), r.left + W * 0.545f, r.top + H * 0.88f, H * 0.06f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
-        Scr.text(c, "%03d".format(s.speed.toInt()), r.left + W * 0.72f, r.top + H * 0.885f, H * 0.15f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        num(c, "%06d".format(s.odometer.toLong()), r.left + W * 0.565f, r.top + H * 0.88f, H * 0.042f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.RIGHT)
+        Scr.text(c, "km", r.left + W * 0.570f, r.top + H * 0.885f, H * 0.04f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.LEFT, italic = true)
+        num(c, "%03d".format(s.speed.toInt()), r.left + W * 0.775f, r.top + H * 0.875f, H * 0.12f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.RIGHT)
         Scr.text(c, "km/h", r.left + W * 0.78f, r.top + H * 0.84f, H * 0.04f, Scr.a(0xFFFFFFFF.toInt(), a), Paint.Align.LEFT)
-        warnings(c, r.left + W * 0.20f, r.top + H * 0.08f, H * 0.06f, s)
+        lamps(c, r.left + W * 0.215f, r.top + H * 0.13f, H * 0.06f, s)
         if (s.ignition && s.handbrake) Icons.draw(c, Icons.K.PARK, r.right - W * 0.06f, r.top + H * 0.86f, H * 0.07f, Scr.a(0xFFFF2A1A.toInt(), a))
     }
 
@@ -261,8 +365,8 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
         // le « 0 » tomberait sous le rapport engagé (axe vertical) : l'échelle chiffrée commence à 1
         for (k in 1..tachMax.toInt()) {
             val aa = ang(k.toFloat())
-            Scr.text(c, "$k", Kit.px(cx, R * 0.66f, aa), Kit.py(cy, R * 0.66f, aa), R * 0.21f,
-                Scr.a(if (k >= kotlin.math.ceil(redFrom)) 0xFFFF3A2A.toInt() else 0xFFFFFFFF.toInt(), a), tf = Fonts.exoItalic, weight = 0.05f)
+            num(c, "$k", Kit.px(cx, R * 0.66f, aa), Kit.py(cy, R * 0.66f, aa), R * 0.15f,
+                Scr.a(if (k >= kotlin.math.ceil(redFrom)) 0xFFFF3A2A.toInt() else 0xFFFFFFFF.toInt(), a))
         }
         Scr.text(c, "Giri / min x 1000", cx, cy - R * 0.40f, R * 0.075f, Scr.a(0xFFDADCE0.toInt(), a))
         if (mode == 1) {
@@ -301,17 +405,19 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
         carTop(c, r.left + W * 0.075f, r.top + H * 0.55f, H * 0.26f, a)
         // droite : vitesse en grand, heure, autonomie, odomètre
         val rx = r.left + W * 0.80f
-        Scr.text(c, "%03d".format(s.speed.toInt()), rx, r.top + H * 0.52f, H * 0.24f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
+        num(c, "%03d".format(s.speed.toInt()), rx, r.top + H * 0.50f, H * 0.18f, Scr.a(0xFFFFFFFF.toInt(), a))
         Scr.text(c, "km/h", rx, r.top + H * 0.63f, H * 0.05f, Scr.a(0xFFB8C2D2.toInt(), a))
-        Scr.text(c, s.clock, rx, r.top + H * 0.17f, H * 0.075f, Scr.a(0xFFFFFFFF.toInt(), a), bold = true, italic = true)
-        Scr.text(c, "${(s.fuel * range).toInt()} km", rx, r.top + H * 0.78f, H * 0.06f, Scr.a(0xFFDDE2EA.toInt(), a), bold = true, italic = true)
-        Scr.text(c, "%06d km".format(s.odometer.toLong()), rx, r.top + H * 0.89f, H * 0.05f, Scr.a(0xFF9AA4B4.toInt(), a), italic = true)
+        num(c, s.clock, rx, r.top + H * 0.17f, H * 0.055f, Scr.a(0xFFFFFFFF.toInt(), a))
+        num(c, "${(s.fuel * range).toInt()}", rx + W * 0.012f, r.top + H * 0.78f, H * 0.045f, Scr.a(0xFFDDE2EA.toInt(), a), Paint.Align.RIGHT)
+        Scr.text(c, "km", rx + W * 0.018f, r.top + H * 0.785f, H * 0.04f, Scr.a(0xFFDDE2EA.toInt(), a), Paint.Align.LEFT, italic = true)
+        num(c, "%06d".format(s.odometer.toLong()), rx + W * 0.012f, r.top + H * 0.89f, H * 0.036f, Scr.a(0xFF9AA4B4.toInt(), a), Paint.Align.RIGHT)
+        Scr.text(c, "km", rx + W * 0.018f, r.top + H * 0.895f, H * 0.034f, Scr.a(0xFF9AA4B4.toInt(), a), Paint.Align.LEFT, italic = true)
         // filets de séparation bleutés
         p.style = Paint.Style.STROKE; p.strokeWidth = H * 0.004f; p.color = Scr.a(0xFF3C5A86.toInt(), a * 0.8f)
         c.drawLine(r.left + W * 0.69f, r.top + H * 0.24f, r.left + W * 0.91f, r.top + H * 0.24f, p)
         c.drawLine(r.left + W * 0.69f, r.top + H * 0.70f, r.left + W * 0.91f, r.top + H * 0.70f, p)
         p.style = Paint.Style.FILL
-        warnings(c, r.left + W * 0.30f, r.top + H * 0.08f, H * 0.06f, s)
+        lamps(c, r.left + W * 0.30f, r.top + H * 0.10f, H * 0.06f, s)
         if (s.ignition && s.handbrake) Icons.draw(c, Icons.K.PARK, r.right - W * 0.06f, r.top + H * 0.86f, H * 0.07f, Scr.a(0xFFFF2A1A.toInt(), a))
     }
 
@@ -350,6 +456,36 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
         }
     }
 
+    /**
+     * Témoins des vues STRADA / SPORT : pictogrammes du mod (decals_gauges_*) quand ils sont importés, sinon les
+     * pictogrammes vectoriels de MotorSim. Mêmes conditions d'allumage que [warnings].
+     */
+    private fun lamps(c: Canvas, cx: Float, y: Float, sz: Float, s: ClusterState) {
+        val dec = HuracanPack.data?.decals
+        if (dec == null) { warnings(c, cx, y, sz, s); return }
+        val check = s.ignition && s.ignitionTime < 3f
+        val list = listOf(
+            Triple("ebrake", Icons.K.PARK, s.ignition && s.handbrake),
+            Triple("bat", Icons.K.BATTERY, s.battWarn),
+            Triple("", Icons.K.OIL, s.oilWarn),
+            Triple("eng", Icons.K.ENGINE, s.ignition && !s.running && s.ignitionTime < 5f),
+            Triple("esc", Icons.K.ESP, check || s.running && (s.escOff || s.tcActive && (phase * 4f).toInt() % 2 == 0)),
+            Triple("", Icons.K.SEATBELT, check),
+        )
+        var x = cx - (list.size - 1) * sz * 0.7f
+        for ((key, k, on) in list) {
+            if (on || check) {
+                val b = dec[key]
+                if (b != null) {
+                    val h = sz * 1.05f; val w = h * b.width / b.height
+                    c.drawBitmap(b, null, RectF(x - w / 2, y - h / 2, x + w / 2, y + h / 2), bp)
+                } else Icons.draw(c, k, x, y, sz, if (k == Icons.K.OIL || k == Icons.K.SEATBELT) 0xFFFF3020.toInt() else 0xFFFFA000.toInt())
+            }
+            x += sz * 1.4f
+        }
+    }
+    private val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
     private fun gearStrip(c: Canvas, cx: Float, cy: Float, R: Float, s: ClusterState, acc: Int, a: Float) {
         val list = listOf("P", "R", "N") + (1..spec.trans.gears).map { "$it" }
         val cur = if (s.selector == 'P') "P" else s.gear
@@ -358,9 +494,17 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
         for (d in -2..2) {
             if (d == 0) continue
             val j = i + d; if (j !in list.indices) continue
-            Scr.text(c, list[j], cx + d * step + (if (d > 0) step * 0.35f else -step * 0.35f), cy, R * 0.10f, Scr.a(0xFF7C8494.toInt(), a), bold = true, italic = true)
+            val gx = cx + d * step + (if (d > 0) step * 0.35f else -step * 0.35f)
+            if (beam?.digits != null) num(c, list[j], gx, cy, R * 0.075f, Scr.a(0xFF7C8494.toInt(), a))
+            else Scr.text(c, list[j], gx, cy, R * 0.10f, Scr.a(0xFF7C8494.toInt(), a), bold = true, italic = true)
         }
-        Scr.gear(c, cur, cx, cy, R * 0.25f, acc, 0xFF060608.toInt(), 0.35f, a, 0.07f, Fonts.exoItalic, 0.95f)
+        val dg = beam?.digits
+        if (dg != null) {
+            // rapport en lettres/chiffres « Lamborghini », plein, avec un léger halo de la couleur du mode
+            val gl = if (cur == "D") "A" else cur
+            for (k in 3 downTo 1) dg.draw(c, gl, cx + R * 0.004f * k, cy, R * (0.25f + 0.012f * k), Scr.a(acc, a * 0.07f), Paint.Align.CENTER)
+            dg.draw(c, gl, cx, cy, R * 0.25f, Scr.a(acc, a), Paint.Align.CENTER)
+        } else Scr.gear(c, cur, cx, cy, R * 0.25f, acc, 0xFF060608.toInt(), 0.35f, a, 0.07f, Fonts.exoItalic, 0.95f)
         if (s.manual && s.running) Scr.text(c, "M", cx + R * 0.24f, cy - R * 0.14f, R * 0.07f, Scr.a(acc, a), bold = true)
     }
 
@@ -518,24 +662,21 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
     private var beam: HuracanBeamCorsa? = null
     private var beamFor: HuracanPack.Data? = null
     private var shownGear = ""; private var prevGear = ""; private var gearT = 1f
-    private var lastMode = -1; private var badgeT = 9f
 
     /**
      * Vue CORSA à partir du maillage et des textures du mod fournis par l'utilisateur (voir [HuracanPack]) :
      * façade, tuiles, aiguille comète, chiffres de rapport et témoins viennent de ses fichiers ; MotorSim n'ajoute
      * que les valeurs vivantes (vitesse, odomètre, heure, autonomie, température, chrono, V MED / V MAX).
      */
-    private fun corsaPack(c: Canvas, r: RectF, s: ClusterState, a: Float, d: HuracanPack.Data) {
-        if (beamFor !== d) { beam = HuracanBeamCorsa(d); beamFor = d }
-        val b = beam ?: return
-        p.style = Paint.Style.FILL; p.shader = null; p.color = Scr.a(0xFF030304.toInt(), a); c.drawRect(r, p)
-        b.layout(r)
+    private fun corsaPack(c: Canvas, r: RectF, s: ClusterState, a: Float, b: HuracanBeamCorsa) {
+        p.style = Paint.Style.FILL; p.shader = null; p.color = Scr.a(0xFF010102.toInt(), a); c.drawRect(r, p)
         val rpm = nR.pos * 1000f
         val oilT = s.coolant + if (s.running) 8f else 0f
         val oilP = if (s.running) (1.5f + s.rpm / 1000f).coerceAtMost(6.5f) else 0f
         b.drawDial(c, rpm, a, floatArrayOf((oilT - 50f) / 120f, oilP / 10f, s.fuel, (s.coolant - 50f) / 80f))
         b.drawShiftLights(c, rpm, a, (phase * 9f).toInt() % 2 == 0)
-        // rapport : une rangée de la texture par rapport (display.lua), apparition en 0,18 s
+        // rapport : une rangée de la texture par rapport (display.lua), apparition en 0,18 s. Pas de bandeau
+        // « CORSA » par-dessus : il masquait le rapport et le nom du mode est déjà inscrit en rouge près du 10.
         val g = when {
             s.selector == 'P' || s.gear == "P" -> "P"
             s.gear == "R" -> "R"; s.gear == "N" || s.gear.isEmpty() -> "N"
@@ -543,12 +684,13 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
             else -> "D"
         }
         if (g != shownGear) { prevGear = shownGear; shownGear = g; gearT = 0f }
-        val badge = badgeT < 1.6f
-        val badgeA = if (!badge) 0f else (badgeT / 0.15f).coerceIn(0f, 1f) * (1f - ((badgeT - 1.25f) / 0.35f).coerceIn(0f, 1f))
-        val ge = Kit.easeInOut((gearT / 0.18f).coerceIn(0f, 1f))
-        if (ge < 1f && prevGear.isNotEmpty()) b.drawGear(c, prevGear, a * (1f - ge) * (1f - badgeA), 1f - 0.06f * ge)
-        b.drawGear(c, g, a * ge * (1f - badgeA), 1.12f - 0.12f * ge)
-        if (badgeA > 0f) b.drawBadge(c, a * badgeA, 1.08f - 0.08f * Kit.easeInOut((badgeT / 0.3f).coerceIn(0f, 1f)))
+        // deux temps sans superposition : l'ancien rapport s'éteint (0,07 s), puis le nouveau apparaît (0,13 s)
+        val go = (gearT / 0.07f).coerceIn(0f, 1f)
+        val ge = Kit.easeInOut(((gearT - 0.07f) / 0.13f).coerceIn(0f, 1f))
+        // halo : bouffée à l'engagement puis lueur stable
+        val glow = 1f + 0.6f * (1f - ((gearT - 0.2f) / 0.35f).coerceIn(0f, 1f)) * ge
+        if (go < 1f && prevGear.isNotEmpty()) b.drawGear(c, prevGear, a * (1f - go), 1f - 0.05f * go, 1f - go)
+        if (go >= 1f || prevGear.isEmpty()) b.drawGear(c, g, a * (if (prevGear.isEmpty()) 1f else ge), 1.10f - 0.10f * ge, glow * ge)
         // pictogrammes et témoins (contrôle des ampoules contact mis, moteur arrêté)
         val bulb = s.ignition && !s.running
         val early = bulb && s.ignitionTime < 4.5f
@@ -563,28 +705,39 @@ class HuracanCluster(spec: VehicleSpec) : LamboTft(spec) {
             b.drawLamp(c, "lowpressure", "tire", a); b.drawLamp(c, "highbeam", "fbeam", a)
             b.drawLamp(c, "signal_L", "turn", a); b.drawLamp(c, "signal_R", "turn", a, mirror = true)
         }
-        // valeurs vivantes, aux emplacements laissés libres par la texture
-        val u = b.scale() / 4000f
-        val ink = Scr.a(0xFF17181C.toInt(), a); val white = Scr.a(0xFFF2F3F5.toInt(), a)
-        Scr.text(c, "%06d".format(s.odometer.toLong()), b.rx(372f), b.ry(371f), 29f * u, ink, Paint.Align.RIGHT, tf = Fonts.exoItalic, weight = 0.03f)
-        Scr.text(c, "${(s.fuel * range).toInt()}", b.rx(494f), b.ry(372f), 26f * u, ink, Paint.Align.RIGHT, tf = Fonts.exoItalic, weight = 0.03f)
-        Scr.text(c, s.clock, b.rx(372f), b.ry(404f), 25f * u, ink, tf = Fonts.exoItalic, weight = 0.03f)
-        Scr.text(c, "%.1f".format(s.outsideTemp.toFloat()), b.rx(545f), b.ry(405f), 22f * u, ink, Paint.Align.RIGHT, tf = Fonts.exoItalic, weight = 0.03f)
-        Scr.text(c, "%03d".format(s.speed.toInt().coerceIn(0, 999)), b.rx(982f), b.ry(386f), 52f * u, ink, Paint.Align.RIGHT, tf = Fonts.exoItalic, weight = 0.04f)
+        // valeurs vivantes, aux emplacements laissés libres par la texture, en chiffres « Lamborghini »
+        val u = q
+        val ink = Scr.a(0xFF141519.toInt(), a); val white = Scr.a(0xFFF4F5F7.toInt(), a)
+        num(c, "%06d".format(s.odometer.toLong()), b.rx(372f), b.ry(371f), 19f * u, ink, Paint.Align.RIGHT)
+        num(c, "${(s.fuel * range).toInt()}", b.rx(494f), b.ry(371f), 18f * u, ink, Paint.Align.RIGHT)
+        num(c, s.clock, b.rx(372f), b.ry(404f), 17f * u, ink, Paint.Align.CENTER)
+        num(c, "%.1f".format(java.util.Locale.ROOT, s.outsideTemp.toFloat()), b.rx(545f), b.ry(405f), 15f * u, ink, Paint.Align.RIGHT)
+        num(c, "%03d".format(s.speed.toInt().coerceIn(0, 999)), b.rx(982f), b.ry(387f), 37f * u, ink, Paint.Align.RIGHT)
         val lap = s.runTime
-        Scr.text(c, if (s.running) "%d:%02d.%d".format((lap / 60).toInt(), (lap % 60).toInt(), ((lap * 10) % 10).toInt()) else "-:--.-", b.rx(483f), b.ry(315f), 20f * u, white, tf = Fonts.exoItalic)
+        num(c, if (s.running) "%d:%02d.%d".format((lap / 60).toInt(), (lap % 60).toInt(), ((lap * 10) % 10).toInt()) else "-:--.-",
+            b.rx(483f), b.ry(315f), 14f * u, white, Paint.Align.CENTER)
         val vmed = if (vn > 0) (vsum / vn).toInt() else 0
-        Scr.text(c, "$vmed", b.rx(851f), b.ry(320f), 17f * u, white, Paint.Align.RIGHT, tf = Fonts.exoItalic)
-        Scr.text(c, "${vmax.toInt()}", b.rx(928f), b.ry(320f), 17f * u, white, Paint.Align.RIGHT, tf = Fonts.exoItalic)
-        Scr.text(c, "%.1f".format(abs(gLong)), b.rx(660f), b.ry(336f), 16f * u, white, tf = Fonts.exoItalic)
+        num(c, "$vmed", b.rx(851f), b.ry(320f), 12f * u, white, Paint.Align.RIGHT)
+        num(c, "${vmax.toInt()}", b.rx(928f), b.ry(320f), 12f * u, white, Paint.Align.RIGHT)
+        num(c, "%.1f".format(java.util.Locale.ROOT, abs(gLong)), b.rx(660f), b.ry(336f), 11f * u, white, Paint.Align.CENTER)
         if (s.manual && s.running && s.rpm > (redFrom - 0.4f) * 1000f && (phase * 8f).toInt() % 2 == 0) {
             p.color = Scr.a(0x30FF2A14, a); c.drawRect(r, p)
         }
     }
 
+    /**
+     * Nombre en chiffres « Lamborghini » ([HuracanDigits], tirés des fichiers du mod) ; à défaut, police libre
+     * italique. [h] = hauteur des chiffres, [cy] = leur milieu.
+     */
+    private fun num(c: Canvas, s: String, x: Float, cy: Float, h: Float, color: Int, align: Paint.Align = Paint.Align.CENTER) {
+        val dg = beam?.digits
+        if (dg != null) dg.draw(c, s, x, cy, h, color, align)
+        else Scr.text(c, s, x, cy, h * 1.38f, color, align, tf = Fonts.exoItalic, weight = 0.04f)
+    }
+
     // ------------------------------------------------------------------ vue CORSA dessinée (sans ressources)
     private fun corsa(c: Canvas, r: RectF, s: ClusterState, a: Float) {
-        HuracanPack.data?.let { corsaPack(c, r, s, a, it); return }
+        beam?.let { corsaPack(c, r, s, a, it); return }
         val W = r.width(); val H = r.height()
         p.style = Paint.Style.FILL
         p.shader = LinearGradient(0f, r.top, 0f, r.bottom, intArrayOf(Scr.a(0xFF141619.toInt(), a), Scr.a(0xFF08090B.toInt(), a)), null, Shader.TileMode.CLAMP)

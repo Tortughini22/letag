@@ -15,7 +15,7 @@ MotorSim est une application Android hors ligne qui simule **le moteur, l'embray
 
 ## Installer
 
-- **APK prêt à installer** : `dist/MotorSim-0.11.1.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
+- **APK prêt à installer** : `dist/MotorSim-0.11.2.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
 - **Compilé par GitHub Actions** : le workflow `.github/workflows/motorsim-apk.yml` lance les tests puis produit l'APK à chaque push qui touche `motorsim/`. L'APK est dans l'onglet *Actions* → l'exécution → *Artifacts* → `motorsim-apk`.
 
 ## Compiler soi-même
@@ -97,6 +97,26 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 | Quotidien / architecture particulière | VéloSoleX 3800 | Monocylindre 49 cm³ deux-temps, refroidi par air (3800) | 1 ch / 1.9 N·m | Galet sur pneu avant, levier de débrayage (galet relevé) | Aucun (comme l'original) |
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle (voir « Ce qui est vérifié, ce qui est supposé, véhicule par véhicule »).
+
+## Version 0.11.2 : Huracán, cadre noir, chiffres Lamborghini, transitions sans superposition
+
+Cette version garde la vue CORSA rendue avec les ressources BeamNG de la 0.11.1 et en corrige les défauts :
+
+- **Combiné agrandi.** La façade occupe environ 90 % de la largeur.
+- **Visière noire.** Elle épouse la forme de l'écran, avec sa profondeur : Alcantara, paroi intérieure et lèvre
+  brillante. Le cadre gris anguleux est supprimé.
+- **Chiffres Lamborghini.** L'italique à pans coupés est reconstruit sur l'appareil à partir des grands chiffres de
+  rapport du mod. Il sert pour la vitesse, les compteurs et les graduations.
+- **Tuiles et jauges.** Les tuiles métalliques sont éclaircies et les jauges latérales sont plus lisibles.
+- **Rapport engagé.** Il a un contour orange lumineux.
+- **Transitions entre modes.** Elles se font en deux temps et ne superposent plus jamais deux vues.
+- **Bandeau « CORSA » supprimé.** Il masquait le rapport.
+
+SPORT et STRADA reprennent le même cadre, les mêmes chiffres et les témoins du mod. Aucune ressource de jeu
+fidèle et de licence claire n'a été trouvée pour ces vues ni pour l'Aventador Ultimae.
+
+Rien d'autre ne change : simulation, son et commandes sont identiques. Le détail des corrections et de la
+recherche est dans [`docs/V11_2_huracan_cadre_typo.md`](docs/V11_2_huracan_cadre_typo.md).
 
 ## Version 0.11.1 : vue CORSA de la Huracán à partir des ressources BeamNG de l'utilisateur
 
