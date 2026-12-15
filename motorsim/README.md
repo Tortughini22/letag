@@ -15,7 +15,7 @@ MotorSim est une application Android hors ligne qui simule **le moteur, l'embray
 
 ## Installer
 
-- **APK prêt à installer** : `dist/MotorSim-0.11.2.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
+- **APK prêt à installer** : `dist/MotorSim-0.11.3.apk` (signé avec une clé de débogage : Android demandera d'autoriser l'installation depuis une source inconnue). Android 8.0 (API 26) minimum.
 - **Compilé par GitHub Actions** : le workflow `.github/workflows/motorsim-apk.yml` lance les tests puis produit l'APK à chaque push qui touche `motorsim/`. L'APK est dans l'onglet *Actions* → l'exécution → *Artifacts* → `motorsim-apk`.
 
 ## Compiler soi-même
@@ -97,6 +97,20 @@ Le moteur peut caler (lâcher d'embrayage, rapport trop long, régime trop bas),
 | Quotidien / architecture particulière | VéloSoleX 3800 | Monocylindre 49 cm³ deux-temps, refroidi par air (3800) | 1 ch / 1.9 N·m | Galet sur pneu avant, levier de débrayage (galet relevé) | Aucun (comme l'original) |
 
 « Dédié » : combiné dessiné spécifiquement pour ce modèle (voir « Ce qui est vérifié, ce qui est supposé, véhicule par véhicule »).
+
+## Version 0.11.3 : diagnostic du combiné Huracán, fin des replis silencieux
+
+Aucun changement graphique. Détails et preuves : [`docs/V11_3_diagnostic_huracan.md`](docs/V11_3_diagnostic_huracan.md).
+
+- **Commit dans l'APK.** Le commit compilé est inscrit dans l'APK et affiché en mode diagnostic (appui long sur « ◀ Marque »).
+  On y lit aussi la version, le moteur de rendu actif, l'état de l'import, le nombre d'images, de pièces et de triangles chargés,
+  l'accélération matérielle et la raison d'un éventuel retour au combiné de secours.
+- **Avertissement au démarrage.** Si la Huracán démarre sans les ressources BeamNG, un avertissement visible le signale.
+  Avant, l'ancien combiné CORSA dessiné s'affichait sans rien dire.
+- **Menu.** Le lien d'import est mis en évidence quand les ressources manquent. L'import affiche son résultat détaillé
+  et laisse une trace `import.txt`, qui survit aux mises à jour.
+- **Vérifié sur émulateur** (Android 11, pas sur un téléphone réel) : import par le menu, persistance après arrêt, redémarrage et mise à jour,
+  rendu identique au rendu Robolectric. **Une désinstallation efface l'import.**
 
 ## Version 0.11.2 : Huracán, cadre noir, chiffres Lamborghini, transitions sans superposition
 
